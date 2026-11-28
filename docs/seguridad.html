@@ -973,6 +973,22 @@
     #seguridadCuotasPanel .seg-home-grid button:hover,#seguridadCuotasPanel .seg-home-streets button:hover{border-color:#e89b42}
     #seguridadCuotasPanel .seg-home-grid button:focus-visible,#seguridadCuotasPanel .seg-home-streets button:focus-visible,#segCuotasDialog button:focus-visible{outline:2px solid #ad5608;outline-offset:2px}
     #segCuotasDialog{box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-height:85vh;overflow:auto;padding:20px;border:1px solid #dbe3ed;border-radius:18px;color:#25354c;background:#fff;box-shadow:0 20px 65px #172a3a55}
+    /* Centrado en el viewport, no en el contenido desplazado de Seguridad.
+       El margen explícito evita el reset global de márgenes de la interfaz. */
+    body.page-seguridad-v2 #segCuotasDialog[open]{
+      position:fixed!important;
+      inset:0!important;
+      margin:auto!important;
+      transform:none!important;
+      width:min(440px,calc(100vw - 32px))!important;
+      max-width:calc(100vw - 32px)!important;
+      height:fit-content;
+      max-height:calc(100vh - 32px);
+      max-height:calc(100dvh - 32px);
+      overflow-y:auto;
+      overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch;
+    }
     #segCuotasDialog::backdrop{background:#1e293b9c}
     #segCuotasDialog .seg-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
     #segCuotasDialog h2{margin:5px 0 0;font-size:23px}
