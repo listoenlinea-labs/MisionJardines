@@ -22,7 +22,7 @@ test('cuotas de seguridad no filtran datos personales y comparten estado con An√
  const date=new Date('2026-10-11T17:00:00Z');
  const blank=resumenVivienda(casa,[],date);
  assert.equal(blank.estado,'DEUDOR', 'Sin pagos, An√°lisis calcula deuda desde enero');
- assert.deepEqual(Object.keys(blank).sort(),['calle','estado','numero','ultimaFechaPago','ultimoMesPagado'].sort());
+ assert.deepEqual(Object.keys(blank).sort(),['casaId','calle','estado','numero','ultimaFechaPago','ultimoMesPagado'].sort());
  const paid=[{anio:2026,mes:'OCTUBRE',estatusPago:'PAGADO',montoPagado:300,fechaPago:'2026-10-08T12:00:00Z'}];
  const ok=resumenVivienda(casa,paid,date);
  assert.equal(ok.estado,'AL_CORRIENTE');
@@ -72,7 +72,9 @@ test('elementos de seguridad y Google Sheets disponibles sin filtrar identificad
  const security=read('docs/seguridad.html');
  const analysis=read('docs/analisis-cuotas.html');
  assert.match(security,/id="segCuotasRows"/);
- assert.match(security,/id="segCuotasPrev"/);
+ assert.match(security,/id="segCuotasStreets"/);
+ assert.match(security,/id="segCuotasDialog"/);
+ assert.doesNotMatch(security,/id="segCuotas(?:Calle|Numero)"/);
  assert.doesNotMatch(security,/id="segCuotasNombre"/);
  assert.match(analysis,/id="sheetsPreview"/);
  assert.match(analysis,/id="sheetsStage"/);

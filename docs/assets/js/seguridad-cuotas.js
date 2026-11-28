@@ -1,48 +1,93 @@
 (() => {
+  'use strict';
   const el=id=>document.getElementById(id);
   const status=el('segCuotasStatus');
   if(!status)return;
   const API=(window.MJ_API_URL||'https://api-misionjardines.listoenlinea.host/api').replace(/\/$/,'');
   const token=localStorage.getItem('misionJardinesToken')||sessionStorage.getItem('misionJardinesToken');
-  let pagina=1,paginas=1,lastRequest=0;
-  const mobileQuery=window.matchMedia('(max-width: 720px)');
-  const limiteActual=()=>mobileQuery.matches?3:10;
-  const esc=x=>String(x??'').replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));
-  async function refresh(){
-    const current=++lastRequest;
-    status.textContent='Consultando estado de cuotas…';
-    const qs=new URLSearchParams({pagina:String(pagina),limite:String(limiteActual()),calle:el('segCuotasCalle').value,numero:el('segCuotasNumero').value,estado:el('segCuotasEstado').value});
-    try{
-      const response=await fetch(API+'/seguridad-cuotas/cuotas-viviendas?'+qs,{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-      const json=await response.json().catch(()=>({}));
-      if(current!==lastRequest)return;
-      if(!response.ok||!json.ok)throw Error(json.message||'No fue posible consultar el padrón');
-      paginas=Number(json.paginas||1);pagina=Number(json.pagina||1);
-      el('segCuotasRows').innerHTML=json.viviendas.length?json.viviendas.map(v=>{
-        const name=v.estado==='AL_CORRIENTE'?'Al corriente':v.estado==='DEUDOR'?'Deudor':'Sin historial';
-        const pill=v.estado==='AL_CORRIENTE'?'paid':v.estado==='DEUDOR'?'due':'unknown';
-        const id=Number(v.casaId);
-        return '<tr><td data-label="Calle">'+esc(v.calle)+'</td><td data-label="Casa">'+esc(v.numero)+'</td><td data-label="Estado"><span class="seg-cuotas-pill '+pill+'">'+name+'</span></td><td data-label="Último pago">'+esc(v.ultimaFechaPago||'Sin fecha')+'</td><td data-label="Mes pagado">'+esc(v.ultimoMesPagado||'Sin registro')+'</td>'+
-          '<td data-label="Tarjetas rojas" data-red-count-id="'+id+'">'+(window.MJSeguridadRojas?.contar(id)??'…')+'</td>'+
-          '<td data-label="Acciones"><button type="button" class="seg-red-button" data-red-manage="'+id+'" '+(!id?'disabled':'')+'>Poner / quitar</button></td></tr>';
-      }).join(''):'<tr><td colspan="7">No hay viviendas con estos filtros.</td></tr>';
-      window.MJSeguridadRojas?.actualizarCeldas();
-      status.textContent=String(json.total)+' viviendas · '+json.periodo+' · '+String(json.limite||limiteActual())+' por página';
-      el('segCuotasPage').textContent='Página '+pagina+' de '+paginas;
-      el('segCuotasPrev').disabled=pagina<=1;
-      el('segCuotasNext').disabled=pagina>=paginas;
-    }catch(e){if(current!==lastRequest)return;status.textContent=e.message;el('segCuotasRows').innerHTML='';
-      el('segCuotasPage').textContent='';el('segCuotasPrev').disabled=true;el('segCuotasNext').disabled=true;}
+  const cmp=(a,b)=>String(a).localeCompare(String(b),'es-MX',{numeric:true,sensitivity:'base'});
+  const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/^(?:avenida|avda|av)\s+/,'');
+  const exterior=new Set(['guadalajara','atotonilco','valle de mexico','exterior']);
+  const group=v=>exterior.has(normal(v.calle))?'Exterior':v.calle;
+  const states={AL_CORRIENTE:['Al corriente','paid'],DEUDOR:['Deudor','due'],SIN_DATOS:['Sin historial','unknown']};
+  const dialog=el('segCuotasDialog');
+  let rows=[],active='',sequence=0,selected=null,returnFocus=null;
+  const button=(text)=>{const b=document.createElement('button');b.type='button';b.textContent=text;return b;};
+  function render(){
+    const streets=[...new Set(rows.map(group))].sort(cmp);
+    if(!streets.includes(active))active=streets[0]||'';
+    const tabs=el('segCuotasStreets'),grid=el('segCuotasRows');
+    tabs.textContent='';grid.textContent='';
+    for(const street of streets){
+      const b=button(street);
+      b.setAttribute('aria-pressed',String(street===active));
+      b.addEventListener('click',()=>{active=street;render();[...tabs.children].find(x=>x.textContent===street)?.focus();});
+      tabs.appendChild(b);
+    }
+    const houses=rows.filter(v=>group(v)===active).sort((a,b)=>cmp(a.numero,b.numero)||cmp(a.calle,b.calle));
+    el('segCuotasStreetTitle').textContent=active||'Sin viviendas';
+    el('segCuotasHouseCount').textContent=houses.length+' '+(houses.length===1?'domicilio':'domicilios');
+    for(const v of houses){
+      const b=button('');
+      b.setAttribute('aria-label',v.calle+' '+v.numero);
+      if(active==='Exterior'){const small=document.createElement('small');small.textContent=v.calle;b.appendChild(small);}
+      const number=document.createElement('span');number.textContent=v.numero;b.appendChild(number);
+      b.addEventListener('click',()=>show(v,b));
+      grid.appendChild(b);
+    }
   }
-  let debounce;
-  ['segCuotasCalle','segCuotasNumero'].forEach(id=>el(id).addEventListener('input',()=>{pagina=1;clearTimeout(debounce);debounce=setTimeout(refresh,250)}));
-  el('segCuotasEstado').addEventListener('change',()=>{pagina=1;refresh()});
+  function show(v,trigger){
+    selected=v;returnFocus=trigger;
+    el('segCuotasDetailStreet').textContent=v.calle;
+    el('segCuotasDetailNumber').textContent=v.numero;
+    const state=states[v.estado]||['Sin historial','unknown'];
+    const pill=el('segCuotasDetailState');pill.textContent=state[0];pill.className='seg-detail-pill '+state[1];
+    // El servidor omite ambos campos para el rol Seguridad.
+    for(const [key,rowId,valueId,fallback] of [
+      ['ultimaFechaPago','segCuotasDetailDateRow','segCuotasDetailDate','Sin fecha'],
+      ['ultimoMesPagado','segCuotasDetailMonthRow','segCuotasDetailMonth','Sin registro']
+    ]){
+      const visible=Object.prototype.hasOwnProperty.call(v,key);
+      el(rowId).hidden=!visible;el(valueId).textContent=visible?(v[key]||fallback):'';
+    }
+    el('segCuotasDetailError').textContent='';
+    el('segCuotasManageRed').disabled=!Number(v.casaId);
+    dialog.showModal();
+    el('segCuotasClose').focus();
+  }
+  async function refresh(){
+    const current=++sequence;
+    status.textContent='Consultando estado de cuotas…';
+    el('segCuotasRefresh').disabled=true;
+    try{
+      const response=await fetch(API+'/seguridad-cuotas/cuotas-viviendas?vista=selector',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+      const json=await response.json().catch(()=>({}));
+      if(current!==sequence)return;
+      if(!response.ok||!json.ok||!Array.isArray(json.viviendas))throw Error(json.message||'No fue posible consultar el padrón');
+      if(json.viviendas.length!==Number(json.total))throw Error('El padrón está incompleto. Actualiza el sistema y vuelve a intentar.');
+      rows=json.viviendas;render();
+      status.textContent=rows.length+' viviendas · '+json.periodo;
+    }catch(e){
+      if(current!==sequence)return;
+      rows=[];render();status.textContent=e.message;
+    }finally{if(current===sequence)el('segCuotasRefresh').disabled=false;}
+  }
   el('segCuotasRefresh').addEventListener('click',refresh);
-  el('segCuotasPrev').addEventListener('click',()=>{if(pagina>1){pagina--;refresh()}});
-  el('segCuotasNext').addEventListener('click',()=>{if(pagina<paginas){pagina++;refresh()}});
-  // Cambio de ancho, rotación o vista de escritorio: nueva cantidad y página 1.
-  const cambioVista=()=>{pagina=1;refresh()};
-  if(typeof mobileQuery.addEventListener==='function')mobileQuery.addEventListener('change',cambioVista);
-  else if(typeof mobileQuery.addListener==='function')mobileQuery.addListener(cambioVista);
+  el('segCuotasClose').addEventListener('click',()=>dialog.close());
+  el('segCuotasCloseIcon').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>{if(returnFocus&&returnFocus.isConnected)returnFocus.focus();});
+  el('segCuotasManageRed').addEventListener('click',async()=>{
+    const v=selected,b=el('segCuotasManageRed');
+    if(!v||b.disabled)return;
+    b.disabled=true;
+    try{
+      const red=window.MJSeguridadRojas;
+      if(!red)throw Error('No se pudo cargar la gestión de tarjetas.');
+      await red.actualizar();
+      await red.mostrar(v.casaId);
+      dialog.close();
+    }catch(e){el('segCuotasDetailError').textContent=e.message;}
+    finally{b.disabled=false;}
+  });
   refresh();
 })();
