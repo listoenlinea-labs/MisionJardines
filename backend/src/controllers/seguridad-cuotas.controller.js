@@ -61,12 +61,17 @@ async function consultar(req,res) {
       .filter(c=>(!calle||c.calle.toLocaleLowerCase('es-MX').includes(calle))&&
         (!numero||c.numero.includes(numero))&&(!estado||c.estado===estado))
       .sort((a,b)=>numeric(a.calle,b.calle)||numeric(a.numero,b.numero));
+    // El selector usa una única respuesta del padrón visible, sin datos personales.
+    // Seguridad no necesita fechas ni meses pagados; se mantienen para administración.
+    const viviendas=req.usuario?.rol==='SEGURIDAD'
+      ? rows.map(({casaId,calle,numero,estado})=>({casaId,calle,numero,estado}))
+      : rows;
     const paginas=Math.max(1,Math.ceil(rows.length/limite));
     const pagina=Math.min(paginaSolicitada,paginas);
     res.setHeader('Cache-Control','private, no-store');
     res.json({ok:true,periodo:new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',month:'long',year:'numeric'}).format(new Date()),
       total:rows.length,pagina,paginas,limite,
-      viviendas:rows.slice((pagina-1)*limite,pagina*limite)});
+      viviendas:req.query.vista==='selector'?viviendas:viviendas.slice((pagina-1)*limite,pagina*limite)});
   }catch(e){console.error('[seguridad-cuotas]',e);res.status(503).json({ok:false,message:'No fue posible consultar el estado de cuotas'});}
 }
 module.exports={consultar,resumenVivienda};

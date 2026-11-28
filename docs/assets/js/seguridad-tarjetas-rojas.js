@@ -76,6 +76,6 @@
   }catch(error){$('segRedStatus').textContent=error.message}
   finally{busy=false}
  });
- window.MJSeguridadRojas={contar,actualizarCeldas,actualizar};
+ window.MJSeguridadRojas={contar,actualizarCeldas,actualizar,mostrar};
  actualizar().catch(error=>$('segCuotasStatus').textContent='Tarjetas rojas: '+error.message);
 })();

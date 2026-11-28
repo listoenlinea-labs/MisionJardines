@@ -961,6 +961,41 @@
       }
     }
 
+    /* Selector de mantenimiento independiente del conmutador. */
+    #seguridadCuotasPanel .seg-home-streets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px;background:#f5f7fa;border:1px solid #dbe3ed;border-radius:14px}
+    #seguridadCuotasPanel .seg-home-streets button,#seguridadCuotasPanel .seg-home-grid button{font:inherit;font-weight:800;color:#35465e;border:1px solid #d8e0eb;border-radius:11px;background:#fff;min-width:0;min-height:46px;padding:8px 4px;cursor:pointer;overflow-wrap:anywhere}
+    #seguridadCuotasPanel .seg-home-streets button[aria-pressed="true"]{background:#fff3e5;color:#a65006;border-color:#e89b42;box-shadow:inset 0 0 0 1px #e89b42}
+    #seguridadCuotasPanel .seg-home-heading{padding:15px 0 10px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;color:#718098}
+    #seguridadCuotasPanel .seg-home-heading h3{margin:0;font-size:17px;color:#25354c}
+    #seguridadCuotasPanel .seg-home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+    #seguridadCuotasPanel .seg-home-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;font-size:18px}
+    #seguridadCuotasPanel .seg-home-grid button small{font-size:11px;color:#687991;text-align:center;line-height:1.25}
+    #seguridadCuotasPanel .seg-home-grid button:hover,#seguridadCuotasPanel .seg-home-streets button:hover{border-color:#e89b42}
+    #seguridadCuotasPanel .seg-home-grid button:focus-visible,#seguridadCuotasPanel .seg-home-streets button:focus-visible,#segCuotasDialog button:focus-visible{outline:2px solid #ad5608;outline-offset:2px}
+    #segCuotasDialog{box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-height:85vh;overflow:auto;padding:20px;border:1px solid #dbe3ed;border-radius:18px;color:#25354c;background:#fff;box-shadow:0 20px 65px #172a3a55}
+    #segCuotasDialog::backdrop{background:#1e293b9c}
+    #segCuotasDialog .seg-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+    #segCuotasDialog h2{margin:5px 0 0;font-size:23px}
+    #segCuotasCloseIcon{border:1px solid #dbe3ed;border-radius:10px;background:#fff;color:#53667a;font-size:23px;min-width:44px;min-height:44px;cursor:pointer}
+    #segCuotasDialog .seg-detail-list{margin:15px 0}
+    #segCuotasDialog .seg-detail-list>div{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #e6ebf2;padding:13px 0}
+    #segCuotasDialog .seg-detail-list>div[hidden]{display:none}
+    #segCuotasDialog dt{font-weight:700;color:#687991;font-size:13px}
+    #segCuotasDialog dd{margin:0;text-align:right;font-weight:800;overflow-wrap:anywhere;min-width:0}
+    .seg-detail-pill{display:inline-block;padding:7px 11px;border-radius:9px;font-size:13px;white-space:nowrap}
+    .seg-detail-pill.paid{color:#08734d;background:#e4f6ed}
+    .seg-detail-pill.due{color:#a52e41;background:#fff0f1}
+    .seg-detail-pill.unknown{color:#526174;background:#edf1f6}
+    #segCuotasDialog .seg-detail-actions{display:grid;gap:8px}
+    #segCuotasDialog .seg-detail-actions button{min-height:44px;font:inherit;font-weight:750}
+    #segCuotasDialog .seg-red-button{border:1px solid #e9b9c3;border-radius:10px;background:#fff5f5;color:#a52e41;cursor:pointer}
+    #segCuotasDetailError:empty{display:none}
+    #segCuotasDetailError{font-size:13px;color:#a52e41}
+    @media(max-width:720px){
+      #seguridadCuotasPanel .seg-home-streets{grid-template-columns:repeat(2,minmax(0,1fr))}
+      #seguridadCuotasPanel .seg-home-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+      #segCuotasDialog{padding:16px}
+    }
   </style>
   <script src="assets/js/date-display.js?v=20261019"></script>
 </head>
@@ -1021,25 +1056,13 @@
       <div class="panel-head">
         <div><span class="eyebrow">ESTADO DE MANTENIMIENTO</span>
           <h2 id="seguridadCuotasTitulo">Cuotas por vivienda</h2>
-          <p>Consulta el estado de mantenimiento y las tarjetas rojas por vivienda. Información de MySQL, no del TAG.</p>
+          <p>Selecciona una calle y después el número de casa para consultar su estado de mantenimiento.</p>
         </div><button type="button" class="btn" id="segCuotasRefresh">Actualizar</button>
       </div>
-      <div class="seg-cuotas-filters">
-        <label>Calle<input type="search" id="segCuotasCalle" placeholder="Filtrar calle"></label>
-        <label>Número<input type="search" id="segCuotasNumero" placeholder="Casa"></label>
-        <label>Estado<select id="segCuotasEstado"><option value="">Todos</option><option value="AL_CORRIENTE">Al corriente</option><option value="DEUDOR">Deudor</option><option value="SIN_DATOS">Sin historial</option></select></label>
-      </div>
       <p class="seg-cuotas-message" id="segCuotasStatus" role="status" aria-live="polite">Consultando…</p>
-      <div class="seg-cuotas-scroll">
-        <table class="seg-cuotas-table"><thead><tr><th>Calle</th><th>Casa</th><th>Estado</th><th>Último pago</th><th>Mes pagado</th><th>Tarjetas rojas</th><th>Acciones</th></tr></thead>
-          <tbody id="segCuotasRows"></tbody>
-        </table>
-      </div>
-      <div class="seg-cuotas-pagination">
-        <button type="button" class="btn" id="segCuotasPrev">Anterior</button>
-        <span id="segCuotasPage"></span>
-        <button type="button" class="btn" id="segCuotasNext">Siguiente</button>
-      </div>
+      <div id="segCuotasStreets" class="seg-home-streets" role="group" aria-label="Calles"></div>
+      <div class="seg-home-heading"><h3 id="segCuotasStreetTitle">Selecciona una calle</h3><span id="segCuotasHouseCount"></span></div>
+      <div id="segCuotasRows" class="seg-home-grid" role="group" aria-label="Viviendas"></div>
     </section>
       <div class="side-stack">
         <article class="panel panel-pad">
@@ -1254,6 +1277,21 @@
       <div class="modal-foot"><button class="btn" data-close>Cerrar</button></div>
     </section>
   </div>
+  <dialog id="segCuotasDialog" aria-labelledby="segCuotasDetailTitle">
+    <div class="seg-detail-header"><div><span class="eyebrow">ESTADO DE MANTENIMIENTO</span><h2 id="segCuotasDetailTitle">Vivienda</h2></div><button type="button" id="segCuotasCloseIcon" aria-label="Cerrar detalle">×</button></div>
+    <dl class="seg-detail-list">
+      <div><dt>Calle</dt><dd id="segCuotasDetailStreet"></dd></div>
+      <div><dt>Casa</dt><dd id="segCuotasDetailNumber"></dd></div>
+      <div><dt>Estado</dt><dd><span id="segCuotasDetailState" class="seg-detail-pill"></span></dd></div>
+      <div id="segCuotasDetailDateRow" hidden><dt>Último pago</dt><dd id="segCuotasDetailDate"></dd></div>
+      <div id="segCuotasDetailMonthRow" hidden><dt>Mes pagado</dt><dd id="segCuotasDetailMonth"></dd></div>
+    </dl>
+    <div id="segCuotasDetailActions" class="seg-detail-actions">
+      <button type="button" id="segCuotasManageRed" class="seg-red-button">Gestionar tarjetas rojas · Casa Club</button>
+      <button type="button" id="segCuotasClose" class="btn">Cerrar</button>
+    </div>
+    <p id="segCuotasDetailError" role="status" aria-live="polite"></p>
+  </dialog>
   <dialog id="segRedDialog" aria-labelledby="segRedTitle">
     <h2 id="segRedTitle">Tarjetas rojas · Vivienda</h2>
     <p id="segRedStatus" role="status">Consulta las tarjetas de esta casa.</p>
@@ -1325,8 +1363,8 @@ $('openGate').addEventListener('click', () => controlGate('open')); $('closeGate
     $('filterText').value = new URLSearchParams(location.search).get('buscar') || '';
     $('currentDate').textContent = window.MJDateDisplay.format(new Date()); renderIncidents(); setAdminContact(); Promise.all([loadHouses(), loadAccesses()]).catch(error => { $('apiStatus').textContent = 'Sin conexión'; toast(error.message) });
   </script>
-  <script src="assets/js/seguridad-tarjetas-rojas.js?v=20261112"></script>
-  <script src="assets/js/seguridad-cuotas.js?v=20261112-paginacion-3-10"></script>
+  <script src="assets/js/seguridad-tarjetas-rojas.js?v=20261128-selector"></script>
+  <script src="assets/js/seguridad-cuotas.js?v=20261128-selector"></script>
   <script src="assets/js/site-sidebar.js?v=20261109-seguridad-caseta"></script>
 </body>
 

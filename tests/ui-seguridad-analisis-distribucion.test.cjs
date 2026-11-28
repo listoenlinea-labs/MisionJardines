@@ -19,8 +19,8 @@ test('Seguridad: cuotas aparece antes del contacto y no dentro del sidebar',()=>
   assert.doesNotMatch(dashboard,/COMUNICACIÓN DIRECTA/);
   for(const id of [
     'cameraGrid','gateScene','openGate','closeGate',
-    'seguridadCuotasPanel','segCuotasCalle','segCuotasNumero','segCuotasEstado',
-    'segCuotasRows','segCuotasStatus','segCuotasPrev','segCuotasNext',
+    'seguridadCuotasPanel','segCuotasStreets','segCuotasDialog','segCuotasDetailState',
+    'segCuotasRows','segCuotasStatus','segCuotasRefresh',
     'adminName','adminSchedule','adminWhatsapp','adminEmail'
   ]) assert.equal(count(html,'id="'+id+'"'),1,'Identificador cambiado: '+id);
   assert.ok(html.includes('data-open="accessModal"'));

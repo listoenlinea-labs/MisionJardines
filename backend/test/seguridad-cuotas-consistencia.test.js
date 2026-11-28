@@ -59,5 +59,5 @@ test('Abono parcial de octubre no equivale a una mensualidad completa',()=>{
 });
 test('No se publican nombre, correo ni teléfono en la respuesta de Seguridad',()=>{
  const v=controlador().resumenVivienda({...casa,nombre:'PERSONAL',email:'PRIVADO',telefono:'PRIVADO'},[pago('OCTUBRE')],fecha);
- assert.deepEqual(Object.keys(v).sort(),['calle','estado','numero','ultimaFechaPago','ultimoMesPagado'].sort());
+ assert.deepEqual(Object.keys(v).sort(),['casaId','calle','estado','numero','ultimaFechaPago','ultimoMesPagado'].sort());
 });
