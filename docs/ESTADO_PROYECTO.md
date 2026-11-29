@@ -1,20 +1,18 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 27/nov/2026, 23:25, America/Mexico_City.
-**SHA de main consultado:** `b248e67948eb13f2dc6f3923fc75fda5512cea55`.
+**Última revisión:** 28/nov/2026, 23:30, America/Mexico_City.
+**SHA de main consultado:** `a8fcf6ccb9af6761bf4445912fbac563360953ba`.
 **Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes,
-comparación de main desde `0bbaca8fb8fb909d5669cff5863955eb53ed413c`,
-historial de un commit, PR abiertos/actualizados y evidencia de checks en GitHub. El
-único avance fue `b248e67948eb13f2dc6f3923fc75fda5512cea55`, dedicado
-exclusivamente a la bitácora del 26/nov y excluido del trabajo de producto. No hay
-commits o PR de producto nuevos, PR abiertos/actualizados ni revertidos nuevos. El
-commit documental devuelve cero workflows y cero estados; no se identificaron pruebas
-automatizadas nuevas.
+comparación de main desde `b248e67948eb13f2dc6f3923fc75fda5512cea55`,
+historial de siete commits, PR #500–#503, PR abiertos, archivos de prueba y evidencia
+de checks en GitHub. Se excluyó `4fe1e7ae261a5a62840cc6d6f66539e667d419f9`,
+dedicado exclusivamente a la bitácora anterior. Los PR #500, #502 y #503 están
+fusionados; #501 permanece abierto y no forma parte de main. No hay revertidos nuevos.
+Los tres merges y el head de #501 devuelven cero workflows y cero estados.
 No hay confirmaciones nuevas accesibles del usuario sobre despliegue, Hostinger, MySQL,
-Windows de caseta, mini PC, Ubuntu, C3, Asterisk, llamadas, pagos, visitas o pruebas
-físicas. Se conservan sin cambios el resumen operativo, las reglas vigentes, el historial
-de pruebas confirmadas y todos los pendientes anteriores. Esta revisión no ejecutó SQL,
-pagos, visitas, llamadas, reinicios, escrituras C3 ni pruebas físicas. No se publican
+navegador, iPhone/Android, Seguridad, C3, Asterisk, llamadas, pagos, visitas o pruebas
+físicas. No se consultaron Hostinger, MySQL o C3 directamente y esta revisión no ejecutó
+SQL, pagos, visitas, llamadas, escrituras C3 ni pruebas físicas. No se publican
 credenciales, teléfonos, correos, direcciones de red, comprobantes ni contenido privado
 del padrón.
 
@@ -22,6 +20,36 @@ Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
 [reglas de pagos/C3](PAGOS_ACCESO_C3.md). Este archivo conserva estado y evidencia;
 no redefine las reglas de negocio ni sustituye las fuentes originales.
+
+## Implementado en main el 28/nov/2026
+
+El PR [#500](https://github.com/listoenlinea-labs/MisionJardines/pull/500)
+reemplaza en Seguridad los filtros escritos y la tabla de consulta de mantenimiento por
+un selector táctil de calles y viviendas. Agrupa Exterior mostrando sus calles reales,
+carga el padrón visible en una petición y conserva el cálculo de mantenimiento basado en
+MySQL. El modal muestra calle, vivienda y estado de mantenimiento; para el rol SEGURIDAD
+el backend omite fechas, meses pagados y datos personales, mientras Administración
+conserva el detalle autorizado. La gestión de tarjetas rojas sigue separada. No cambia
+telefonía, TAGs, puertas ni el controlador C3.
+
+Los PR [#502](https://github.com/listoenlinea-labs/MisionJardines/pull/502) y
+[#503](https://github.com/listoenlinea-labs/MisionJardines/pull/503) corrigen solo CSS:
+centran en el viewport los modales de detalle de vivienda y tarjetas rojas, mantienen
+separación lateral, altura limitada y desplazamiento interno. No modifican datos,
+permisos, cuotas, cierre de modales ni acciones de tarjetas rojas.
+
+El PR [#501](https://github.com/listoenlinea-labs/MisionJardines/pull/501) permanece
+**abierto y no implementado en main**. Propone margen lateral/área segura de iOS para el
+título e indicador móvil de Seguridad. Su head devuelve cero workflows y cero estados;
+la sintaxis inline declarada no equivale a validación visual ni autoriza a documentarlo
+como integrado.
+
+Los tres merges devuelven cero workflows y cero estados. En los cuatro archivos de
+prueba afectados hay 19 bloques `node:test` en main (7 + 2 + 6 + 4); el archivo nuevo
+del selector contiene dos bloques y tres suites existentes ajustan referencias. #500
+declara pendiente ejecutar las pruebas automatizadas; #502/#503 solo declaran sintaxis
+inline comprobada. No hay log de una ejecución conjunta ni prueba de backend/frontend
+desplegados, MySQL real, roles reales, iPhone, Android o navegador.
 
 ## Implementado en main el 25/nov/2026
 
@@ -994,6 +1022,7 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 
 | Área | Estado | Evidencia y límites |
 | --- | --- | --- |
+| Seguridad: selector y modales móviles | #500/#502/#503 implementados en main; despliegue y validación visual pendientes; #501 abierto | Selector táctil por calle/vivienda con privacidad por rol y modales centrados. No cambia cuotas, TAGs, telefonía o C3; el margen del encabezado de #501 aún no está en main |
 | Infraestructura de caseta | Implementada en main; despliegue e instalación local pendientes | #487–#499 agregan panel admin, agente, estado persistente, recuperación PT2H y correcciones Windows. Merge no prueba Hostinger, Windows, Ubuntu, Asterisk o equipos físicos |
 | ZKTeco con IP dinámica | Código final fail-closed implementado; activación y C3 real pendientes | #489/#494 usan exclusivamente IP reportada y validada cuando el modo dinámico está activo; MySQL compartido conserva estado/órdenes. El host manual solo opera en modo manual explícito |
 | Monitoreo y recuperación | Revisión cada 2 h y acciones manuales en main; migración de scripts pendiente | #497 sustituye el muestreo casi en vivo de #496. Puede tardar hasta 2 h; #499 corrige XML 0x80041319 pero no fue ejecutado en caseta |
@@ -1126,6 +1155,9 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 28/nov/2026 | PR #500/#502/#503 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en los cuatro refs | No hay CI observable; #501 sigue fuera de main |
+| 28/nov/2026 | Cuatro archivos de prueba afectados de Seguridad | **19 bloques `node:test` presentes** (7 + 2 + 6 + 4); sin comando/log conjunto recuperable | #500 declara pendiente ejecutar pruebas; presencia y sintaxis no prueban integración ni despliegue |
+| 28/nov/2026 | #502/#503, comprobación inline declarada | Sintaxis comprobada según los PR; sin navegador o dispositivo real | No acredita centrado, scroll, área segura o comportamiento visual en iPhone/Android |
 | 27/nov/2026 | Commit documental `b248e67`, consulta GitHub de workflows/estado | **0 workflows y 0 estados**; sin pruebas nuevas | El único avance desde el SHA revisado anterior fue esta bitácora; no aporta trabajo de producto ni evidencia de despliegue |
 | 26/nov/2026 | Commit documental `0bbaca8`, consulta GitHub de workflows/estado | **0 workflows y 0 estados**; sin pruebas nuevas | El único avance desde el SHA revisado anterior fue esta bitácora; no aporta trabajo de producto ni evidencia de despliegue |
 | 25/nov/2026 | PR #487–#499, consulta GitHub de workflows/estados en los trece merges | **0 workflows y 0 estados** en los 13 merges | No hay CI observable; merge y validaciones declaradas no prueban despliegue |
@@ -1345,6 +1377,8 @@ el índice ni publica datos personales o contenido adicional del padrón.
 
 | Pendiente | Qué falta para cerrarlo |
 | --- | --- |
+| Seguridad #500/#502/#503 | Desplegar frontend/backend coordinadamente y probar con cuentas SEGURIDAD y ADMINISTRADOR: padrón completo, agrupación Exterior, estados de mantenimiento, omisión de fechas/meses/datos personales, gestión separada de tarjetas rojas, cierre/foco/scroll y modales centrados en escritorio, iPhone y Android. No ejecutar pagos ni acciones C3 para validar la UI |
+| PR #501 abierto | Revisar/terminar el margen del encabezado, área segura iOS y acomodo de título/indicador; comprobarlo visualmente y fusionarlo antes de considerarlo parte de main. Mantenerlo explícitamente separado de #500/#502/#503 |
 | Infraestructura #487–#499 | Desplegar frontend/backend en ambiente controlado; comprobar permisos exactos, rutas, timeout, ausencia de datos privados, estado desconocido y rollback. Confirmar que #497 es el comportamiento final y que no queda polling de #496 |
 | MySQL/IP dinámica ZKTeco #489/#494 | Respaldar y verificar creación idempotente de las dos tablas, transacciones/concesiones y reinicio multiinstancia. Mantener modo manual hasta confirmar agente, IPv4, serie, protocolo e inventario de solo lectura; luego activar dinámico y probar cambio de IP, caducidad, caída MySQL y retorno manual sin escribir TAGs |
 | Windows/Ubuntu de caseta #491–#499 | Ejecutar primero el parser de #493; respaldar scripts/XML; instalar #499 como administrador y verificar principal S4U, PT2H, arranque, historial y restauración ante fallo. Instalar solo comandos SSH restringidos de estado/recuperación y comprobar permisos sin exponer secretos |
@@ -1484,6 +1518,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-11-28
+
+- Main consultado a las 23:30, America/Mexico_City, en `a8fcf6ccb9af6761bf4445912fbac563360953ba`, siete commits por delante del SHA guardado.
+- Se excluyó `4fe1e7a`, que solo actualizó esta bitácora. Los PR #500, #502 y #503 están fusionados; #501 sigue abierto y fuera de main. No hay revertidos nuevos.
+- #500 implementa en Seguridad selector táctil de calles/viviendas y privacidad de mantenimiento por rol; #502/#503 centran los dos modales. No cambian TAGs, telefonía, puertas o C3. #501 propone el margen del encabezado móvil, todavía pendiente.
+- Los tres merges y el head de #501 devuelven cero workflows y cero estados. Hay 19 bloques Node en cuatro archivos afectados, pero #500 declara pendiente ejecutarlos y no hay log de suite conjunta ni prueba visual real.
+- No hubo confirmaciones nuevas accesibles sobre despliegue, MySQL, cuentas reales, navegador, iPhone/Android o pruebas físicas. Esta revisión no consultó producción ni ejecutó SQL, pagos, visitas, TAGs o acciones C3.
 
 ### 2026-11-27
 
