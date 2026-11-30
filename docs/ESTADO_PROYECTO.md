@@ -1,25 +1,52 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 28/nov/2026, 23:30, America/Mexico_City.
-**SHA de main consultado:** `a8fcf6ccb9af6761bf4445912fbac563360953ba`.
+**Última revisión:** 29/nov/2026, 23:28, America/Mexico_City.
+**SHA de main consultado:** `643d8c24f30e9561544cc1de03a2ec2706255887`.
 **Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes,
-comparación de main desde `b248e67948eb13f2dc6f3923fc75fda5512cea55`,
-historial de siete commits, PR #500–#503, PR abiertos, archivos de prueba y evidencia
-de checks en GitHub. Se excluyó `4fe1e7ae261a5a62840cc6d6f66539e667d419f9`,
-dedicado exclusivamente a la bitácora anterior. Los PR #500, #502 y #503 están
-fusionados; #501 permanece abierto y no forma parte de main. No hay revertidos nuevos.
-Los tres merges y el head de #501 devuelven cero workflows y cero estados.
-No hay confirmaciones nuevas accesibles del usuario sobre despliegue, Hostinger, MySQL,
-navegador, iPhone/Android, Seguridad, C3, Asterisk, llamadas, pagos, visitas o pruebas
-físicas. No se consultaron Hostinger, MySQL o C3 directamente y esta revisión no ejecutó
-SQL, pagos, visitas, llamadas, escrituras C3 ni pruebas físicas. No se publican
-credenciales, teléfonos, correos, direcciones de red, comprobantes ni contenido privado
-del padrón.
+comparación de main desde `a8fcf6ccb9af6761bf4445912fbac563360953ba`,
+historial de tres commits, PR #501/#504, PR abiertos, archivos de prueba y evidencia
+de checks en GitHub. Se excluyó `4b18599611054328915b84311ba21423d9a5a3dc`,
+dedicado exclusivamente a la bitácora anterior. El PR #504 está fusionado; #501
+permanece abierto y fuera de main. No hay revertidos nuevos. El merge de #504 y el
+head de #501 devuelven cero workflows y cero estados. El cuerpo de #504 conserva el
+texto «No fusionar sin revisar», desactualizado frente al estado efectivo de GitHub.
+No hay confirmaciones nuevas accesibles del usuario sobre reproducción de la pantalla
+blanca, despliegue, PWA/iPhone, Safari, Chrome, Hostinger, MySQL, C3, Asterisk, llamadas,
+pagos o pruebas físicas. No se consultaron Hostinger, MySQL o C3 directamente y esta
+revisión no ejecutó SQL, pagos, llamadas, escrituras C3 ni pruebas físicas. No se
+publican credenciales, teléfonos, correos, direcciones de red, comprobantes ni contenido
+privado del padrón.
 
 Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
 [reglas de pagos/C3](PAGOS_ACCESO_C3.md). Este archivo conserva estado y evidencia;
 no redefine las reglas de negocio ni sustituye las fuentes originales.
+
+## Implementado en main el 29/nov/2026
+
+El PR [#504](https://github.com/listoenlinea-labs/MisionJardines/pull/504) agrega una
+pantalla de arranque visible y recuperación independiente del shell para evitar que la
+PWA quede en blanco. Inicia el timeout del iframe antes de asignar su URL, cancela cargas
+obsoletas, intenta recuperar al volver de suspensión y permite un único reintento
+automático solo durante el arranque de rutas cacheables sin parámetros. También conserva
+navegación directa/login como alternativas, versiona recursos, añade respaldo
+`100vh` y refresca el HTML al reintentar.
+
+El cambio es de frontend y no modifica backend, permisos, pagos, Casa Club, ZKTeco ni
+telefonía. El propio PR indica que el incidente no fue reproducido en hardware físico y
+que siguen pendientes iPhone/PWA, Safari y Chrome reales. Su instrucción «No fusionar
+sin revisar» quedó desactualizada porque GitHub confirma que el PR fue fusionado.
+
+El merge devuelve cero workflows y cero estados. En main existe
+`tests/app-boot-recovery.test.cjs` con tres bloques `node:test` para watchdog,
+temporizador y guardas de navegación, pero el PR declara pendiente ejecutarlos en Node.
+No hay comando/log de ejecución recuperable ni evidencia de despliegue o funcionamiento
+en dispositivo real.
+
+El PR [#501](https://github.com/listoenlinea-labs/MisionJardines/pull/501) sigue
+**abierto y no implementado en main**. Su ajuste de margen/área segura del encabezado
+móvil de Seguridad conserva cero workflows y cero estados y continúa pendiente de
+validación visual.
 
 ## Implementado en main el 28/nov/2026
 
@@ -1022,6 +1049,7 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 
 | Área | Estado | Evidencia y límites |
 | --- | --- | --- |
+| PWA/iPhone: recuperación de arranque | Implementado en main; ejecución Node, despliegue y dispositivos reales pendientes | #504 añade pantalla de arranque, watchdog de iframe, cancelación de cargas obsoletas y un reintento limitado. No se reprodujo físicamente la pantalla blanca ni se probó Safari/Chrome reales |
 | Seguridad: selector y modales móviles | #500/#502/#503 implementados en main; despliegue y validación visual pendientes; #501 abierto | Selector táctil por calle/vivienda con privacidad por rol y modales centrados. No cambia cuotas, TAGs, telefonía o C3; el margen del encabezado de #501 aún no está en main |
 | Infraestructura de caseta | Implementada en main; despliegue e instalación local pendientes | #487–#499 agregan panel admin, agente, estado persistente, recuperación PT2H y correcciones Windows. Merge no prueba Hostinger, Windows, Ubuntu, Asterisk o equipos físicos |
 | ZKTeco con IP dinámica | Código final fail-closed implementado; activación y C3 real pendientes | #489/#494 usan exclusivamente IP reportada y validada cuando el modo dinámico está activo; MySQL compartido conserva estado/órdenes. El host manual solo opera en modo manual explícito |
@@ -1155,6 +1183,8 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 29/nov/2026 | Merge #504 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en ambos refs | No hay CI observable; #501 permanece fuera de main |
+| 29/nov/2026 | `tests/app-boot-recovery.test.cjs` | **3 bloques `node:test` presentes**; el PR declara pendiente ejecutarlos en Node | Evidencia de código, no suite aprobada; no prueba PWA, Safari, Chrome o iPhone reales |
 | 28/nov/2026 | PR #500/#502/#503 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en los cuatro refs | No hay CI observable; #501 sigue fuera de main |
 | 28/nov/2026 | Cuatro archivos de prueba afectados de Seguridad | **19 bloques `node:test` presentes** (7 + 2 + 6 + 4); sin comando/log conjunto recuperable | #500 declara pendiente ejecutar pruebas; presencia y sintaxis no prueban integración ni despliegue |
 | 28/nov/2026 | #502/#503, comprobación inline declarada | Sintaxis comprobada según los PR; sin navegador o dispositivo real | No acredita centrado, scroll, área segura o comportamiento visual en iPhone/Android |
@@ -1377,6 +1407,7 @@ el índice ni publica datos personales o contenido adicional del padrón.
 
 | Pendiente | Qué falta para cerrarlo |
 | --- | --- |
+| PWA/iPhone #504 | Desplegar el frontend y ejecutar los tres tests Node con comando/log conservado. Reproducir o descartar la pantalla blanca en iPhone/PWA, Safari y Chrome; probar arranque frío, regreso de suspensión, ruta cacheable, URL con parámetros, cargas obsoletas, timeout, único reintento, login/navegación directa y limpieza de caché. Verificar que no haya bucles ni pérdida de sesión |
 | Seguridad #500/#502/#503 | Desplegar frontend/backend coordinadamente y probar con cuentas SEGURIDAD y ADMINISTRADOR: padrón completo, agrupación Exterior, estados de mantenimiento, omisión de fechas/meses/datos personales, gestión separada de tarjetas rojas, cierre/foco/scroll y modales centrados en escritorio, iPhone y Android. No ejecutar pagos ni acciones C3 para validar la UI |
 | PR #501 abierto | Revisar/terminar el margen del encabezado, área segura iOS y acomodo de título/indicador; comprobarlo visualmente y fusionarlo antes de considerarlo parte de main. Mantenerlo explícitamente separado de #500/#502/#503 |
 | Infraestructura #487–#499 | Desplegar frontend/backend en ambiente controlado; comprobar permisos exactos, rutas, timeout, ausencia de datos privados, estado desconocido y rollback. Confirmar que #497 es el comportamiento final y que no queda polling de #496 |
@@ -1518,6 +1549,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-11-29
+
+- Main consultado a las 23:28, America/Mexico_City, en `643d8c24f30e9561544cc1de03a2ec2706255887`, tres commits por delante del SHA guardado.
+- Se excluyó `4b18599`, que solo actualizó esta bitácora. El PR #504 está fusionado; #501 continúa abierto y fuera de main. No hay revertidos nuevos.
+- #504 añade recuperación limitada del arranque de la PWA y watchdog de iframe sin cambiar backend, permisos, pagos, ZKTeco o telefonía. Su texto «No fusionar sin revisar» quedó desactualizado respecto al merge real.
+- El merge de #504 y el head de #501 devuelven cero workflows y cero estados. El archivo nuevo contiene tres bloques Node, pero el PR declara pendiente ejecutarlos y no existe log CI.
+- No hubo confirmación accesible de reproducción o corrección física de la pantalla blanca, despliegue, iPhone/PWA, Safari o Chrome. Esta revisión no consultó producción ni ejecutó SQL, pagos, TAGs, llamadas o pruebas físicas.
 
 ### 2026-11-28
 
