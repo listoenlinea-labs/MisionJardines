@@ -2,7 +2,7 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
 body.mj-app-shell{min-width:320px;background:#fff}
-.mj-app-content{position:relative;width:100%;height:100dvh;overflow:hidden;background:#fff}
+.mj-app-content{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;background:#fff}
 .mj-app-frame{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;visibility:hidden;pointer-events:none;background:#fff;transition:opacity .2s ease}
 .mj-app-frame.is-active{z-index:2;opacity:1;visibility:visible;pointer-events:auto}
 .mj-app-frame.is-leaving{visibility:visible;opacity:1;pointer-events:none}
@@ -45,3 +45,17 @@ body.mj-app-shell.mj-shared-sidebar-enabled.mj-child-modal-open:not(.mj-home)::b
   content:none!important;
   display:none!important;
 }
+
+/* El arranque tiene contenido visible incluso si falla el JS del shell.
+   Las navegaciones normales conservan la barra delgada y el iframe activo. */
+.mj-boot-card{display:none}
+.mj-shell-booting .mj-app-loading:not([hidden]){inset:0;display:grid;place-items:center;background:#fff;animation:none;font-size:14px;padding:24px;text-align:center;z-index:4}
+.mj-shell-booting .mj-boot-card{display:grid;justify-items:center;gap:12px;max-width:320px;color:#172033}
+.mj-boot-card img{border-radius:16px}
+.mj-boot-card strong{font-size:20px}
+.mj-boot-card p{margin:0;color:#69758d}
+.mj-boot-card a{margin-top:8px;color:#965a20;font-size:13px;text-decoration:underline}
+.mj-boot-spinner{width:28px;height:28px;border:3px solid #fde7d3;border-top-color:#f97316;border-radius:50%;animation:mj-boot-spin .85s linear infinite}
+@keyframes mj-boot-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mj-boot-spinner{animation:none}}
+.mj-app-error a{display:block}
