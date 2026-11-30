@@ -49,6 +49,7 @@
     frame.src = 'about:blank';
   }
   function invalidateAllFrames() {
+    cancelPendingNavigation();
     cached.clear();
     ++sequence; // Invalidar callbacks de cargas anteriores
     for (const frame of frames) forgetFrame(frame);
@@ -263,7 +264,9 @@
     loading.hidden = true;
     errorBox.hidden = false;
     if (message) errorBox.querySelector('p').textContent = message;
-    document.getElementById('mjAppFallback').href = requested || home;
+    const fallback = document.getElementById('mjAppFallback');
+    // Solo ofrecer una ruta de la política ya validada; sin sesión, login.
+    if (fallback) fallback.href = allowed(requested)?.target || 'login.html';
   }
 
   function activateFrame(frame, route, ordinal, fromCache = false) {
@@ -298,6 +301,7 @@
     requested = route.target;
     loading.hidden = true;
     errorBox.hidden = true;
+    document.body.classList.remove('mj-shell-booting');
     document.title = (frame.contentDocument?.title || route.page) + ' | Misión Jardines';
     updateSidebar();
     document.dispatchEvent(new CustomEvent('mj-shell-page-ready', {detail:{page:route.page,fromCache}}));
@@ -307,14 +311,20 @@
   }
 
   let pendingNavigation = null;
-  function navigate(input, { replace = false, fromHistory = false, reload = false } = {}) {
+  const FRAME_TIMEOUT_MS = 18000;
+  function cancelPendingNavigation() {
+    const pending = pendingNavigation;
+    pendingNavigation = null;
+    if (pending) pending.cancel();
+  }
+  function navigate(input, { replace = false, fromHistory = false, reload = false, recoveryAttempt = false } = {}) {
     const route = allowed(input);
     if (!route || !validSessionContext()) return false;
-    if (!reload && route.target === requested && activeIndex >= 0) return true;
+    if (!reload && !pendingNavigation && route.target === requested && activeIndex >= 0 && errorBox.hidden) return true;
     resetChildModalChrome();
     const ordinal = ++sequence;
     performance.mark?.('mj-section-start-' + ordinal);
-    pendingNavigation = null;
+    cancelPendingNavigation();
     const address = new URL(location.href);
     address.searchParams.set('page', route.target);
     if (!fromHistory) history[replace ? 'replaceState' : 'pushState']({page:route.target},'',address);
@@ -333,12 +343,35 @@
     }
 
     loading.hidden = false;
+    document.body.classList.toggle('mj-shell-booting', activeIndex < 0);
     const frame = acquireFrame();
     removeCache(frame);
     const state = {target:route.target,ordinal,ready:false,createdAt:Date.now()};
     frameStates.set(frame,state);
-    const targetUrl = frameUrl(route);
+    const targetUrl = new URL(frameUrl(route));
+    // Un reintento real evita reutilizar una respuesta HTML antigua. No se
+    // borran datos de sesión ni se repiten peticiones de escritura.
+    if (reload || recoveryAttempt) targetUrl.searchParams.set('_mjRetry', String(Date.now()));
     let finished=false;
+    let deadlineTimer;
+    const deadline = Date.now() + FRAME_TIMEOUT_MS;
+    const cancel = () => {
+      clearTimeout(deadlineTimer);
+      frame.removeEventListener('load', onTargetLoad);
+    };
+    const fail = (message, timedOut = false) => {
+      if (ordinal !== sequence || frameStates.get(frame) !== state) return;
+      cancelPendingNavigation();
+      ++sequence;
+      forgetFrame(frame);
+      // Solo reintentar automáticamente al arrancar y en rutas de caché
+      // sin parámetros. Nunca recargar pagos, visitas, telefonía o ZKTeco.
+      if (timedOut && activeIndex < 0 && !recoveryAttempt && canCache(route)) {
+        navigate(route.target, {fromHistory:true, reload:true, recoveryAttempt:true});
+        return;
+      }
+      error(message);
+    };
     const finish = async () => {
       if (finished || ordinal!==sequence || frameStates.get(frame)!==state) return;
       finished=true;
@@ -360,6 +393,7 @@
             doc?.documentElement?.hasAttribute('data-mj-denied')) {
           throw Error('Esta sección no está disponible para tu cuenta.');
         }
+        cancelPendingNavigation();
         state.ready=true;
         if (canCache(route)) {
           cached.set(route.target,{
@@ -369,10 +403,9 @@
         }
         activateFrame(frame,route,ordinal,false);
       } catch (e) {
-        if (ordinal===sequence) error(e.message||'No fue posible abrir esta sección.');
+        fail(e.message||'No fue posible abrir esta sección.');
       }
     };
-    pendingNavigation = {frame,route,ordinal,finish};
     // La página secundaria notifica cuando su DOM está autorizado. El load
     // clásico queda como respaldo, por ejemplo para secciones antiguas.
     const onTargetLoad=()=>{
@@ -384,13 +417,28 @@
       // No consumir el listener hasta que llegue la URL solicitada.
       try{
         const here=new URL(frame.contentWindow.location.href);
-        if(here.origin!==location.origin||here.pathname.split('/').pop()!==route.page)return;
+        if(here.origin!==location.origin)return;
+        const page = here.pathname.split('/').pop();
+        if (page === 'login.html') {
+          cancelPendingNavigation();
+          invalidateAllFrames();
+          openWithoutSession();
+          return;
+        }
+        if (page !== route.page) {
+          fail('La sección cambió durante la verificación. Reintenta o abre el inicio de sesión.');
+          return;
+        }
       }catch(_){return;}
       frame.removeEventListener('load',onTargetLoad);
       void finish();
     };
+    pendingNavigation = {frame,route,ordinal,finish,cancel,deadline,
+      expire: () => fail('La sección tardó demasiado en cargar. Reintenta o ábrela sin transiciones.', true)};
+    // Arranca ANTES de asignar src: también cubre ausencia total de load/READY.
+    deadlineTimer = setTimeout(pendingNavigation.expire, FRAME_TIMEOUT_MS);
     frame.addEventListener('load',onTargetLoad);
-    frame.src=targetUrl;
+    frame.src=targetUrl.href;
     return true;
   }
 
@@ -501,6 +549,7 @@
   document.addEventListener('focusin', warmLink);
   document.addEventListener('click', event => {
     const anchor = event.target.closest('a[href]');
+    if (anchor?.id === 'mjAppFallback' || anchor?.id === 'mjAppLogin' || anchor?.id === 'mjBootLogin') return;
     if (!anchor || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
         event.shiftKey || event.altKey || anchor.hasAttribute('download') || anchor.target === '_blank') return;
     const route = safeRoute(anchor.getAttribute('href'));
@@ -523,10 +572,20 @@
     else location.reload();
   });
 
+  // iOS puede suspender temporizadores mientras la PWA está en segundo plano.
+  // Al volver solo se recupera una carga pendiente, nunca un formulario activo.
+  function resumePending() {
+    const pending = pendingNavigation;
+    if (pending && Date.now() >= pending.deadline) pending.expire();
+  }
+  window.addEventListener('pageshow', resumePending);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') resumePending();
+  });
   window.MJAccessReady.then(ok => {
     if (!ok) return;
     if (publicClubEntry && !allowed('casa-club.html')) { openPublicClub(); return; }
     const raw = resolveEntry(new URLSearchParams(location.search).get('page') || window.MJPermissions.landing(userRole));
     navigate(allowed(raw)?.target || window.MJPermissions.landing(userRole), { replace: true });
-  });
+  }).catch(() => error('No fue posible preparar el portal. Reintenta o inicia sesión nuevamente.'));
 })();

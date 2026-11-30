@@ -11,7 +11,7 @@
   <script src="assets/js/permissions.js?v=20261125-infra"></script>
   <link rel="preconnect" href="https://api-misionjardines.listoenlinea.host" crossorigin>
   <link rel="dns-prefetch" href="//api-misionjardines.listoenlinea.host">
-  <link rel="stylesheet" href="assets/css/app-shell.css?v=20261021-refresco-scroll">
+  <link rel="stylesheet" href="assets/css/app-shell.css?v=20261129-recovery-v1">
   <link rel="stylesheet" href="assets/css/portal-tour.css?v=20261114-movil-align-v2">
   <script>
     window.MJ_SHELL_MODE = true;
@@ -22,22 +22,32 @@
   </script>
   <script src="assets/js/mobile-refresh.js?v=20261021-refresco-scroll" defer></script>
   <script src="assets/js/fetch-timeout-compat.js?v=20261109-ios15-v1" defer></script>
-  <script src="assets/js/app-shell.js?v=20261123-cache-lru-v2" defer></script>
+  <script src="assets/js/app-boot-recovery.js?v=20261129-v1" defer></script>
+  <script src="assets/js/app-shell.js?v=20261129-recovery-v1" defer></script>
   <script src="assets/js/site-sidebar.js?v=20261125-infra" defer></script>
   <script src="assets/js/portal-tour-content.js?v=20261114-movil-align-v2" defer></script>
   <script src="assets/js/portal-tour.js?v=20261123-dynamic-frames-v3" defer></script>
 </head>
-<body class="mj-app-shell">
+<body class="mj-app-shell mj-shell-booting">
   <main id="mjAppContent" class="mj-app-content" aria-label="Contenido de Misión Jardines">
     <div id="mjAppRefresh" class="mj-app-refresh" role="status" aria-live="polite" hidden>Desliza hacia abajo para actualizar</div>
     <iframe id="mjPageA" class="mj-app-frame" title="Sección actual" aria-label="Sección actual" allow="clipboard-write; fullscreen"></iframe>
     <iframe id="mjPageB" class="mj-app-frame" title="Sección siguiente" aria-hidden="true" tabindex="-1" allow="clipboard-write; fullscreen"></iframe>
-    <div id="mjAppLoading" class="mj-app-loading" role="status" aria-live="polite">Preparando tu portal…</div>
+    <div id="mjAppLoading" class="mj-app-loading" role="status" aria-live="polite">
+      <div class="mj-boot-card">
+        <img src="assets/images/app-icon-192.png" width="68" height="68" alt="">
+        <strong>Misión Jardines</strong>
+        <p>Preparando tu portal…</p>
+        <span class="mj-boot-spinner" aria-hidden="true"></span>
+        <a id="mjBootLogin" href="login.html">Volver al inicio de sesión</a>
+      </div>
+    </div>
     <div id="mjAppError" class="mj-app-error" role="alert" hidden>
       <strong>No fue posible abrir esta sección</strong>
       <p>Revisa tu conexión y vuelve a intentarlo.</p>
       <button id="mjAppRetry" type="button">Reintentar</button>
-      <a id="mjAppFallback" href="index.html">Abrir sección sin transiciones</a>
+      <a id="mjAppFallback" href="login.html">Abrir sección sin transiciones</a>
+      <a id="mjAppLogin" href="login.html">Volver al inicio de sesión</a>
     </div>
   </main>
 </body>
