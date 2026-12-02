@@ -1,22 +1,22 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 30/nov/2026, 23:27, America/Mexico_City.
-**SHA de main consultado:** `f56bd3079a2246efc2f1fde4516de9273a5fcec3`.
+**Última revisión:** 1/dic/2026, 23:30, America/Mexico_City.
+**SHA de main consultado:** `55865f1e2b24bca48cb770b789781da9c3d28fb7`.
 **Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes,
-comparación de main desde `643d8c24f30e9561544cc1de03a2ec2706255887`,
+comparación de main desde `f56bd3079a2246efc2f1fde4516de9273a5fcec3`,
 historial de un commit, PR abiertos/actualizados y evidencia de checks en GitHub. El
-único avance fue `f56bd3079a2246efc2f1fde4516de9273a5fcec3`, dedicado
-exclusivamente a la bitácora del 29/nov y excluido del trabajo de producto. No hay
+único avance fue `55865f1e2b24bca48cb770b789781da9c3d28fb7`, dedicado
+exclusivamente a la bitácora del 30/nov y excluido del trabajo de producto. No hay
 commits o PR de producto nuevos ni revertidos nuevos. El PR #501 continúa abierto,
 sin fusionar y fuera de main. El commit documental y el head de #501 devuelven cero
 workflows y cero estados; no se identificaron pruebas automatizadas nuevas.
-No hay confirmaciones nuevas accesibles del usuario sobre reproducción de la pantalla
-blanca, despliegue, PWA/iPhone, navegador, Seguridad, Hostinger, MySQL, C3, Asterisk,
-llamadas, pagos o pruebas físicas. Se conservan sin cambios el resumen operativo, las
-reglas vigentes, el historial de pruebas confirmadas y todos los pendientes anteriores.
-Esta revisión no ejecutó SQL, pagos, llamadas, reinicios, escrituras C3 ni pruebas
-físicas. No se publican credenciales, teléfonos, correos, direcciones de red,
-comprobantes ni contenido privado del padrón.
+No hay confirmaciones nuevas accesibles del usuario sobre despliegue, PWA/iPhone,
+navegador, Seguridad, Hostinger, MySQL, C3, Asterisk, llamadas, pagos o pruebas físicas.
+Se conservan sin cambios el resumen operativo, las reglas vigentes, el historial de
+pruebas confirmadas y todos los pendientes anteriores. Esta revisión no ejecutó SQL,
+pagos, llamadas, reinicios, escrituras C3 ni pruebas físicas. No se publican
+credenciales, teléfonos, correos, direcciones de red, comprobantes ni contenido privado
+del padrón.
 
 Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
@@ -1184,6 +1184,7 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 1/dic/2026 | Commit documental `55865f1` y head abierto #501, consulta GitHub de workflows/estado | **0 workflows y 0 estados** en ambos refs; sin pruebas nuevas | El único avance de main fue la bitácora anterior; #501 sigue fuera de main y no hay nueva evidencia de despliegue |
 | 30/nov/2026 | Commit documental `f56bd30` y head abierto #501, consulta GitHub de workflows/estado | **0 workflows y 0 estados** en ambos refs; sin pruebas nuevas | El único avance de main fue la bitácora anterior; #501 sigue fuera de main y no hay nueva evidencia de despliegue |
 | 29/nov/2026 | Merge #504 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en ambos refs | No hay CI observable; #501 permanece fuera de main |
 | 29/nov/2026 | `tests/app-boot-recovery.test.cjs` | **3 bloques `node:test` presentes**; el PR declara pendiente ejecutarlos en Node | Evidencia de código, no suite aprobada; no prueba PWA, Safari, Chrome o iPhone reales |
@@ -1551,6 +1552,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-12-01
+
+- Main consultado a las 23:30, America/Mexico_City, en `55865f1e2b24bca48cb770b789781da9c3d28fb7`, un commit por delante del SHA guardado.
+- El único commit fue `55865f1`, que solo actualizó esta bitácora y se excluyó del trabajo de producto. No hubo commits o PR de producto nuevos ni revertidos nuevos.
+- El PR #501 continúa abierto, sin fusionar y fuera de main. El commit documental y su head devuelven cero workflows y cero estados; no se identificaron pruebas nuevas.
+- No hubo confirmaciones nuevas accesibles sobre despliegue, PWA/iPhone, navegador, Seguridad, Hostinger, MySQL, C3, Asterisk o pruebas físicas. Se conservaron el resumen, las reglas, las pruebas históricas y todos los pendientes.
+- Esta revisión no consultó ni modificó producción y no ejecutó SQL, pagos, TAGs, llamadas, reinicios o pruebas físicas.
 
 ### 2026-11-30
 
