@@ -135,3 +135,7 @@ Documentación de formatos:
 6. Verificar `JARDINES-1` en la aplicación desde datos móviles, después los demás canales.
 
 **No configurar `CAMERAS_DAHUA_PASSWORD` en Hostinger suponiendo que abrirá el video:** la autenticación RTSP debe ser utilizada por la pasarela que realmente llegue al grabador. Un mero par usuario/contraseña en el backend web no establece red privada ni transcodifica RTSP.
+
+## Vista de Cámaras antes de la configuración
+
+Si la API autenticada responde sin canales y con `configured=false`, la página presenta 11 tarjetas de referencia basadas en el inventario histórico de octubre, paginadas de cuatro en cuatro. Son ilustrativas, no confirman canales activos ni emiten tickets o peticiones HLS. Al registrar `CAMERAS_CHANNELS_JSON`, el catálogo real sustituye a las tarjetas de referencia. La conexión y el orden de canales deben verificarse en caseta. No se modifican las variables descritas arriba.

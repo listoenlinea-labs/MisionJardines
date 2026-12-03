@@ -42,9 +42,11 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
       '<button class="contact-cancel" type="button" data-action="cancel">Cancelar</button></div>';
     return '<button class="contact-edit" type="button" data-action="edit">Editar contacto</button>';
   }
-  function fieldEditor(row) {
-    return '<div class="contact-fields">'+
-      '<label>Propietario<input data-owner type="text" maxlength="150" autocomplete="off" value="'+escape(row.propietario||'')+'"></label>'+
+  function ownerEditor(row) {
+    return '<input class="contact-name-input" data-owner type="text" aria-label="Nombre" maxlength="150" autocomplete="off" value="'+escape(row.propietario||'')+'">';
+  }
+  function phoneEditor(row) {
+    return '<div class="contact-fields contact-phone-editor">'+
       '<label>Contactos (separados por comas, máximo 4)<textarea data-phone rows="3" autocomplete="off" placeholder="3312345678, 3398765432" aria-label="Hasta cuatro teléfonos separados por comas">'+escape((row.telefonos||[]).filter(Boolean) .join(', '))+'</textarea><small class="contact-format-hint">Ej. 3312345678, 3398765432. El orden define las opciones 1 a 4.</small></label></div>';
   }
   function ownerDisplay(row) {
@@ -71,7 +73,7 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
       const edit=editing===key(row);
       return '<tr data-contact-key="'+escape(key(row))+'"'+(edit?' class="editing"':'')+'>'+
         '<td>'+escape(row.calle)+'</td><td>'+escape(row.numero)+'</td>'+
-        (edit?'<td colspan="2">'+fieldEditor(row)+'</td>':
+        (edit?'<td class="contact-name-cell"><div class="contact-name-editor">'+ownerEditor(row)+'</div></td><td>'+phoneEditor(row)+'</td>':
           '<td>'+ownerDisplay(row)+'</td><td>'+phoneDisplay(row)+'</td>')+
         '<td>'+actions(row)+'</td></tr>';
     }).join('')||'<tr><td colspan="5">No hay viviendas para esos filtros.</td></tr>';
@@ -80,8 +82,8 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
       return '<article class="contact-card'+(edit?' editing':'')+'" data-contact-key="'+escape(key(row))+'">'+
         '<div class="contact-line"><span>Calle</span><strong>'+escape(row.calle)+'</strong></div>'+
         '<div class="contact-line"><span>Casa</span><strong>'+escape(row.numero)+'</strong></div>'+
-        (edit?'<div class="contact-mobile-editor">'+fieldEditor(row)+'</div>':
-          '<div class="contact-line"><span>Propietario</span>'+ownerDisplay(row)+'</div>'+
+        (edit?'<div class="contact-mobile-editor"><div class="contact-line contact-mobile-name"><span>Nombre</span>'+ownerEditor(row)+'</div>'+phoneEditor(row)+'</div>':
+          '<div class="contact-line"><span>Nombre</span>'+ownerDisplay(row)+'</div>'+
           '<div class="contact-line"><span>Contacto</span>'+phoneDisplay(row)+'</div>')+
         '<div class="contact-line contact-card-action"><span>Acciones</span>'+actions(row)+'</div></article>';
     }).join('')||'<p class="contact-empty">No hay viviendas para esos filtros.</p>';
@@ -132,7 +134,7 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
       });
       record.propietario=result.propietario;
       record.telefonos=(result.telefonos||[]).filter(Boolean);
-      editing='';paint();message(result.sincronizadoRecibos===false?'Contacto guardado en el conmutador. No se encontró una vivienda única para sincronizar con Recibos.':'Propietario y teléfono guardados y sincronizados con Recibos.');
+      editing='';paint();message(result.sincronizadoRecibos===false?'Contacto guardado en el conmutador. No se encontró una vivienda única para sincronizar con Recibos.':'Nombre y contactos guardados; contacto principal sincronizado con Recibos.');
     }catch(error){
       message(error.message||'No se pudieron guardar los cambios.',true);
       button.disabled=false;
