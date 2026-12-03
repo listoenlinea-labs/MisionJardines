@@ -1,4 +1,5 @@
 'use strict';
+const destino=require('./destinatario-recibo.service');
 const {Casa}=require('../models');
 const sequelize=require('../config/database');
 const {domicilioDesdeCasa}=require('./vivienda-conmutador-correspondencia.service');
@@ -25,15 +26,21 @@ function correoValido(valor){
   throw error(400,'Ingresa un solo correo válido de máximo 150 caracteres.');
  return text;
 }
-async function guardarContacto(casaId,campo,valor,actor){
+async function guardarContacto(casaId,campo,valor,actor,destinatarioEsperado){
  const id=Number(casaId);
  if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(Number(actor))||Number(actor)<1)
   throw error(400,'Vivienda o administrador inválidos.');
  if(!['telefono','correo'].includes(campo))throw error(400,'Campo de contacto inválido.');
  const normalized=campo==='telefono'?telefonoMX(valor):correoValido(valor);
  let sincronizadoConmutador=null;
- const casa=await Casa.findByPk(id,{attributes:['id','telefono','correo','calle','calleCorrecta','numero']});
+ const casa=await Casa.findByPk(id,{attributes:['id','telefono','correo','calle','calleCorrecta','numero',...destino.camposCasa]});
  if(!casa)throw error(404,'Vivienda no encontrada.');
+ if(destinatarioEsperado!=null&&destinatarioEsperado!==destino.tipo(casa))throw error(409,'Cambió el destinatario en Residentes. Vuelve a abrir el recibo.');
+ if(destino.tipo(casa)==='INQUILINO'){
+  const field=campo==='telefono'?'inquilinoTelefono':'inquilinoCorreo';
+  await sequelize.transaction(async transaction=>{const actual=await Casa.findByPk(id,{transaction,lock:transaction.LOCK?.UPDATE});if(!actual||destino.tipo(actual)!=='INQUILINO')throw error(409,'Cambió el destinatario. Vuelve a abrir el recibo.');await actual.update({[field]:normalized},{fields:[field],transaction});});
+  return {casaId:id,campo,valor:normalized,guardado:true,destinatarioRecibo:'INQUILINO',...(campo==='telefono'?{sincronizadoConmutador:false}:{})};
+ }
  if(campo==='telefono') {
   const domicilio=domicilioDesdeCasa(casa);
   if(domicilio){

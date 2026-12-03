@@ -1,4 +1,38 @@
-<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Cámaras | Misión Jardines</title><script src="assets/js/permissions.js?v=20261203"></script><script src="assets/js/page-access.js?v=20261203"></script><link rel="stylesheet" href="assets/css/app-shell.css"><style>
-body{font:15px system-ui;color:#203044;background:#f5f7fa;margin:0}main{padding:24px;max-width:1400px;margin:auto}h1{margin:0 0 16px;font-size:clamp(24px,3vw,36px)}.camera-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}.camera-tools input,.camera-tools button,.camera-card button{border:1px solid #e0d9cf;border-radius:10px;background:white;padding:10px 14px;color:inherit;font:inherit}.camera-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.camera-card{background:white;border:1px solid #e4e9ef;border-radius:16px;overflow:hidden}.camera-card video{display:block;background:#1d2937;width:100%;aspect-ratio:16/9;object-fit:contain}.camera-info{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;flex-wrap:wrap}.camera-info p{margin:4px 0;color:#657487;font-size:13px}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}@media(max-width:650px){main{padding:14px}.camera-grid{grid-template-columns:1fr}}
-</style><link rel="stylesheet" href="assets/css/button-interaction.css?v=20261203-1">
-</head><body><main><h1>Cámaras</h1><p id="cameraState" role="status">Consultando cámaras…</p><div class="camera-tools"><input id="cameraSearch" type="search" placeholder="Buscar cámara" aria-label="Buscar cámara"><button id="cameraReload">Actualizar</button><button id="cameraDiagnostic" hidden>Diagnóstico</button><button id="cameraPrev">‹ Anterior</button><span id="cameraPage"></span><button id="cameraNext">Siguiente ›</button></div><section class="camera-grid" id="cameraGrid" aria-label="Cámaras disponibles"></section></main><script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js" defer></script><script src="assets/js/camaras.js?v=20261203" defer></script><script src="assets/js/site-sidebar.js?v=20261203"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Cámaras | Misión Jardines</title>
+  <script src="assets/js/permissions.js?v=20261203"></script>
+  <script src="assets/js/page-access.js?v=20261203"></script>
+  <link rel="stylesheet" href="assets/css/camaras.css?v=20261203-ui">
+  <link rel="stylesheet" href="assets/css/button-interaction.css?v=20261203-1">
+</head>
+<body class="page-camaras">
+  <main class="camera-shell">
+    <div class="camera-heading"><h1>Cámaras</h1><p>Monitoreo de las áreas comunes del fraccionamiento.</p></div>
+    <section class="camera-panel" aria-label="Monitoreo de cámaras">
+      <div id="cameraState" class="camera-state" role="status" aria-live="polite">Consultando cámaras…</div>
+      <div class="camera-tools">
+        <label class="camera-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="cameraSearch" type="search" placeholder="Buscar cámara" aria-label="Buscar cámara" disabled></label>
+        <button id="cameraReload" type="button" aria-label="Actualizar cámaras" title="Actualizar cámaras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13-2l2 3M4 15l2 3a8 8 0 0 0 13-2"/></svg><span>Actualizar</span></button>
+        <button id="cameraDiagnostic" type="button" hidden>Diagnóstico</button>
+      </div>
+      <p id="cameraDiagnosticResult" class="camera-diagnostic" role="status" hidden></p>
+      <section class="camera-grid" id="cameraGrid" aria-label="Cámaras disponibles"></section>
+      <div class="camera-empty" id="cameraEmpty" hidden></div>
+      <nav class="camera-pagination" aria-label="Páginas de cámaras" hidden id="cameraPagination">
+        <button id="cameraPrev" type="button" aria-label="Página anterior">‹</button>
+        <span id="cameraPage" aria-live="polite"></span>
+        <button id="cameraNext" type="button" aria-label="Página siguiente">›</button>
+      </nav>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js" defer></script>
+  <script src="assets/js/camaras-catalogo.js?v=20261203-ui" defer></script>
+  <script src="assets/js/camaras.js?v=20261203-ui" defer></script>
+  <script src="assets/js/site-sidebar.js?v=20261203-camaras-ui"></script>
+</body>
+</html>

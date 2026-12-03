@@ -26,6 +26,7 @@ function mockService({vincular=false}={}){
  const module={exports:{}};
  new Function('module','exports','require',source)(module,module.exports,
   name=>{
+   if(name==='./destinatario-recibo.service')return require('../src/services/destinatario-recibo.service');
    if(name==='../models')return {Casa};
    if(name==='../config/database')return {transaction:async fn=>fn({mock:true})};
    if(name==='./vivienda-conmutador-correspondencia.service')return {
@@ -125,7 +126,7 @@ test('modal guarda telefono y correo con botones independientes y no guarda al e
   assert.ok(html.includes('id="'+id+'"'),id);
  }
  assert.match(ui,/contacto-recibo\/'\+campo/);
- assert.match(ui,/\{valor\},'PATCH'/);
+ assert.match(ui,/\{valor,destinatarioEsperado:receiptDetails\?\.destinatarioRecibo\},'PATCH'/);
  assert.match(ui,/if\(isPhone\)receiptPhoneSaving=true;else receiptEmailSavingContact=true/);
  assert.match(ui,/receiptSavedPhone=response.data.valor/);
  assert.match(ui,/receiptSavedEmail=response.data.valor/);
@@ -145,7 +146,7 @@ test('exito SMTP despliega notificacion central transitoria y no engaña ante fa
  assert.match(ui,/if\(response\.data\?\.enviado!==true\)throw Error/);
  assert.match(ui,/showReceiptEmailCenterSuccess\(response\.data\.correo\)/);
  assert.match(ui,/setTimeout\(\(\)=>\{toast\.hidden=true;receiptEmailToastTimeout=null;\},4200\)/);
- assert.match(html,/analisis-cuotas\.js\?v=20261104-guardar-contactos-y-confirmacion-v1/);
- assert.match(html,/analisis-cuotas\.css\?v=20261104-guardar-contactos-y-confirmacion-v1/);
+ assert.match(html,/analisis-cuotas\.js\?v=20261203-destino-recibo/);
+ assert.match(html,/analisis-cuotas\.css\?v=20261203-destino-recibo/);
  assert.doesNotThrow(()=>new Function(ui));
 });

@@ -72,6 +72,11 @@ router.get('/pagos-vivienda/:casaId/cotizar',pagosManuales.cotizarPagoVivienda);
 router.get('/pagos-vivienda/:casaId/historial',pagosManuales.historialPagoVivienda);
 const recibosCorreo=require('../controllers/recibos-correo-analisis.controller');
 const contactoRecibo=require('../controllers/contacto-recibos-analisis.controller');
+router.get('/viviendas/:casaId/destinatario-recibo',async(req,res)=>{
+ const id=Number(req.params.casaId);
+ if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({ok:false,message:'Vivienda inválida'});
+ try{const {Casa}=require('../models'),destino=require('../services/destinatario-recibo.service');const casa=await Casa.findByPk(id,{attributes:['id','nombre','telefono','correo',...destino.camposCasa]});if(!casa)return res.status(404).json({ok:false,message:'Vivienda no encontrada'});res.setHeader('Cache-Control','private, no-store');return res.json({ok:true,data:destino.datos(casa)});}catch(e){return res.status(503).json({ok:false,message:'No se pudo consultar el destinatario'});}
+});
 router.patch('/viviendas/:casaId/contacto-recibo/:campo',contactoRecibo.guardar);
 router.post('/pagos-vivienda/:casaId/recibo/enviar-correo',recibosCorreo.enviar);
 router.get('/pagos-vivienda/:casaId/recibo/destino-correo',recibosCorreo.destino);

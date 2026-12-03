@@ -4,6 +4,7 @@ const { createHash } = require('node:crypto');
 const { Op } = require('sequelize');
 const { Casa, Cuota, PagoReportado, Condomino, CondominoVivienda, Usuario, UsuarioCasa } = require('../models');
 const { historialMantenimiento } = require('./historial-pagos-vivienda.service');
+const destino=require('./destinatario-recibo.service');
 const { generarReciboPdf } = require('./pdf.service');
 const { domicilioDesdeCasa } = require('./vivienda-conmutador-correspondencia.service');
 const { buscarTelefonosConmutador } = require('./conmutador-padron.service');
@@ -181,7 +182,7 @@ function datosDeMovimiento(casa, cuotas, comprobantes, ahora = new Date(), perio
 
 async function consultarPago(casaId, periodo = null, referencia = null) {
     const casa = await Casa.findByPk(casaId, {
-        attributes: ['id', 'calle', 'calleCorrecta', 'numero', 'nombre', 'telefono', 'correo']
+        attributes: ['id', 'calle', 'calleCorrecta', 'numero', 'nombre', 'telefono', 'correo', ...destino.camposCasa]
     });
     if (!casa) throw errorDeRecibo(404, 'Vivienda no encontrada');
 
@@ -196,12 +197,14 @@ async function consultarPago(casaId, periodo = null, referencia = null) {
                 'monto', 'recargo', 'folioReporte', 'folioOperacion', 'fechaOperacion', 'aplicacionCuotas']
         })
     ]);
-    return { casa, ...datosDeMovimiento(casa, cuotas, require('./pagos-reparto-datos').paraCasa(comprobantes,casaId), new Date(), periodo, referencia) };
+    return destino.aplicar({ casa, ...datosDeMovimiento(casa, cuotas, require('./pagos-reparto-datos').paraCasa(comprobantes,casaId), new Date(), periodo, referencia) });
 }
 
 async function consultarTelefonos(casa) {
     const destinatarios = [];
     const vistos = new Set();
+    // En viviendas rentadas jamás mezclar los contactos de las dos personas.
+    if(casa.enRenta){const d=destino.datos(casa);agregarTelefonos(destinatarios,vistos,d.telefono,d.nombre,d.tipo);return destinatarios;}
 
     const [vinculos, accesos] = await Promise.all([
         CondominoVivienda.findAll({

@@ -13,6 +13,7 @@
     calendar: svg('<rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"></path>'),
     directory: svg('<path d="M4 4h16v16H4z"></path><path d="M8 2v4M16 2v4M8 11h8M8 15h5"></path>'),
     phone: svg('<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 1.8L7.2 10a16 16 0 0 0 6.8 6.8l1.5-1.8a2 2 0 0 1 1.8-.6l3 .5a2 2 0 0 1 1.7 2Z"></path>'),
+    camera: svg('<rect x="3" y="5" width="13" height="11" rx="2"></rect><path d="m16 9 5-3v9l-5-3M8 16v4m-3 0h6"></path>'),
     shield: svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path><path d="M12 8v4M12 16h.01"></path>'),
     connection: svg('<path d="M8 12h8M12 8v8"></path><rect x="3" y="4" width="18" height="16" rx="3"></rect>'),
     account: svg('<circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>'),
@@ -39,7 +40,7 @@
     ]},
     { label: 'Administración', items: [
       { page: 'seguridad.html', label: 'Seguridad', icon: 'shield', roles: 'SUPER_ADMIN,ADMINISTRADOR,SEGURIDAD' },
-      { page: 'camaras.html', label: 'Cámaras', icon: 'shield', roles: 'SUPER_ADMIN,ADMINISTRADOR,SEGURIDAD' },
+      { page: 'camaras.html', label: 'Cámaras', icon: 'camera', roles: 'SUPER_ADMIN,ADMINISTRADOR,SEGURIDAD' },
       { page: 'analisis-cuotas.html', label: 'Análisis de cuotas', icon: 'reports' },
       { page: 'verificacion-cuentas.html', label: 'Verificación de cuentas', icon: 'shield', roles: 'SUPER_ADMIN,ADMINISTRADOR' },
       { page: 'auto-users.html', label: 'Auto-users', icon: 'residents', roles: 'SUPER_ADMIN,ADMINISTRADOR' }

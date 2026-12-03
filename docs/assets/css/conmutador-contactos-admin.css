@@ -70,3 +70,12 @@
 .contact-fields label{min-width:0;flex:1}
 .contact-actions .contact-save:active,.contact-actions .contact-save:focus-visible{background:#ae5205;color:#fff;border-color:#ae5205}
 @media(max-width:700px){.contact-mobile-editor .contact-fields{grid-template-columns:minmax(0,1fr);gap:12px}.contact-mobile-editor .contact-fields label input{width:100%;max-width:none}.contact-card.editing{background:#fff8ef;border-color:#e9a55b}}
+
+/* Mantener cada editor en su columna real, sin colspan ni etiqueta repetida. */
+.contact-table tr.editing .contact-name-cell{vertical-align:middle;text-align:center}
+.contact-name-editor{display:flex;align-items:center;justify-content:center;width:100%}
+.contact-name-input{width:100%;max-width:340px;min-width:0;height:42px;padding:9px 12px;box-sizing:border-box;border:1px solid #d0dce9;border-radius:10px;background:#fff;color:#23344b;font:inherit;text-align:left}
+.contact-name-input:focus-visible{outline:2px solid #d97706;outline-offset:2px}
+.contact-phone-editor{width:100%;align-items:center}
+.contact-phone-editor label{width:100%}
+@media(max-width:700px){.contact-mobile-name{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-items:center;margin-bottom:12px}.contact-mobile-name .contact-name-input{justify-self:center;max-width:none;width:100%}.contact-mobile-editor .contact-phone-editor{width:100%}}

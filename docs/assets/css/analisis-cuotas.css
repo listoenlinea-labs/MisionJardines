@@ -2500,3 +2500,12 @@ body.page-analisis .analysis-more[hidden],body.page-analisis .analysis-columns[h
 .finance-backup-job a{color:#1966a2;text-decoration:underline;font-weight:750}
 .expense-project-context{display:block;color:#697c95;font-size:10px;margin-top:4px;line-height:1.4}
 #financeAllProjectsExpenses{margin-top:8px}
+
+/* Identidad de destinatario en la cabecera, dejando libre la X existente. */
+:is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+:is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading>div:first-child{min-width:0;flex:1 1 240px}
+.finance-recipient-label{display:inline-flex;align-items:center;justify-content:center;flex:none;align-self:flex-start;margin-top:5px;padding:7px 12px;border:1px solid #dce3ea;border-radius:9px;font-size:12px;line-height:1.25;font-weight:800;letter-spacing:.01em;color:#55677a;background:#f1f4f7;white-space:nowrap}
+.finance-recipient-label[data-tipo="PROPIETARIO"]{background:#fff0df;border-color:#f3d6b5;color:#a44f08}
+.finance-recipient-label[data-tipo="INQUILINO"]{background:#f2e9fc;border-color:#ddc9f0;color:#694096}
+.finance-recipient-label[hidden]{display:none!important}
+@media(max-width:640px){:is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading>div:first-child{flex-basis:100%}.finance-recipient-label{margin-top:0;padding:6px 10px;font-size:11px}}

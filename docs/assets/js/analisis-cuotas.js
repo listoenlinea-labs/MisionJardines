@@ -1447,7 +1447,25 @@ function renderHouses(){
  });
  historyModal.addEventListener('click',e=>{if(e.target===historyModal)closeHouseHistory();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!historyModal.hidden&&receiptModal.hidden){if(!tariffPanel.hidden){tariffPanel.hidden=true;$('houseTariffOpen').focus();}else closeHouseHistory();}});
- const receiptModal=$('houseReceiptModal');
+ function receiptRecipientBadge(id,tipo){
+    const el=$(id);el.hidden=false;el.dataset.tipo=tipo||'';
+    el.textContent=tipo==='INQUILINO'?'Inquilino':tipo==='PROPIETARIO'?'Propietario':'Sin verificar';
+    el.setAttribute('aria-label','Destinatario de recibos: '+el.textContent);
+  }
+  let paymentRecipientSequence=0;
+  async function consultarDestinatarioPago(house){
+    const seq=++paymentRecipientSequence;
+    const id=Number(house.casaId),address=house.calle+' '+house.numero;
+    receiptRecipientBadge('housePaymentRecipient',null);
+    $('housePaymentHouse').textContent=address;
+    try{
+      const {data:recipient}=await request('/viviendas/'+id+'/destinatario-recibo');
+      if(seq!==paymentRecipientSequence||paymentModal.hidden||Number(activePaymentHouse?.casaId)!==id)return;
+      receiptRecipientBadge('housePaymentRecipient',recipient.tipo);
+      $('housePaymentHouse').textContent=address+' · '+(recipient.nombre||'Nombre sin registrar');
+    }catch(_){if(seq===paymentRecipientSequence&&!paymentModal.hidden)$('housePaymentHouse').textContent=address+' · Destinatario no disponible';}
+  }
+  const receiptModal=$('houseReceiptModal');
  let receiptObjectUrl=null;
  let receiptBlob=null;
  let receiptDetails=null;
@@ -1524,7 +1542,7 @@ function renderHouses(){
   input.disabled=true;button.disabled=true;button.textContent='Guardando…';
   try{
    const response=await request('/viviendas/'+houseId+'/contacto-recibo/'+campo,
-    {valor},'PATCH');
+    {valor,destinatarioEsperado:receiptDetails?.destinatarioRecibo},'PATCH');
    if(response.data?.guardado!==true)throw Error('El servidor no confirmó el guardado.');
    if(seq!==receiptSequence||receiptModal.hidden||receiptCurrentHouseId!==houseId)return;
    input.value=response.data.valor;
@@ -1600,6 +1618,9 @@ function renderHouses(){
    if(pdf.type!=='application/pdf'&&!pdf.type.includes('pdf'))throw Error('El servidor no devolvió un archivo PDF');
    receiptBlob=pdf;
    receiptDetails=detail;
+   receiptRecipientBadge('houseReceiptRecipient',detail.destinatarioRecibo);
+   receiptSavedPhone=(detail.telefonos||[]).find(p=>/^52\d{10}$/.test(String(p.numero)))?.numero||'';
+   $('houseReceiptPhoneInput').value=receiptSavedPhone;
    receiptSavedEmail=String(detail.correo||'').trim();
    $('houseReceiptEmailInput').value=receiptSavedEmail;
    updateReceiptEmail();
@@ -1632,6 +1653,7 @@ function renderHouses(){
   receiptCurrentHouseId=casaId;
   receiptReturnFocus=trigger;
   receiptModal.hidden=false;
+   receiptRecipientBadge('houseReceiptRecipient',null);
   $('houseReceiptTitle').textContent=activeConcept==='EXTRAORDINARIO'?'Generar recibo del proyecto':'Generar recibo de mantenimiento';
   $('houseReceiptAddress').textContent='Consultando vivienda…';
   receiptStatus(referencia?'Consultando el pago del historial seleccionado…':'Buscando los meses pagados y los teléfonos registrados…');
@@ -1653,6 +1675,7 @@ function renderHouses(){
   try{
    const qs=new URLSearchParams();if(referencia)qs.set('referencia',referencia);if(activeConcept==='EXTRAORDINARIO'){qs.set('concepto','EXTRAORDINARIO');qs.set('proyectoId',activeProyectoId);}const {data:detail}=await request('/pagos-vivienda/'+casaId+'/recibo/datos'+(qs.toString()?'?'+qs:''));
    if(seq!==receiptSequence||receiptModal.hidden)return;
+   receiptRecipientBadge('houseReceiptRecipient',detail.destinatarioRecibo);
    const periodos=detail.periodosDisponibles||[];
    if(!referencia&&periodos.length){
     $('houseReceiptMonth').innerHTML=periodos.map(p=>'<option value="'+esc(p.valor)+'">'+esc(p.etiqueta)+'</option>').join('');
@@ -1724,7 +1747,7 @@ function renderHouses(){
   receiptStatus('Enviando recibo oficial por correo…');
   try{
    const response=await request('/pagos-vivienda/'+houseId+'/recibo/enviar-correo',{
-    concepto:concept,proyectoId:projectId,referencia,correoDestino
+    concepto:concept,proyectoId:projectId,referencia,correoDestino,destinatarioEsperado:receiptDetails.destinatarioRecibo
    });
    if(response.data?.enviado!==true)throw Error('El servidor no confirmó la entrega a SMTP.');
    if(!receiptModal.hidden&&receiptCurrentHouseId===houseId&&receiptDetails?.folio===folio){
@@ -2342,7 +2365,8 @@ function renderHouses(){
    const house=data?.viviendas?.find(h=>Number(h.casaId)===Number(casaId));
    if(!house)return;
    activePaymentHouse=house;
-   $('housePaymentHouse').textContent=house.calle+' '+house.numero+' · '+(house.nombre||'Sin residente registrado');
+   $('housePaymentHouse').textContent=house.calle+' '+house.numero;
+    void consultarDestinatarioPago(house);
    const now=mexicoYear(),last=indiceUltimoMesPagado(house.ultimoMesPagado);
    const calendar=new Date();
    const currentMonth=Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',month:'numeric'}).format(calendar));
@@ -2364,6 +2388,7 @@ function renderHouses(){
    if(activeConcept!=='MANTENIMIENTO')$('houseConceptSelect').focus();
  }
  function closeHousePayment(){
+   ++paymentRecipientSequence;
    ++quoteSequence;
    ++abonoSequence;
    currentAbonoAdeudo=null;

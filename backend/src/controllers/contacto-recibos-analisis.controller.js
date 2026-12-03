@@ -3,9 +3,9 @@ const service=require('../services/contacto-recibos-analisis.service');
 async function guardar(req,res){
  try{
   const data=await service.guardarContacto(
-   req.params.casaId,req.params.campo,req.body?.valor,req.usuario.usuarioId);
+   req.params.casaId,req.params.campo,req.body?.valor,req.usuario.usuarioId,req.body?.destinatarioEsperado);
   res.setHeader('Cache-Control','private, no-store');
-  return res.json({ok:true,data,message:data.campo==='telefono'?
+  return res.json({ok:true,data,message:data.destinatarioRecibo==='INQUILINO'?'Contacto del inquilino guardado':data.campo==='telefono'?
    (data.sincronizadoConmutador?'Teléfono guardado en Recibos y Conmutador':'Teléfono guardado en Recibos; no hay vivienda vinculada al Conmutador'):
    'Correo guardado en la vivienda'});
  }catch(e){

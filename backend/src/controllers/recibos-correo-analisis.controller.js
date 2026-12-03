@@ -16,7 +16,7 @@ async function enviar(req,res){
  try{
   const data=await service.enviar({casaId:req.params.casaId,concepto:req.body?.concepto,
    proyectoId:req.body?.proyectoId,periodo:req.body?.periodo,
-   referencia:req.body?.referencia,correoDestino:req.body?.correoDestino,
+   referencia:req.body?.referencia,correoDestino:req.body?.correoDestino,destinatarioEsperado:req.body?.destinatarioEsperado,
    actor:req.usuario.usuarioId});
   res.setHeader('Cache-Control','private, no-store');
   return res.json({ok:true,data,message:'Recibo enviado correctamente'});
