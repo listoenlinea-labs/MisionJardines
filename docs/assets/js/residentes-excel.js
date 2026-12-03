@@ -24,7 +24,7 @@ async function leer(file){
  const buffer=await file.arrayBuffer(),v=new DataView(buffer);let e=-1;
  for(let i=v.byteLength-22;i>=Math.max(0,v.byteLength-65557);i--){if(v.getUint32(i,true)===0x06054b50){e=i;break;}}
  if(e<0)throw Error('Archivo Excel inválido.');
- const count=v.getUint16(e+10,true);let offset=v.getUint32(e+16,true), total=0;
+ const count=v.getUint16(e+10,true);if(v.getUint16(e+4,true)!==0||v.getUint16(e+6,true)!==0)throw Error('Archivo Excel inválido.');let offset=v.getUint32(e+16,true), total=0;
  if(count>200||count<1)throw Error('Archivo Excel demasiado complejo.');
  for(let i=0;i<count;i++){if(offset+46>v.byteLength||v.getUint32(offset,true)!==0x02014b50)throw Error('Archivo Excel inválido.');total+=v.getUint32(offset+24,true);if(total>20*1024*1024)throw Error('Archivo Excel demasiado grande al descomprimir.');offset+=46+v.getUint16(offset+28,true)+v.getUint16(offset+30,true)+v.getUint16(offset+32,true);}
  const wb=workbook();await wb.xlsx.load(buffer);const ws=wb.getWorksheet('Residentes');
@@ -45,7 +45,7 @@ async function enviar(filas,confirmar){return (await api('/casas/padron/fichas',
 async function preparar(file){if(busy)return;busy=true;pending=null;$('previewRows').replaceChildren();$('previewError').textContent='';$('previewSummary').textContent='Validando archivo…';$('previewSave').disabled=true;preview.showModal();try{const rows=await leer(file),result=await enviar(rows,false);pending=rows;$('previewSummary').textContent=result.revisadas+' viviendas revisadas · '+result.modificadas+' con cambios. No se ha guardado nada.';for(const c of result.cambios)addChange($('previewRows'),c);$('previewSave').disabled=!result.modificadas;}catch(e){$('previewSummary').textContent='No se aplicaron cambios.';$('previewError').textContent=e.message;}finally{busy=false;}}
 function closePreview(){if(!busy){pending=null;preview.close();}}
 $('previewClose').onclick=closePreview;$('previewCancel').onclick=closePreview;preview.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
-$('previewSave').onclick=async()=>{if(busy||!pending)return;busy=true;$('previewSave').disabled=true;$('previewError').textContent='';try{const d=await enviar(pending,true);pending=null;preview.close();await loadResidents(true);toast(d.modificadas+' viviendas actualizadas.');}catch(e){$('previewError').textContent=e.message;}finally{busy=false;}};
+$('previewSave').onclick=async()=>{if(busy||!pending)return;busy=true;$('previewSave').disabled=true;$('previewError').textContent='';try{const d=await enviar(pending,true);pending=null;preview.close();await loadResidents(true);toast(d.modificadas+' viviendas actualizadas.');}catch(e){$('previewError').textContent=e.message;$('previewSave').disabled=false;}finally{busy=false;}};
 $('importResidents').onclick=()=>{if(canManage&&!busy)$('residentExcelFile').click();};$('residentExcelFile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file&&canManage)preparar(file);};
 function toggle(){const on=$('peRental').value==='si';$('peTenantLabel').hidden=!on;$('peTenantPhoneLabel').hidden=!on;}
 $('peRental').onchange=toggle;

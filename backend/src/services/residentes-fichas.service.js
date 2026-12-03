@@ -10,7 +10,8 @@ const campos=['propietario','telefono','correo','enRenta','inquilino','telefonoI
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const str=v=>String(v??'').trim();
 function ficha(casa,personas=[]){
- const owner=personas.find(p=>str(p.nombreCompleto)===str(casa.nombre)&&str(casa.nombre))||(!str(casa.nombre)&&personas.length===1?personas[0]:null);
+ const matches=personas.filter(p=>str(p.nombreCompleto)===str(casa.nombre)&&str(casa.nombre));
+ const owner=matches.length===1?matches[0]:(casa.nombre==null&&personas.length===1?personas[0]:null);
  const result={id:Number(casa.id),calle:str(casa.calleCorrecta||casa.calle),numero:str(casa.numero),
    propietario:str(casa.nombre ?? owner?.nombreCompleto),telefono:str(casa.telefono ?? owner?.telefono),correo:str(casa.correo ?? owner?.correo),
    enRenta:!!casa.enRenta,inquilino:casa.enRenta?str(casa.inquilinoNombre):'',telefonoInquilino:casa.enRenta?str(casa.inquilinoTelefono):'',
@@ -64,7 +65,7 @@ async function actualizar(body,actor){
   if(!keys.length)continue;
   const fields={};
   const mapping={propietario:'nombre',telefono:'telefono',correo:'correo',enRenta:'enRenta',inquilino:'inquilinoNombre',telefonoInquilino:'inquilinoTelefono'};
-  for(const k of keys)fields[mapping[k]]=k==='enRenta'?row[k]:row[k]||null;
+  for(const k of keys)fields[mapping[k]]=k==='enRenta'?row[k]:['propietario','telefono','correo'].includes(k)?row[k]:row[k]||null;
   if(!row.enRenta){fields.inquilinoNombre=null;fields.inquilinoTelefono=null;}
   const owner=personas.find(p=>Number(p.id)===Number(current.residenteId));
   // No cambiar la identidad de una persona compartida con otra vivienda.
@@ -81,7 +82,7 @@ async function actualizar(body,actor){
   }
   const domicilio=domicilioDesdeCasa(casa);
   if(domicilio&&ownerKeys.some(k=>['propietario','telefono'].includes(k))){
-    const unica=await agenda.casaDeDomicilioConmutador(domicilio);
+    const unica=await agenda.casaDeDomicilioConmutador(domicilio,transaction);
     if(!unica||Number(unica.id)!==row.id)throw fail(409,'No hay correspondencia única con la agenda en '+row.calle+' '+row.numero);
   }
   cambios.push({id:row.id,calle:row.calle,numero:row.numero,campos:keys.map(k=>({campo:k,antes:current[k],despues:row[k]}))});

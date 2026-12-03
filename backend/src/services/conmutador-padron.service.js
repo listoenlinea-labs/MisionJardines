@@ -70,9 +70,9 @@ async function obtenerContactosAdministrados({ grupo, numero }, transaction) {
 }
 
 // Solo se vincula una coincidencia unívoca del padrón, nunca otra vivienda con igual número.
-async function casaDeDomicilioConmutador({ grupo, numero }) {
+async function casaDeDomicilioConmutador({ grupo, numero }, transaction) {
   if (!domicilioConmutador(grupo, numero)) return null;
-  const casas=await Casa.findAll({where:{numero},attributes:['id','calle','calleCorrecta','numero','telefono'],limit:500});
+  const casas=await Casa.findAll({where:{numero},attributes:['id','calle','calleCorrecta','numero','telefono'],limit:500,transaction});
   const matches=casas.filter(c=>{
     const domicilio=domicilioDesdeCasa(c);
     return domicilio?.grupo===grupo&&domicilio?.numero===numero;
