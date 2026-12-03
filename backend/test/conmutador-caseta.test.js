@@ -47,6 +47,8 @@ test('Seguridad solicita por vivienda y solo el agente autenticado recibe el nú
     if (sql.includes('INSERT INTO conmutador_contactos_administrados')) {
       override = [campos.a, campos.b]; return [];
     }
+    if (sql.includes('FROM conmutador_contactos_extras')) return [];
+    if (sql.includes('INSERT INTO conmutador_contactos_extras')) return [];
     if (sql.includes('SHOW COLUMNS')) return ['telefono', 'calle', 'numero'].map(Field => ({ Field }));
     if (sql.includes('condominos_importacion')) return [{ telefono: '+52' + destino }];
     if (sql.includes('CREATE TABLE')) return [];
@@ -117,7 +119,7 @@ test('Seguridad solicita por vivienda y solo el agente autenticado recibe el nú
 
   const direccion = { grupo: 'Rosas', numero: '12' };
   const contacto = await llamar(base + '/contactos?grupo=Rosas&numero=12', guardia);
-  assert.deepEqual(contacto.json, { ok: true, contactos: ['A'] });
+  assert.deepEqual(contacto.json, { ok: true, contactos: ['1'] });
   assert.equal((await llamar(base + '/contactos?grupo=Rosas&numero=12', jwtPara(3))).codigo, 403);
   assert.equal((await llamar('/api/busqueda/conmutador/telefono?grupo=Rosas&numero=12', guardia)).codigo, 403);
   assert.equal((await llamar('/api/busqueda/conmutador?calle=Rosas&numero=12', guardia)).codigo, 200);
@@ -202,7 +204,7 @@ test('Seguridad solicita por vivienda y solo el agente autenticado recibe el nú
   // Restaurar número antes de comprobar el reintento de llamada heredado.
   assert.equal((await editarFicha(jwtPara(4),'5554447788','Ana María')).codigo,200);
 
-  assert.deepEqual((await llamar(base+'/contactos?grupo=Rosas&numero=12',guardia)).json.contactos,['A']);
+  assert.deepEqual((await llamar(base+'/contactos?grupo=Rosas&numero=12',guardia)).json.contactos,['1']);
   const reintento = await llamar(base + '/llamadas', guardia, { ...direccion, contacto: 'A' });
   assert.equal(reintento.codigo, 202);
   assert.notEqual(reintento.json.solicitud, solicitud);

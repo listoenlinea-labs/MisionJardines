@@ -96,6 +96,7 @@ async function guardarContactosAdministrados(domicilio, telefonos, usuarioId, tr
   if (normalizados.some(t => t === null)) {
     const err = new Error('Captura teléfonos nacionales válidos de 10 dígitos (A antes que B)'); err.status = 400; throw err;
   }
+  if(normalizados.filter(Boolean).length !== new Set(normalizados.filter(Boolean)).size){const err=new Error('No repitas teléfonos');err.status=400;throw err;}
   await asegurarContactosAdministrados();
   await sequelize.query(`
     INSERT INTO conmutador_contactos_administrados
@@ -239,7 +240,7 @@ async function buscarTelefonosConmutador({ grupo, numero }) {
 
     const telefonos = [...new Set(
       rows.flatMap(row => normalizePhoneParts(row.telefono))
-    )].map(telefonoNacionalCompartido).filter(Boolean).slice(0,20);
+    )].filter(telefonoNacionalCompartido).filter((phone,i,all)=>all.findIndex(p=>telefonoNacionalCompartido(p)===telefonoNacionalCompartido(phone))===i).slice(0,20);
 
     if (telefonos.length) return telefonos;
     const casa=await casaDeDomicilioConmutador({grupo,numero});

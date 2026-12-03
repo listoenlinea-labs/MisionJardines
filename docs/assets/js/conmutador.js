@@ -58,7 +58,7 @@
       }
       function phoneOnIPhone(phones,house){
         selectedHouse=house;
-        pendingPhones=phones.slice(0,2);
+        pendingPhones=phones.slice(0,20);
         byId('phoneChoiceTitle').textContent=phones.length>1?'¿A cuál deseas llamar?':'¿Llamar a esta vivienda?';
         byId('phoneChoiceDescription').textContent='Se abrirá el marcador del iPhone sin WhatsApp. No mostramos números.';
         renderPhoneChoices(pendingPhones.length);
@@ -566,6 +566,8 @@
       document.querySelectorAll('.house-btn').forEach(item => { item.disabled = true; });
       caseta.modo().then(async habilitado => {
         modoCaseta = habilitado;
+        const autorizado=await window.MJPageAccessReady;
+        if(window.MJVerifiedRole==='SEGURIDAD' && !modoCaseta)throw Error('Central de caseta no disponible. Contacta a Administración.');
         if (modoCaseta || isIPhone) {
           setStatus('');
           document.querySelectorAll('[data-call-description]').forEach(el => {

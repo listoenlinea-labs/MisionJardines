@@ -204,7 +204,7 @@ router.get('/conmutador', autorizarRoles(...personnel), async (req, res) => {
     const casas = await Casa.findAll({
       attributes: ['id', 'calle', 'calleCorrecta', 'numero'],
       where: { ...(calle && { calleCorrecta: { [Op.like]: like(calle) } }), ...(numero && { numero: { [Op.like]: like(numero) } }) },
-      include: casetaHabilitada() && req.usuario.rol === 'SEGURIDAD' ? [] : [{ model: Condomino, as: 'condominos', through: { attributes: [], where: { activo: true } }, where: { activo: true }, required: false, attributes: ['nombreCompleto', 'telefono'] }],
+      include: req.usuario.rol === 'SEGURIDAD' ? [] : [{ model: Condomino, as: 'condominos', through: { attributes: [], where: { activo: true } }, where: { activo: true }, required: false, attributes: ['nombreCompleto', 'telefono'] }],
       limit: 1000,
       order: [['calleCorrecta', 'ASC'], ['numero', 'ASC']]
     });

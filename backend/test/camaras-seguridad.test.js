@@ -93,8 +93,11 @@ test('Seguridad reutiliza el POST de ZKTeco y no presenta estado físico inventa
 
 test('Diagnóstico de Dahua exige roles y nunca devuelve credenciales al navegador', () => {
   const routes = fs.readFileSync(path.resolve(__dirname, '../src/routes/camaras.routes.js'), 'utf8');
-  assert.match(routes, /router\.get\('\/diagnostico', \.\.\.access, security/);
+  assert.match(routes, /router\.get\('\/diagnostico', autenticarToken, autorizarRoles\('SUPER_ADMIN','ADMINISTRADOR'\), security/);
   assert.match(routes, /AbortSignal\.timeout\(6000\)/);
   assert.match(routes, /upstream\.body\?\.cancel\(\)/);
   assert.doesNotMatch(routes, /res\.json\(\{[^}]*CAMERAS_UPSTREAM_BEARER_TOKEN/);
 });
+
+
+test('pantalla dedicada de cámaras mantiene permisos limitados',()=>{const html=fs.readFileSync(path.resolve(__dirname,'../../docs/camaras.html'),'utf8');const policy=require('../../docs/assets/js/permissions');assert.ok(policy.canAccess('SEGURIDAD','camaras.html'));assert.equal(policy.canAccess('CONDOMINO','camaras.html'),false);assert.match(html,/cameraGrid/);assert.doesNotMatch(html,/rtsp:\/\//);});

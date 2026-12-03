@@ -137,3 +137,6 @@ test('consulta ORM usa la tabla intermedia y filtra el vínculo activo', async t
         assert.doesNotMatch(statement, /direccion_id/);
     }
 });
+
+
+test('separar inquilino de propietario y limpiar al terminar la renta',async t=>{const data=setup(t);await service.guardar(actor,5,{...input,modo:'EDITAR',residenteId:7,inquilinoNombre:'Persona inquilina',inquilinoTelefono:'3311122233'});assert.equal(data.casa.nombre,input.nombreCompleto);assert.equal(data.casa.inquilinoNombre,'Persona inquilina');assert.equal(data.casa.inquilinoTelefono,'3311122233');await service.guardar(actor,5,{...input,modo:'EDITAR',residenteId:7,enRenta:false});assert.equal(data.casa.inquilinoNombre,null);assert.equal(data.casa.inquilinoTelefono,null);});
