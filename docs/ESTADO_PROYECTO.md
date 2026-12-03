@@ -1,27 +1,76 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 1/dic/2026, 23:30, America/Mexico_City.
-**SHA de main consultado:** `55865f1e2b24bca48cb770b789781da9c3d28fb7`.
+**Última revisión:** 2/dic/2026, 23:26, America/Mexico_City.
+**SHA de main consultado:** `c90f5fc86586c63bf7d7eb4cf73d6260f9e5224f`.
 **Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes,
-comparación de main desde `f56bd3079a2246efc2f1fde4516de9273a5fcec3`,
-historial de un commit, PR abiertos/actualizados y evidencia de checks en GitHub. El
-único avance fue `55865f1e2b24bca48cb770b789781da9c3d28fb7`, dedicado
-exclusivamente a la bitácora del 30/nov y excluido del trabajo de producto. No hay
-commits o PR de producto nuevos ni revertidos nuevos. El PR #501 continúa abierto,
-sin fusionar y fuera de main. El commit documental y el head de #501 devuelven cero
-workflows y cero estados; no se identificaron pruebas automatizadas nuevas.
-No hay confirmaciones nuevas accesibles del usuario sobre despliegue, PWA/iPhone,
-navegador, Seguridad, Hostinger, MySQL, C3, Asterisk, llamadas, pagos o pruebas físicas.
-Se conservan sin cambios el resumen operativo, las reglas vigentes, el historial de
-pruebas confirmadas y todos los pendientes anteriores. Esta revisión no ejecutó SQL,
-pagos, llamadas, reinicios, escrituras C3 ni pruebas físicas. No se publican
-credenciales, teléfonos, correos, direcciones de red, comprobantes ni contenido privado
-del padrón.
+comparación de main desde `55865f1e2b24bca48cb770b789781da9c3d28fb7`,
+historial de 20 commits, PR #501/#505–#509, PR abiertos, archivos de prueba y evidencia
+de checks en GitHub. Se excluyó `993c5ba23c26c519c95bc93ac345d8c80041ea05`,
+dedicado exclusivamente a la bitácora anterior. Los PR #505–#509 están fusionados;
+#501 permanece abierto y fuera de main. No hay revertidos nuevos. Los cinco merges y
+el head de #501 devuelven cero workflows y cero estados. Los cuerpos de #505–#509
+conservan textos de borrador/no fusionado ya desactualizados frente al estado efectivo
+de GitHub.
+No hay confirmaciones nuevas accesibles del usuario sobre respaldo/migración MySQL,
+Excel real, cámaras/HLS, correos/PDF, navegador/iPhone, llamadas, despliegue,
+Hostinger o C3 físico. No se consultaron Hostinger, MySQL o C3 directamente y esta
+revisión no ejecutó SQL, importaciones, correos, pagos, llamadas, escrituras C3 ni
+pruebas físicas. No se publican credenciales, teléfonos, correos personales,
+direcciones de red, comprobantes ni contenido privado del padrón.
 
 Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
 [reglas de pagos/C3](PAGOS_ACCESO_C3.md). Este archivo conserva estado y evidencia;
 no redefine las reglas de negocio ni sustituye las fuentes originales.
+
+## Implementado en main el 2/dic/2026
+
+El PR [#505](https://github.com/listoenlinea-labs/MisionJardines/pull/505) incorpora una
+sección Cámaras para Administración y Seguridad reutilizando el proxy HLS existente;
+el diagnóstico queda solo para Administración y la configuración real de MediaMTX,
+gateway HTTPS, canales y secretos sigue pendiente. También amplía el padrón por vivienda
+con propietario, renta e inquilino, edición administrativa y exportación/importación
+Excel con ID, versión, vista previa, validaciones, detección de conflicto y transacción
+atómica. No crea ni elimina viviendas o cuentas. El Conmutador admite hasta cuatro
+números por casa y oculta teléfonos/nombres a Seguridad. La presencia en main no prueba
+Excel, cámaras, HLS, migración, datos reales o llamadas.
+
+El PR [#506](https://github.com/listoenlinea-labs/MisionJardines/pull/506) añade correo de
+inquilino en columna nullable separada del propietario, lo integra en padrón, búsqueda,
+filtro y Excel, y lo limpia al terminar la renta. Ajusta el guardado táctil e incorpora
+estilos compartidos a 31 páginas para contraste/selección en iOS. Los contactos aceptan
+comas o saltos de línea, normalizan espacios/prefijos y rechazan duplicados, inválidos o
+un quinto número. Requiere migración aditiva y plantilla Excel nueva; no se probó MySQL,
+Excel o iPhone real.
+
+El PR [#507](https://github.com/listoenlinea-labs/MisionJardines/pull/507) agrega por
+vivienda la preferencia del destinatario de recibos: propietario por defecto si no está
+rentada e inquilino por defecto si lo está, con selección administrativa de propietario.
+Los recibos de mantenimiento y extraordinarias resuelven nombre, teléfono y correo de
+la persona elegida sin mezclar contactos; el PDF conserva al pagador histórico y añade
+el destinatario actual. Casa Club muestra indicador en registro, pero no obtiene un
+visor contable nuevo. Cámaras presenta 11 tarjetas de referencia sin simular video.
+
+Los PR [#508](https://github.com/listoenlinea-labs/MisionJardines/pull/508) y
+[#509](https://github.com/listoenlinea-labs/MisionJardines/pull/509) simplifican Contactos
+de Administración: muestran el número principal y `(N+)` para adicionales, conservando
+edición/búsqueda/orden y permisos. El filtro Duplicados detecta un mismo número normalizado
+en dos o más domicilios a través de los cuatro contactos, excluye vacíos/inválidos y
+recalcula antes de filtros/paginación y después de guardar. Ambos son cambios de frontend
+sin backend ni base de datos.
+
+Los cinco merges devuelven cero workflows y cero estados. En los diez archivos de prueba
+afectados existen 56 bloques `node:test` en main (2 + 4 + 6 + 1 + 5 + 4 + 9 + 6 + 8
++ 11). Los PR declaran sintaxis y validaciones aisladas: parsing de cuatro números,
+cuatro casos del resolver de destinatario, 11 comprobaciones de resumen y cinco del
+filtro de duplicados. No se ejecutó ni publicó una suite completa. No hay evidencia de
+migración MySQL, Excel real, roles/datos reales, envío de correo/PDF, HLS/cámaras,
+navegador/iPhone o llamadas con 0–4 contactos.
+
+El PR [#501](https://github.com/listoenlinea-labs/MisionJardines/pull/501) sigue
+**abierto y no implementado en main**. Su margen/área segura del encabezado móvil de
+Seguridad conserva cero workflows y cero estados y continúa pendiente de validación
+visual.
 
 ## Implementado en main el 29/nov/2026
 
@@ -1050,6 +1099,9 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 
 | Área | Estado | Evidencia y límites |
 | --- | --- | --- |
+| Padrón, renta y destinatario de recibos | #505–#507 implementados en main; migración/Excel/correo/PDF reales pendientes | Edición por vivienda, importación versionada, correo de inquilino y destinatario propietario/inquilino. No acredita MySQL, datos, correo, PDF o contabilidad de producción |
+| Cámaras | Catálogo/interfaz implementados; gateway HLS y video reales pendientes | #505/#507 habilitan roles y 11 referencias sin simular transmisión. Requiere MediaMTX/gateway HTTPS, variables, canales y prueba física |
+| Conmutador: hasta cuatro contactos y duplicados | #505–#509 implementados; QA visual y llamadas pendientes | Contactos por comas, límite de cuatro, resumen principal + adicionales y filtro entre domicilios. Seguridad no recibe teléfonos/nombres; no hay llamadas o navegador reales |
 | PWA/iPhone: recuperación de arranque | Implementado en main; ejecución Node, despliegue y dispositivos reales pendientes | #504 añade pantalla de arranque, watchdog de iframe, cancelación de cargas obsoletas y un reintento limitado. No se reprodujo físicamente la pantalla blanca ni se probó Safari/Chrome reales |
 | Seguridad: selector y modales móviles | #500/#502/#503 implementados en main; despliegue y validación visual pendientes; #501 abierto | Selector táctil por calle/vivienda con privacidad por rol y modales centrados. No cambia cuotas, TAGs, telefonía o C3; el margen del encabezado de #501 aún no está en main |
 | Infraestructura de caseta | Implementada en main; despliegue e instalación local pendientes | #487–#499 agregan panel admin, agente, estado persistente, recuperación PT2H y correcciones Windows. Merge no prueba Hostinger, Windows, Ubuntu, Asterisk o equipos físicos |
@@ -1184,6 +1236,9 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 2/dic/2026 | Merges #505–#509 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en los seis refs | No hay CI observable; #501 permanece fuera de main |
+| 2/dic/2026 | Diez archivos de prueba afectados de Cámaras, residentes, recibos y Conmutador | **56 bloques `node:test` presentes** (2 + 4 + 6 + 1 + 5 + 4 + 9 + 6 + 8 + 11); sin comando/log conjunto | Evidencia de código, no suite verde ni integración |
+| 2/dic/2026 | Validaciones aisladas declaradas por #506–#509 | Parsing de cuatro números; **4** casos de destinatario; **11** de resumen; **5** de duplicados | Resultados puntuales, no prueban migración, Excel, correo/PDF, navegador, cámaras o llamadas reales |
 | 1/dic/2026 | Commit documental `55865f1` y head abierto #501, consulta GitHub de workflows/estado | **0 workflows y 0 estados** en ambos refs; sin pruebas nuevas | El único avance de main fue la bitácora anterior; #501 sigue fuera de main y no hay nueva evidencia de despliegue |
 | 30/nov/2026 | Commit documental `f56bd30` y head abierto #501, consulta GitHub de workflows/estado | **0 workflows y 0 estados** en ambos refs; sin pruebas nuevas | El único avance de main fue la bitácora anterior; #501 sigue fuera de main y no hay nueva evidencia de despliegue |
 | 29/nov/2026 | Merge #504 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en ambos refs | No hay CI observable; #501 permanece fuera de main |
@@ -1410,6 +1465,10 @@ el índice ni publica datos personales o contenido adicional del padrón.
 
 | Pendiente | Qué falta para cerrarlo |
 | --- | --- |
+| Padrón/Excel/renta #505–#507 | Respaldar y probar en clon la migración aditiva, columnas nullable, versión/conflictos, importación atómica/rollback, duplicados, persona compartida, terminar renta y roles. Descargar plantilla nueva; validar Excel exportar/editar/importar y destinatario propietario/inquilino sin mezclar contactos ni alterar pagador histórico |
+| Recibos y destinatarios #507 | Probar mantenimiento/extraordinarias y el indicador de Casa Club con datos de ensayo: nombre/teléfono/correo elegidos, cambio de rol, envío, PDF, reenvío, histórico y privacidad. Casa Club no tiene visor equivalente; no inventar flujo contable |
+| Cámaras #505/#507 | Configurar en entorno controlado MediaMTX, gateway HTTPS protegido y variables requeridas; validar permisos Admin/Seguridad, diagnóstico, firma/token, 11 canales, fallos y móvil. Las tarjetas de referencia no acreditan video ni hardware |
+| Contactos #505–#509 | Validar UI escritorio/iPhone, comas/saltos, normalización, 0–4 números, quinto/duplicado/ inválido, resumen y búsqueda, filtro entre viviendas, sincronización del principal con recibos y llamadas reales en orden. No publicar números ni nombres |
 | PWA/iPhone #504 | Desplegar el frontend y ejecutar los tres tests Node con comando/log conservado. Reproducir o descartar la pantalla blanca en iPhone/PWA, Safari y Chrome; probar arranque frío, regreso de suspensión, ruta cacheable, URL con parámetros, cargas obsoletas, timeout, único reintento, login/navegación directa y limpieza de caché. Verificar que no haya bucles ni pérdida de sesión |
 | Seguridad #500/#502/#503 | Desplegar frontend/backend coordinadamente y probar con cuentas SEGURIDAD y ADMINISTRADOR: padrón completo, agrupación Exterior, estados de mantenimiento, omisión de fechas/meses/datos personales, gestión separada de tarjetas rojas, cierre/foco/scroll y modales centrados en escritorio, iPhone y Android. No ejecutar pagos ni acciones C3 para validar la UI |
 | PR #501 abierto | Revisar/terminar el margen del encabezado, área segura iOS y acomodo de título/indicador; comprobarlo visualmente y fusionarlo antes de considerarlo parte de main. Mantenerlo explícitamente separado de #500/#502/#503 |
@@ -1552,6 +1611,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-12-02
+
+- Main consultado a las 23:26, America/Mexico_City, en `c90f5fc86586c63bf7d7eb4cf73d6260f9e5224f`, 20 commits por delante del SHA guardado.
+- Se excluyó `993c5ba`, que solo actualizó esta bitácora. Los PR #505–#509 están fusionados; #501 continúa abierto y fuera de main. No hay revertidos nuevos. Los cinco cuerpos conservan texto de no fusionado ya desactualizado.
+- #505–#507 agregan Cámaras, padrón/Excel, datos de renta y destinatario de recibos; #508/#509 resumen Contactos y detectan números compartidos entre domicilios. Ningún merge acredita despliegue, migración, datos, video, correo, PDF o llamada real.
+- Los cinco merges y el head de #501 devuelven cero workflows y cero estados. Hay 56 bloques Node en diez archivos afectados y validaciones aisladas declaradas, sin suite completa o integración observable.
+- No hubo confirmaciones nuevas accesibles sobre respaldo/migración MySQL, Excel, cámaras/HLS, correo/PDF, navegador/iPhone o llamadas. Esta revisión no consultó producción ni ejecutó SQL, importaciones, correos, pagos, TAGs, llamadas o pruebas físicas.
 
 ### 2026-12-01
 
