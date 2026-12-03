@@ -11,3 +11,27 @@ test('resumen muestra principal y cantidad adicional sin reordenar ni modificar 
  assert.deepEqual(resumen(null),{principal:'',adicionales:0});
  resumen(phones);assert.deepEqual(phones,['3311111111','3322222222','3333333333','3344444444']);
 });
+
+const {viviendasDuplicadas}=require('../../docs/assets/js/conmutador-contactos-formato');
+test('detecta coincidencias de cualquier posición entre viviendas distintas, normalizando prefijos',()=>{
+ const rows=[
+ {grupo:'Gardenias',numero:'1',telefonos:['3311111111','3322222222']},
+ {grupo:'Rosas',numero:'1',telefonos:['+52 (33) 2222-2222','3333333333']},
+ {grupo:'Lirios',numero:'5',telefonos:['3344444444','5213333333333']},
+ {grupo:'Gardenias',numero:'4',telefonos:['3355555555','3355555555']},
+ {grupo:'Gardenias',numero:'5',telefonos:['',null,'invalid']},
+ {grupo:'Gardenias',numero:'6',telefonos:['','invalid']},
+ ];
+ assert.deepEqual([...viviendasDuplicadas(rows)].sort(),['Gardenias|1','Lirios|5','Rosas|1']);
+ assert.deepEqual([...viviendasDuplicadas([rows[3],rows[3]])],[]);
+ assert.deepEqual([...viviendasDuplicadas([])],[]);
+ rows[1].telefonos=['3366666666'];assert.deepEqual([...viviendasDuplicadas(rows)],[]);
+});
+test('el filtro usa toda la agenda antes de aplicar calle, búsqueda y paginación',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const ui=fs.readFileSync(path.resolve(__dirname,'../../docs/assets/js/conmutador-contactos-admin.js'),'utf8');
+ const html=fs.readFileSync(path.resolve(__dirname,'../../docs/conmutador.html'),'utf8');
+ assert.match(html,/<option value="duplicados">Duplicados<\/option>/);
+ assert.ok(ui.indexOf('viviendasDuplicadas(records)')<ui.indexOf('records.filter(row=>matches(row,duplicadas))'));
+ assert.match(ui,/statusFilter.value==='duplicados'&&!duplicadas.has\(key\(row\)\)/);
+});
