@@ -14,5 +14,10 @@ function parse(value){
  if(new Set(phones).size!==phones.length)throw Error('No repitas números telefónicos.');
  return phones.length?phones:[''];
 }
-const api={parse};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MJContactosFormato=api;
+// Resumen solo de presentación: no cambia el arreglo ni el orden de marcación.
+function resumen(telefonos){
+ const registrados=Array.isArray(telefonos)?telefonos.filter(p=>typeof p==='string'&&p.trim()).map(p=>p.trim()):[];
+ return {principal:registrados[0]||'',adicionales:Math.max(0,registrados.length-1)};
+}
+const api={parse,resumen};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MJContactosFormato=api;
 })(typeof window!=='undefined'?window:globalThis);

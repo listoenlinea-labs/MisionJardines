@@ -54,8 +54,10 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
       '<span class="contact-missing">Sin nombre</span>';
   }
   function phoneDisplay(row) {
-    return (row.telefonos||[]).some(Boolean)?'<div>'+row.telefonos.filter(Boolean).map((p,i)=>'<div class="contact-phone"><strong>'+escape(p)+'</strong> <small>Opción '+(i+1)+'</small></div>').join('')+'</div>':
-      '<span class="contact-missing">Sin número</span>';
+    const {principal,adicionales}=window.MJContactosFormato.resumen(row.telefonos);
+    if(!principal)return '<span class="contact-missing">Sin número</span>';
+    const extra=adicionales?' <small class="contact-extra-count" aria-label="'+adicionales+' contactos adicionales">('+adicionales+'+)</small>':'';
+    return '<div class="contact-phone contact-phone-summary"><strong>'+escape(principal)+'</strong>'+extra+'</div>';
   }
   function paint() {
     const filtered=records.filter(matches);
