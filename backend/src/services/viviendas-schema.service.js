@@ -4,7 +4,7 @@ async function asegurarViviendas(){
  const qi=db.getQueryInterface();
  const cols=await qi.describeTable('direcciones');
  const {DataTypes}=require('sequelize');
- for(const [name,type] of [['inquilino_nombre',DataTypes.STRING(150)],['inquilino_telefono',DataTypes.STRING(25)]]){
+ for(const [name,type] of [['inquilino_nombre',DataTypes.STRING(150)],['inquilino_telefono',DataTypes.STRING(25)],['inquilino_correo',DataTypes.STRING(150)]]){
    if(!cols[name]){try{await qi.addColumn('direcciones',name,{type,allowNull:true});}catch(error){if(error.original?.code!=='ER_DUP_FIELDNAME')throw error;}}
  }
  await UsuarioCasa.sync(); await InvitacionCasa.sync(); await HistorialVinculo.sync();

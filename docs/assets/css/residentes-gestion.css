@@ -74,3 +74,9 @@
  opacity:.58;
  cursor:not-allowed;
 }
+
+/* También cubre los modales nuevos de edición e importación. */
+.residents-page .resident-dialog :is(#peSave,#previewSave).btn-primary{color:#fff;background:#b95706;border-color:#b95706;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.residents-page .resident-dialog :is(#peSave,#previewSave).btn-primary:is(:hover,:active,:focus,:focus-visible){color:#fff;background:#a84e05;border-color:#a84e05}
+.residents-page .resident-dialog :is(#peSave,#previewSave).btn-primary:disabled{color:#fff;background:#8b5b37;border-color:#8b5b37;opacity:1;cursor:not-allowed}
+.residents-page .resident-dialog :is(#peSave,#previewSave).btn-primary:focus-visible{outline:3px solid #f0ad67;outline-offset:2px}

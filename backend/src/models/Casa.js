@@ -63,6 +63,7 @@ const Casa = sequelize.define(
         },
 
         inquilinoNombre: { type: DataTypes.STRING(150), allowNull: true, field: 'inquilino_nombre' },
+        inquilinoCorreo: { type: DataTypes.STRING(150), allowNull: true, field: 'inquilino_correo' },
         inquilinoTelefono: { type: DataTypes.STRING(25), allowNull: true, field: 'inquilino_telefono' },
 
         telefono: {

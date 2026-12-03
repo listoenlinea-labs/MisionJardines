@@ -63,3 +63,10 @@
 .contact-table td:nth-child(4){min-width:135px}
 @media(max-width:1120px) and (min-width:701px){.contact-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}.contact-toolbar label:first-child{grid-column:span 3}}
 @media(max-width:700px){.contact-toolbar{grid-template-columns:1fr 1fr}.contact-toolbar label:first-child{grid-column:1/-1}.contact-toolbar label:nth-child(2),.contact-toolbar label:nth-child(3){min-width:0}.contact-card .contact-owner{max-width:65%;text-align:right}.contact-mobile-editor .contact-fields{grid-template-columns:1fr 1fr}.contact-mobile-editor .contact-fields label input{width:100%}}
+
+/* La edición conserva el orden y da espacio a los cuatro teléfonos. */
+.contact-format-hint{font-size:11px;font-weight:500;line-height:1.4;color:#526077}
+.contact-fields textarea{min-width:0;width:100%;box-sizing:border-box;min-height:72px;resize:vertical;line-height:1.5}
+.contact-fields label{min-width:0;flex:1}
+.contact-actions .contact-save:active,.contact-actions .contact-save:focus-visible{background:#ae5205;color:#fff;border-color:#ae5205}
+@media(max-width:700px){.contact-mobile-editor .contact-fields{grid-template-columns:minmax(0,1fr);gap:12px}.contact-mobile-editor .contact-fields label input{width:100%;max-width:none}.contact-card.editing{background:#fff8ef;border-color:#e9a55b}}
