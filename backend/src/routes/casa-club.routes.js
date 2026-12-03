@@ -29,6 +29,10 @@ router.use(autenticarToken);
 const rojas=require('../controllers/casa-club-tarjetas-rojas.controller');
 const staff=autorizarRoles('SUPER_ADMIN','ADMINISTRADOR','SEGURIDAD');
 const admins=autorizarRoles('SUPER_ADMIN','ADMINISTRADOR');
+// Calendario operativo separado: exclusivamente lectura y proyección mínima.
+const eventos=require('../controllers/casa-club-eventos.controller');
+router.get('/eventos/fechas',staff,eventos.fechas);
+router.get('/eventos/fecha/:fecha',staff,eventos.detalle);
 router.get('/tarjetas-rojas/mias',autorizarRoles('CONDOMINO'),rojas.mias);
 router.get('/tarjetas-rojas/viviendas',staff,rojas.viviendas);
 router.get('/tarjetas-rojas/historial',admins,rojas.historial);

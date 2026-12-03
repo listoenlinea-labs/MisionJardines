@@ -100,4 +100,4 @@ test('Diagnóstico de Dahua exige roles y nunca devuelve credenciales al navegad
 });
 
 
-test('pantalla dedicada de cámaras mantiene permisos limitados',()=>{const html=fs.readFileSync(path.resolve(__dirname,'../../docs/camaras.html'),'utf8');const policy=require('../../docs/assets/js/permissions');assert.ok(policy.canAccess('SEGURIDAD','camaras.html'));assert.equal(policy.canAccess('CONDOMINO','camaras.html'),false);assert.match(html,/cameraGrid/);assert.doesNotMatch(html,/rtsp:\/\//);});
+test('pantalla dedicada de cámaras mantiene permisos limitados',()=>{const html=fs.readFileSync(path.resolve(__dirname,'../../docs/camaras.html'),'utf8');const policy=require('../../docs/assets/js/permissions');assert.equal(policy.canAccess('SEGURIDAD','camaras.html'),false);assert.equal(policy.canAccess('ADMINISTRADOR','camaras.html'),false);assert.ok(policy.canAccess('SEGURIDAD','eventos.html'));assert.equal(policy.canAccess('CONDOMINO','camaras.html'),false);assert.match(html,/cameraGrid/);assert.doesNotMatch(html,/rtsp:\/\//);});
