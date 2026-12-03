@@ -24,8 +24,9 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
   function message(text,error=false) {
     state.hidden=!text;state.textContent=text||'';state.classList.toggle('error',error);
   }
-  function matches(row) {
+  function matches(row, duplicadas) {
     if(street.value && street.value!==row.calle)return false;
+    if(statusFilter.value==='duplicados'&&!duplicadas.has(key(row)))return false;
     const hasPhone=(row.telefonos||[]).some(Boolean);
     if(statusFilter.value==='sin'&&hasPhone)return false;
     if(statusFilter.value==='con'&&!hasPhone)return false;
@@ -60,7 +61,9 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
     return '<div class="contact-phone contact-phone-summary"><strong>'+escape(principal)+'</strong>'+extra+'</div>';
   }
   function paint() {
-    const filtered=records.filter(matches);
+    // Comparar el padrón completo antes de aplicar calle, búsqueda y paginación.
+    const duplicadas=statusFilter.value==='duplicados'?window.MJContactosFormato.viviendasDuplicadas(records):new Set();
+    const filtered=records.filter(row=>matches(row,duplicadas));
     const total=Math.max(1,Math.ceil(filtered.length/pageSize()));
     page=Math.min(total,Math.max(1,page));
     const start=(page-1)*pageSize();

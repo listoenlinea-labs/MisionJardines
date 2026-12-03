@@ -19,5 +19,22 @@ function resumen(telefonos){
  const registrados=Array.isArray(telefonos)?telefonos.filter(p=>typeof p==='string'&&p.trim()).map(p=>p.trim()):[];
  return {principal:registrados[0]||'',adicionales:Math.max(0,registrados.length-1)};
 }
-const api={parse,resumen};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MJContactosFormato=api;
+// Un teléfono compartido cuenta solo si pertenece a dos domicilios distintos.
+function viviendasDuplicadas(records){
+ const porTelefono=new Map(), duplicadas=new Set();
+ for(const row of records||[]){
+  const key=row.grupo+'|'+row.numero;
+  for(const raw of Array.isArray(row.telefonos)?row.telefonos:[]){
+   if(typeof raw!=='string'||!/^[+()\d\s.-]{10,24}$/.test(raw.trim()))continue;
+   let phone;
+   try{phone=parse(raw)[0];}catch(_){continue;}
+   if(!phone)continue;
+   if(!porTelefono.has(phone))porTelefono.set(phone,new Set());
+   porTelefono.get(phone).add(key);
+  }
+ }
+ for(const viviendas of porTelefono.values())if(viviendas.size>1)for(const key of viviendas)duplicadas.add(key);
+ return duplicadas;
+}
+const api={parse,resumen,viviendasDuplicadas};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MJContactosFormato=api;
 })(typeof window!=='undefined'?window:globalThis);
