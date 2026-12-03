@@ -35,7 +35,7 @@ async function ui(role = 'ADMINISTRADOR', failSave = false) {
             else if (options.method === 'POST') {
                 writes.push(JSON.parse(options.body));
                 data = failSave ? { ok: false, message: 'La vivienda cambió. Actualiza el padrón.' } : { ok: true };
-            } else if(url.endsWith('/padron/fichas')) data={ok:true,data:[{id:5,calle:'Gardenias',numero:'5',propietario:'Anterior Persona',telefono:'',correo:'old@example.com',enRenta:true,inquilino:'',telefonoInquilino:'',correoInquilino:'',activo:true,residenteId:7,version:'a'.repeat(64)}]};
+            } else if(url.endsWith('/padron/fichas')) data={ok:true,data:[{id:5,calle:'Gardenias',numero:'5',propietario:'Anterior Persona',telefono:'33 12 30 65 26',correo:'old@example.com',enRenta:true,inquilino:'',telefonoInquilino:'33 11 22 33 44',correoInquilino:'',activo:true,residenteId:7,version:'a'.repeat(64)}]};
             else if (url.endsWith('/residentes')) data = { ok: true, data: { casa, residentes: casa.condominos, cuentas: [] } };
             else data = { ok: true, casas: [casa] };
             return { ok: data.ok, status: data.ok ? 200 : 409, json: async () => data };
@@ -122,4 +122,32 @@ test('save changes stays orange with readable white text on hover/focus', () => 
     assert.match(css, /#saveResident\.btn-primary:focus-visible/);
     assert.match(css, /#saveResident\.btn-primary:hover:not\(:disabled\)\s*\{[^}]*background:linear-gradient/);
     assert.match(css, /#saveResident\.btn-primary:hover,[\s\S]*?color:#fff/);
+});
+
+test('padrón presenta los teléfonos sin espacios y permite buscarlos con o sin espacios',async()=>{
+ const {elements:e}=await ui();
+ assert.match(e.residentsTable.innerHTML,/>3312306526<\/a>/);
+ assert.match(e.residentsTable.innerHTML,/>3311223344<\/a>/);
+ for(const q of ['3312306526','33 12 30 65 26','3311223344']){
+   e.filterText.value=q;e.filterText.emit('input');assert.match(e.residentsTable.innerHTML,/Anterior Persona/);
+ }
+});
+test('selección por vivienda permanece al volver a renderizar y no abre la edición',async()=>{
+ const u=await ui(),e=u.elements;
+ const attrs={};const row={dataset:{residentRow:'5'},setAttribute:(k,v)=>attrs[k]=v,removeAttribute:k=>delete attrs[k],matches:s=>s==='tr[data-resident-row]'};
+ e.residentsTable.querySelectorAll=()=>[row];
+ e.residentsTable.listeners.click({target:{closest:s=>s==='tr[data-resident-row]'?row:null}});
+ assert.equal(attrs['aria-current'],'true');assert.equal(u.openedFichas.length,0);
+ e.filterText.emit('input');assert.match(e.residentsTable.innerHTML,/data-resident-row="5" tabindex="0" aria-current="true"/);
+ e.residentsTable.listeners.keydown({key:'Enter',target:row,preventDefault(){}});
+ assert.equal(attrs['aria-current'],'true');
+});
+test('layout mantiene seis controles en escritorio y scroll horizontal de la tabla',()=>{
+ const html=fs.readFileSync(path.join(root,'bases_datos.html'),'utf8');
+ const css=fs.readFileSync(path.join(root,'assets/css/residentes-gestion.css'),'utf8');
+ assert.match(html,/class="resident-excel-actions"[\s\S]*?id="exportResidents"[\s\S]*?id="importResidents"/);
+ assert.match(html,/class="table-wrap resident-table-scroll"/);
+ assert.match(css,/grid-template-columns:minmax\(190px,2fr\)[^;]*auto;/);
+ assert.match(css,/overflow-x:auto!important/);assert.match(css,/white-space:nowrap!important/);
+ assert.match(css,/aria-current="true"\]>td\{background:#f5d0a7/);
 });

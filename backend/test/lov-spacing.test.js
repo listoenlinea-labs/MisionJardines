@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const docs=path.resolve(__dirname,'../../docs');
+test('all app pages load the updated shared LOV rule',()=>{for(const file of fs.readdirSync(docs).filter(f=>f.endsWith('.html')))assert.match(fs.readFileSync(path.join(docs,file),'utf8'),/button-interaction\.css\?v=20261203-lov/,file);});
+test('native single-select spacing reserves space for arrow, excludes listboxes and supports forced colors',()=>{const css=fs.readFileSync(path.join(docs,'assets/css/button-interaction.css'),'utf8');assert.match(css,/select:not\(\[multiple\]\):is\(:not\(\[size\]\),\[size="1"\],\[size="0"\]\)/);assert.match(css,/background-position:right 15px center!important/);assert.match(css,/padding-right:40px!important/);assert.match(css,/@media\(forced-colors:active\)[\s\S]*?appearance:auto!important/);});

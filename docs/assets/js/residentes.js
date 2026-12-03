@@ -1,6 +1,7 @@
 const API_URL = 'https://api-misionjardines.listoenlinea.host/api';
 const token = localStorage.getItem('misionJardinesToken') || sessionStorage.getItem('misionJardinesToken');
 const PAGE_SIZE = 12; let residents = [], filteredResidents = [], houses = [], page = 1, canManage = false;
+let selectedResidentHouse = null;
 if (!token) location.replace('login.html');
 const esc = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
 const norm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -15,7 +16,8 @@ function fillStreets() { const s = document.getElementById('filterStreet'), sele
 function metrics() { metricResidents.textContent = new Set(houses.flatMap(h=>(h.condominos||[]).filter(p=>p.activo!==false).map(p=>p.id))).size; metricHomes.textContent = new Set(residents.map(x => x.houseId)).size; metricPhones.textContent = new Set(residents.filter(x => x.phone||x.tenantPhone).map(x => x.houseId)).size; metricEmails.textContent = new Set(residents.filter(x => x.email||x.tenantEmail).map(x => x.houseId)).size }
 function initials(n) { return String(n || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]?.toUpperCase()).join('') || 'R' }
 function formatDate(v) { return v ? window.MJDateDisplay.format(v) : '—' }
-function link(type, v) { if (!v) return '—'; const safe = esc(v); return type === 'phone' ? `<a class="contact" href="tel:${safe.replace(/\s+/g, '')}">${safe}</a>` : `<a class="contact" href="mailto:${safe}">${safe}</a>` }
+function compactPhone(value) { return String(value ?? '').replace(/\s+/g, ''); }
+function link(type, v) { const value=type==='phone'?compactPhone(v):v;if(!value)return '—';const safe=esc(value);return type==='phone'?`<a class="contact" href="tel:${safe}">${safe}</a>`:`<a class="contact" href="mailto:${safe}">${safe}</a>`; }
 // Un solo buscador admite nombre/contacto y dirección: "Rosas", "18",
 // "Rosas 18", "18 Rosas", "Jardines 1 23" y variaciones con comas.
 function normalizeSearch(value) {
@@ -26,6 +28,7 @@ function matchesResidentSearch(resident, query) {
   if (!q) return true;
   const name = normalizeSearch(resident.name);
   const phone = normalizeSearch(resident.phone);
+  if (/^[+\d\s().-]+$/.test(q) && /\d/.test(q) && [resident.phone,resident.tenantPhone].some(p=>compactPhone(p).includes(compactPhone(q)))) return true;
   const email = normalizeSearch(resident.email);
   const street = normalizeSearch(resident.street);
   const number = normalizeSearch(resident.number);
@@ -47,7 +50,7 @@ function applyFilters(reset = true) {
   if (reset) page = 1;
   render();
 }
-function render() { const total = Math.max(1, Math.ceil(filteredResidents.length / PAGE_SIZE)); page = Math.min(page, total); const start = (page - 1) * PAGE_SIZE, items = filteredResidents.slice(start, start + PAGE_SIZE); residentsTable.innerHTML = items.length ? items.map(x => `<tr><td><div class="resident"><span class="avatar">${esc(initials(x.name))}</span><div><b>${esc(x.name||'Sin registrar')}</b><small>ID vivienda ${esc(x.houseId)}</small></div></div></td><td>${esc(x.street || '—')}</td><td><strong>${esc(x.number || '—')}</strong></td><td>${link('phone', x.phone)}</td><td>${link('email', x.email)}</td><td>${x.rental?'Sí':'No'}</td><td>${x.rental?esc(x.tenantName||'Sin registrar'):'N/A'}</td><td>${x.rental?(x.tenantPhone?link('phone',x.tenantPhone):'Sin registrar'):'N/A'}</td><td>${x.rental?(x.tenantEmail?link('email',x.tenantEmail):'Sin registrar'):'N/A'}</td><td><span class="resident-recipient" data-tipo="${x.recipient==='INQUILINO'?'INQUILINO':'PROPIETARIO'}">${x.recipient==='INQUILINO'?'Inquilino':'Propietario'}</span></td><td>${esc(formatDate(x.date))}</td><td><span class="chip">${x.active ? 'Activo' : 'Sin registrar'}</span></td>${canManage ? `<td><button type="button" class="btn" data-edit-resident="${esc(x.id??'')}" data-house="${esc(x.houseId)}">Editar</button></td>` : ''}</tr>`).join('') : '<tr><td class="empty" colspan="13">No se encontraron residentes con los filtros seleccionados.</td></tr>'; const from = filteredResidents.length ? start + 1 : 0, to = Math.min(start + PAGE_SIZE, filteredResidents.length); paginationInfo.textContent = `Mostrando ${from}-${to} de ${filteredResidents.length} residentes`; let h = `<button class="page-btn" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>‹</button>`; for (let p = 1; p <= total; p++)if (p === 1 || p === total || Math.abs(p - page) <= 1) h += `<button class="page-btn ${p === page ? 'active' : ''}" data-page="${p}">${p}</button>`; h += `<button class="page-btn" data-page="${page + 1}" ${page === total ? 'disabled' : ''}>›</button>`; paginationControls.innerHTML = h }
+function render() { const total = Math.max(1, Math.ceil(filteredResidents.length / PAGE_SIZE)); page = Math.min(page, total); const start = (page - 1) * PAGE_SIZE, items = filteredResidents.slice(start, start + PAGE_SIZE); residentsTable.innerHTML = items.length ? items.map(x => `<tr data-resident-row="${esc(x.houseId)}" tabindex="0"${selectedResidentHouse===String(x.houseId)?' aria-current="true"':''}><td><div class="resident"><span class="avatar">${esc(initials(x.name))}</span><div class="resident-identity"><b>${esc(x.name||'Sin registrar')}</b><small>ID vivienda ${esc(x.houseId)}</small></div></div></td><td>${esc(x.street || '—')}</td><td><strong>${esc(x.number || '—')}</strong></td><td>${link('phone', x.phone)}</td><td>${link('email', x.email)}</td><td>${x.rental?'Sí':'No'}</td><td>${x.rental?esc(x.tenantName||'Sin registrar'):'N/A'}</td><td>${x.rental?(x.tenantPhone?link('phone',x.tenantPhone):'Sin registrar'):'N/A'}</td><td>${x.rental?(x.tenantEmail?link('email',x.tenantEmail):'Sin registrar'):'N/A'}</td><td><span class="resident-recipient" data-tipo="${x.recipient==='INQUILINO'?'INQUILINO':'PROPIETARIO'}">${x.recipient==='INQUILINO'?'Inquilino':'Propietario'}</span></td><td>${esc(formatDate(x.date))}</td><td><span class="chip">${x.active ? 'Activo' : 'Sin registrar'}</span></td>${canManage ? `<td><button type="button" class="btn" data-edit-resident="${esc(x.id??'')}" data-house="${esc(x.houseId)}">Editar</button></td>` : ''}</tr>`).join('') : '<tr><td class="empty" colspan="13">No se encontraron residentes con los filtros seleccionados.</td></tr>'; const from = filteredResidents.length ? start + 1 : 0, to = Math.min(start + PAGE_SIZE, filteredResidents.length); paginationInfo.textContent = `Mostrando ${from}-${to} de ${filteredResidents.length} residentes`; let h = `<button class="page-btn" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>‹</button>`; for (let p = 1; p <= total; p++)if (p === 1 || p === total || Math.abs(p - page) <= 1) h += `<button class="page-btn ${p === page ? 'active' : ''}" data-page="${p}">${p}</button>`; h += `<button class="page-btn" data-page="${page + 1}" ${page === total ? 'disabled' : ''}>›</button>`; paginationControls.innerHTML = h }
 function go(p) { const total = Math.max(1, Math.ceil(filteredResidents.length / PAGE_SIZE)); page = Math.min(Math.max(p, 1), total); render() }
 function clearFilters() { filterText.value = ''; filterStreet.value = ''; filterNumber.value = ''; filterContact.value = ''; element('filterRental').value=''; applyFilters() }
 async function exportResidents(){try{await window.MJPadronExcel.exportar(canManage?fichas:residents.map(x=>({id:x.houseId,calle:x.street,numero:x.number,propietario:x.name,telefono:x.phone,correo:x.email,enRenta:x.rental,inquilino:x.tenantName,telefonoInquilino:x.tenantPhone,correoInquilino:x.tenantEmail,destinatarioRecibo:x.recipient|| (x.rental?'INQUILINO':'PROPIETARIO'),fechaRegistro:x.date,activo:x.active,version:''})));}catch(e){toast(e.message);}}
@@ -170,7 +173,22 @@ dialog.addEventListener('cancel', event => { if (savingResident) event.preventDe
 element('refreshResidents').addEventListener('click', () => loadResidents(true));
 element('exportResidents').addEventListener('click', exportResidents);
 element('clearResidentsFilters').addEventListener('click', clearFilters);
+function selectResidentRow(row) {
+  const id=row?.dataset?.residentRow;
+  if(id==null)return;
+  selectedResidentHouse=String(id);
+  for(const item of element('residentsTable').querySelectorAll('tr[data-resident-row]')){
+    if(item.dataset.residentRow===selectedResidentHouse)item.setAttribute('aria-current','true');
+    else item.removeAttribute('aria-current');
+  }
+}
+element('residentsTable').addEventListener('keydown',event=>{
+  if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-resident-row]')){
+    event.preventDefault();selectResidentRow(event.target);
+  }
+});
 element('residentsTable').addEventListener('click', event => {
+  selectResidentRow(event.target.closest('tr[data-resident-row]'));
   const button = event.target.closest('[data-edit-resident]');
   if (button) return window.MJPadronExcel.editar(fichas.find(x=>String(x.id)===button.dataset.house));
 });
