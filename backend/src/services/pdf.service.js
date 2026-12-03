@@ -288,6 +288,12 @@ function generarReciboPdf(cuota, opciones = {}) {
             267
         );
 
+        // El destinatario actual no reemplaza el pagador histórico del movimiento.
+        if(cuota.destinatarioReciboTipo){
+            const tipo=cuota.destinatarioReciboTipo==='INQUILINO'?'Inquilino':'Propietario';
+            document.font('Helvetica-Bold').fontSize(9).text('Destinatario ('+tipo+'): ',32,282,{continued:true,width:545});
+            document.font('Helvetica').text(String(cuota.destinatarioReciboNombre||'Sin registrar'),{lineBreak:false,ellipsis:true});
+        }
         dibujarLinea(
             document,
             297

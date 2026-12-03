@@ -1,4 +1,5 @@
 'use strict';
+const destino=require('./destinatario-recibo.service');
 const {Op}=require('sequelize');
 const {Casa,CuotaExtraordinaria,CargoExtraordinario,AportacionExtraordinaria,PagoManualConcepto,PagoReportado}=require('../models');
 const {folioRecibo}=require('./recibo-mantenimiento-analisis.service');
@@ -37,7 +38,7 @@ async function movimientosProyecto(value){
 async function consultarPago(casaId,proyectoId,referencia=null){
  const cid=Number(casaId);
  if(!Number.isSafeInteger(cid)||cid<1)throw fail(400,'Vivienda inválida');
- const casa=await Casa.findByPk(cid,{attributes:['id','calle','calleCorrecta','numero','nombre','telefono','correo']});
+ const casa=await Casa.findByPk(cid,{attributes:['id','calle','calleCorrecta','numero','nombre','telefono','correo',...destino.camposCasa]});
  if(!casa)throw fail(404,'Vivienda no encontrada');
  const {project,cargos,items}=await movimientosProyecto(proyectoId);
  const cargo=cargos.find(c=>Number(c.casaId)===cid);
@@ -56,9 +57,9 @@ async function consultarPago(casaId,proyectoId,referencia=null){
   nombrePagador:casa.nombre||'Residente',calleSnapshot:calle,numeroCasaSnapshot:casa.numero,
   mes:fecha,montoPagado:Number(chosen.monto),formaPago:chosen.formaPago,
   referencia:chosen.referencia,sello};
- return {casa,recibo,resumen:{casaId:cid,proyectoId:Number(proyectoId),concepto:project.concepto,
+ return destino.aplicar({casa,recibo,resumen:{casaId:cid,proyectoId:Number(proyectoId),concepto:project.concepto,
   calle,numero:casa.numero,nombre:recibo.nombrePagador,folio,fechaPago:fecha,monto:Number(chosen.monto),
   referencia:chosen.referencia,formaPago:chosen.formaPago,sello,periodo:fecha,
-  periodosDisponibles:[],periodoSeleccionado:null}};
+  periodosDisponibles:[],periodoSeleccionado:null}});
 }
 module.exports={proyectoValido,movimientosProyecto,consultarPago};

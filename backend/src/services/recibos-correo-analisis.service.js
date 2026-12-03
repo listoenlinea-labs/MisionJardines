@@ -1,4 +1,5 @@
 'use strict';
+const destino=require('./destinatario-recibo.service');
 const {Op}=require('sequelize');
 const {Casa,UsuarioCasa,Usuario}=require('../models');
 const mail=require('./email.service');
@@ -8,6 +9,7 @@ const fail=(status,message)=>Object.assign(new Error(message),{status});
 const validEmail=v=>{const email=String(v||'').trim();return email.length<=254&&email.length>=3&&/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email);};
 const recent=new Map();
 async function correoRegistrado(casa){
+ if(casa.enRenta){const d=destino.datos(casa);return validEmail(d.correo)?d.correo:null;}
  // Contacto de vivienda guardado por administración tiene prioridad en recibos.
  // Si la vivienda no tiene correo, se buscan los usuarios vinculados vigentes.
  if(validEmail(casa.correo))return String(casa.correo).trim();
@@ -20,11 +22,11 @@ async function correoRegistrado(casa){
  return preferred[0]?.correo||(validEmail(casa.correo)?String(casa.correo).trim():null);
 }
 async function consultarCorreo(casaId){
- const casa=await Casa.findByPk(casaId,{attributes:['id','correo']});
+ const casa=await Casa.findByPk(casaId,{attributes:['id','correo',...destino.camposCasa]});
  if(!casa)throw fail(404,'Vivienda no encontrada');
  return correoRegistrado(casa);
 }
-async function enviar({casaId,concepto,proyectoId,referencia,periodo,actor,correoDestino}){
+async function enviar({casaId,concepto,proyectoId,referencia,periodo,actor,correoDestino,destinatarioEsperado}){
  const cid=Number(casaId),admin=Number(actor),tipo=String(concepto||'MANTENIMIENTO').toUpperCase();
  if(!Number.isSafeInteger(cid)||cid<1||!Number.isSafeInteger(admin)||admin<1)
   throw fail(400,'Vivienda o administrador inválidos');
@@ -37,7 +39,8 @@ async function enviar({casaId,concepto,proyectoId,referencia,periodo,actor,corre
  // El administrador puede sustituir el correo para este envío únicamente.
  // El valor de correoDestino NO se guarda en direcciones ni usuarios.
  // La ruta de Finanzas exige ADMINISTRADOR/SUPER_ADMIN.
- const registrado=await consultarCorreo(cid);
+ if(destinatarioEsperado!=null&&destinatarioEsperado!==destino.tipo(registro.casa))throw fail(409,'Cambió el destinatario en Residentes. Vuelve a abrir el recibo.');
+ const registrado=await correoRegistrado(registro.casa);
  const override=correoDestino==null?null:String(correoDestino).trim();
  const correo=override===null?registrado:override;
  if(!validEmail(correo))throw fail(400,'Ingresa un solo correo de destino válido (máximo 254 caracteres).');
