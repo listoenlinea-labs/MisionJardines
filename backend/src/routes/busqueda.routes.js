@@ -30,8 +30,8 @@ router.get('/', async (req, res) => {
   try {
     const queries = [];
     if (personnel.includes(role)) {
-      queries.push(Casa.findAll({ attributes: ['id', 'calle', 'calleCorrecta', 'numero'], where: fields(term, ['calleCorrecta', 'numero', 'nombre', 'telefono', 'correo']), limit: 1000, order: [['calleCorrecta', 'ASC'], ['numero', 'ASC']] }).then(rows => { result.casas = ordenarDirecciones(filtrarViviendasVisibles(rows)).slice(0, 5); }));
-      queries.push(Condomino.findAll({ attributes: ['id', 'nombreCompleto'], where: { activo: true, ...fields(term, ['nombreCompleto', 'telefono', 'correo']) }, include: [{ ...house, as: 'viviendas', through: { attributes: [], where: { activo: true } } }], limit: 5, order: [['nombreCompleto', 'ASC']] }).then(rows => { result.residentes = rows.flatMap(r => { const row = r.toJSON ? r.toJSON() : r; return (row.viviendas || []).filter(esViviendaVisible).map(casa => ({ id: row.id, nombreCompleto: row.nombreCompleto, casa })); }).slice(0, 5); }));
+      queries.push(Casa.findAll({ attributes: ['id', 'calle', 'calleCorrecta', 'numero'], where: fields(term, role === 'SEGURIDAD' ? ['calleCorrecta','numero'] : ['calleCorrecta', 'numero', 'nombre', 'telefono', 'correo']), limit: 1000, order: [['calleCorrecta', 'ASC'], ['numero', 'ASC']] }).then(rows => { result.casas = ordenarDirecciones(filtrarViviendasVisibles(rows)).slice(0, 5); }));
+      if(role !== 'SEGURIDAD') queries.push(Condomino.findAll({ attributes: ['id', 'nombreCompleto'], where: { activo: true, ...fields(term, ['nombreCompleto', 'telefono', 'correo']) }, include: [{ ...house, as: 'viviendas', through: { attributes: [], where: { activo: true } } }], limit: 5, order: [['nombreCompleto', 'ASC']] }).then(rows => { result.residentes = rows.flatMap(r => { const row = r.toJSON ? r.toJSON() : r; return (row.viviendas || []).filter(esViviendaVisible).map(casa => ({ id: row.id, nombreCompleto: row.nombreCompleto, casa })); }).slice(0, 5); }));
       if (['SUPER_ADMIN', 'ADMINISTRADOR', 'SEGURIDAD'].includes(role)) queries.push(Acceso.findAll({ attributes: ['id', 'nombre', 'tipo', 'placas', 'fechaEntrada'], where: fields(term, ['nombre', 'placas', 'proveedor', 'motivo', 'telefono', 'tipo']), include: [house], limit: 5, order: [['fechaEntrada', 'DESC']] }).then(rows => { result.accesos = rows.filter(r=>!r.casa||esViviendaVisible(r.casa)); }));
     }
     if (finance.includes(role)) {
@@ -139,8 +139,8 @@ router.put('/conmutador/contactos-admin', autorizarRoles('ADMINISTRADOR'), async
       });
       return res.json({ok:true,grupo,numero,telefonos,sincronizadoRecibos:Boolean(casa),message:'Contactos actualizados'});
     }
-    const {telefono,propietario}=req.body||{};
-    if(typeof telefono!=='string'||telefonoContactoValido(telefono)===null ||
+    const {telefono,propietario,telefonos: solicitados}=req.body||{};
+    if((!Array.isArray(solicitados) && (typeof telefono!=='string'||telefonoContactoValido(telefono)===null)) ||
       typeof propietario!=='string'||propietario.length>150){
       return res.status(400).json({ok:false,message:'Escribe un teléfono válido y un nombre de máximo 150 caracteres'});
     }
@@ -151,7 +151,7 @@ router.put('/conmutador/contactos-admin', autorizarRoles('ADMINISTRADOR'), async
     const casa=await casaDeDomicilioConmutador(domicilio);
     await Promise.all([asegurarContactosAdministrados(),asegurarNombresConmutador()]);
     const guardado=await sequelize.transaction(async transaction=>{
-      const telefonos=await guardarContactosAdministrados(domicilio,[telefono,existentes[1]||''],req.usuario.usuarioId,transaction);
+      const telefonos=await guardarContactosAdministrados(domicilio,Array.isArray(solicitados)?solicitados:[telefono,...existentes.slice(1)],req.usuario.usuarioId,transaction,Array.isArray(solicitados));
       const nombre=await guardarNombreConmutador(domicilio,propietario,req.usuario.usuarioId,transaction);
       if(casa){
         const recibos=telefonos[0]?'52'+telefonoNacionalCompartido(telefonos[0]):null;
@@ -170,7 +170,7 @@ router.put('/conmutador/contactos-admin', autorizarRoles('ADMINISTRADOR'), async
 
 router.get('/conmutador/telefono', autorizarRoles(...personnel), async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  if (casetaHabilitada() && req.usuario.rol === 'SEGURIDAD') {
+  if (req.usuario.rol === 'SEGURIDAD') {
     return res.status(403).json({ ok: false, message: 'Usa el conmutador de caseta para llamar' });
   }
   const grupo = normalize(req.query.grupo);

@@ -704,7 +704,7 @@
             <option value="">Todas las calles</option>
           </select></div>
         <div><label for="filterNumber">Número</label><input id="filterNumber" placeholder="Ej. 101"></div>
-        <div><label for="filterContact">Datos de contacto</label><select id="filterContact">
+        <div><label for="filterRental">En renta</label><select id="filterRental"><option value="">Todas</option><option value="si">Sí</option><option value="no">No</option></select></div><div><label for="filterContact">Datos de contacto</label><select id="filterContact">
             <option value="">Todos</option>
             <option value="phone">Con teléfono</option>
             <option value="no-phone">Sin teléfono</option>
@@ -718,10 +718,10 @@
           <table>
             <thead>
               <tr>
-                <th>Residente</th>
+                <th>Propietario</th>
                 <th>Calle</th>
                 <th>Número</th>
-                <th>Teléfono</th>
+                <th>Teléfono propietario</th><th>En renta</th><th>Inquilino</th><th>Teléfono inquilino</th>
                 <th>Correo</th>
                 <th>Fecha de registro</th>
                 <th>Estado</th><th data-admin hidden>Acciones</th>
@@ -749,20 +749,20 @@
       <p class="resident-help">Actualiza el padrón y los contactos de una vivienda. Para iniciar sesión, el residente necesita su propia cuenta aprobada en Verificación de cuentas.</p>
       <div class="resident-form-grid">
         <label class="resident-full">Vivienda<select id="residentHouse" required></select></label>
-        <label class="resident-full" id="existingResidentLabel">Persona existente (opcional)<select id="existingResident"><option value="">Crear un nuevo condómino</option></select><small>Selecciona una persona existente para agregar otra vivienda sin duplicarla. Los accesos de su cuenta se gestionan en Mis viviendas.</small></label><p id="sharedResidentNotice" hidden>Los cambios de nombre, teléfono y correo se aplican a esta persona en todas sus viviendas.</p><label class="resident-full"><span id="incomingNameLabel">Nombre completo</span><input id="residentName" maxlength="150" autocomplete="name" required></label>
+        <label class="resident-full" id="existingResidentLabel">Persona existente (opcional)<select id="existingResident"><option value="">Crear un nuevo condómino</option></select><small>Selecciona una persona existente para agregar otra vivienda sin duplicarla. Los accesos de su cuenta se gestionan en Mis viviendas.</small></label><p id="sharedResidentNotice" hidden>Los cambios de nombre, teléfono y correo se aplican a esta persona en todas sus viviendas.</p><label class="resident-full"><span id="incomingNameLabel">Nombre del propietario</span><input id="residentName" maxlength="150" autocomplete="name" required></label>
         <label>Teléfono<input id="residentPhone" type="tel" maxlength="25" autocomplete="tel"></label>
         <label>Correo<input id="residentEmail" type="email" maxlength="150" autocomplete="email"></label>
         <label class="resident-full">Observaciones de la vivienda<textarea id="residentNotes" maxlength="3000" rows="3"></textarea></label>
       </div>
       <label class="resident-check" for="residentRental"><input id="residentRental" type="checkbox"><span>La vivienda está en renta</span></label>
-      <label class="resident-check" for="residentContact"><input id="residentContact" type="checkbox"><span>Usar estos datos como contacto principal de la vivienda</span></label>
+      <div id="tenantFields" hidden><label>Nombre del inquilino<input id="tenantName" maxlength="150"></label><label>Teléfono del inquilino<input id="tenantPhone" type="tel" maxlength="25"></label></div><label class="resident-check" for="residentContact"><input id="residentContact" type="checkbox"><span>Usar estos datos como contacto principal de la vivienda</span></label>
       <p class="resident-note">Los pagos, adeudos y vigencia de mantenimiento permanecen asociados a esta vivienda. Los TAGs no se reasignan ni se bloquean con este formulario; revisa su entrega al cambiar de inquilino.</p>
       <p id="residentFormError" class="resident-form-error" role="alert" hidden></p>
       <div class="resident-dialog-actions"><button type="button" id="cancelResidentDialog" class="btn">Cancelar</button><button id="saveResident" class="btn btn-primary" type="submit">Guardar cambios</button></div>
     </form>
   </dialog>
   <div id="toast" class="toast"></div>
-  <script src="assets/js/residentes.js?v=20261109-busqueda-direccion-v1"></script>
+  <script src="assets/js/residentes.js?v=20261203-renta"></script>
   <script src="assets/js/site-sidebar.js?v=20261021-refresco-scroll"></script>
 </body>
 

@@ -34,9 +34,9 @@ const obtenerCasas = async (req, res) => {
                 ? ['id', 'calle', 'calleCorrecta', 'numero']
                 : [
                     'id', 'calle', 'calleCorrecta', 'numero', 'nombre', 'controles', 'pago',
-                    'enRenta', 'telefono', 'correo', 'observaciones'
+                    'enRenta', 'telefono', 'correo', 'observaciones', 'inquilinoNombre', 'inquilinoTelefono'
                 ],
-            include,
+            include: esSeguridad ? include.slice(0,1) : include,
             order: [['calleCorrecta', 'ASC'], ['numero', 'ASC']]
         });
 

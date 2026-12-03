@@ -35,9 +35,17 @@ function asegurarContactosAdministrados() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `).catch(error => { contactosSchemaPromise = null; throw error; });
   }
-  return contactosSchemaPromise;
+  return contactosSchemaPromise.then(() => asegurarExtras());
 }
 
+let extrasSchemaPromise;
+function asegurarExtras(){
+  if(!extrasSchemaPromise) extrasSchemaPromise=sequelize.query(`CREATE TABLE IF NOT EXISTS conmutador_contactos_extras (
+    grupo VARCHAR(60) NOT NULL, numero VARCHAR(12) NOT NULL,
+    telefonos JSON NOT NULL, PRIMARY KEY(grupo,numero)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`).catch(e=>{extrasSchemaPromise=null;throw e;});
+  return extrasSchemaPromise;
+}
 function telefonoContactoValido(valor) {
   const input = String(valor ?? '').trim();
   if (!input) return '';
@@ -54,7 +62,11 @@ async function obtenerContactosAdministrados({ grupo, numero }, transaction) {
     'SELECT telefono_a, telefono_b FROM ' + CONTACTOS_TABLE + ' WHERE grupo = :grupo AND numero = :numero LIMIT 1',
     { replacements: { grupo, numero }, type: QueryTypes.SELECT, transaction }
   );
-  return rows.length ? [rows[0].telefono_a || '', rows[0].telefono_b || ''] : null;
+  if(!rows.length)return null;
+  const extra=await sequelize.query('SELECT telefonos FROM conmutador_contactos_extras WHERE grupo=:grupo AND numero=:numero',{replacements:{grupo,numero},type:QueryTypes.SELECT,transaction});
+  let values=extra[0]?.telefonos || [];
+  if(typeof values==='string')values=JSON.parse(values);
+  return [rows[0].telefono_a || '', rows[0].telefono_b || '', ...(Array.isArray(values)?values:[])];
 }
 
 // Solo se vincula una coincidencia unívoca del padrón, nunca otra vivienda con igual número.
@@ -75,9 +87,9 @@ function telefonoNacionalCompartido(phone) {
   return /^[2-9]\d{9}$/.test(national)?national:'';
 }
 
-async function guardarContactosAdministrados(domicilio, telefonos, usuarioId, transaction) {
+async function guardarContactosAdministrados(domicilio, telefonos, usuarioId, transaction, reemplazarExtras = false) {
   const { grupo, numero } = domicilio || {};
-  if (!domicilioConmutador(grupo, numero) || !Array.isArray(telefonos) || telefonos.length !== 2) {
+  if (!domicilioConmutador(grupo, numero) || !Array.isArray(telefonos) || telefonos.length < 1 || telefonos.length > 20) {
     const err = new Error('Domicilio o contactos inválidos'); err.status = 400; throw err;
   }
   const normalizados = telefonos.map(telefonoContactoValido);
@@ -93,6 +105,8 @@ async function guardarContactosAdministrados(domicilio, telefonos, usuarioId, tr
       telefono_a = VALUES(telefono_a), telefono_b = VALUES(telefono_b),
       actualizado_por = VALUES(actualizado_por), actualizado_en = CURRENT_TIMESTAMP(3)
   `, { replacements: { grupo, numero, a: normalizados[0] || null, b: normalizados[1] || null, usuarioId }, type: QueryTypes.INSERT, transaction });
+  if(reemplazarExtras || telefonos.length>2) await sequelize.query(`INSERT INTO conmutador_contactos_extras (grupo,numero,telefonos) VALUES (:grupo,:numero,:extras)
+    ON DUPLICATE KEY UPDATE telefonos=VALUES(telefonos)`,{replacements:{grupo,numero,extras:JSON.stringify(normalizados.slice(2).filter(Boolean))},transaction});
   return normalizados;
 }
 
@@ -188,7 +202,7 @@ async function buscarTelefonosConmutador({ grupo, numero }) {
     if (administrados !== null) {
       const casa=administrados[0]?null:await casaDeDomicilioConmutador({grupo,numero});
       const principal=administrados[0]||telefonoNacionalCompartido(casa?.telefono);
-      return [principal,administrados[1]].filter(Boolean);
+      return [...new Set([principal,...administrados.slice(1)].map(telefonoNacionalCompartido).filter(Boolean))];
     }
     const columns = await importColumns();
     const phoneColumn = findColumn(columns, ['telefono', 'teléfono', 'telefono1', 'tel']);
@@ -225,7 +239,7 @@ async function buscarTelefonosConmutador({ grupo, numero }) {
 
     const telefonos = [...new Set(
       rows.flatMap(row => normalizePhoneParts(row.telefono))
-    )].slice(0, 2);
+    )].map(telefonoNacionalCompartido).filter(Boolean).slice(0,20);
 
     if (telefonos.length) return telefonos;
     const casa=await casaDeDomicilioConmutador({grupo,numero});

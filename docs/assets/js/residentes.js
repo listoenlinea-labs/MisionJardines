@@ -8,7 +8,7 @@ function toast(m) { const e = document.getElementById('toast'); e.textContent = 
 function connection(m, error = false) { const e = document.getElementById('connectionStatus'); e.textContent = m; e.classList.toggle('error', error) }
 function clearSession() { ['misionJardinesToken', 'misionJardinesUsuario'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k) }) }
 async function api(path, options = {}) { const r = await fetch(API_URL + path, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.body ? { "Content-Type": "application/json" } : {}) } }); let d = {}; try { d = await r.json() } catch (_) { } if (r.status === 401) { clearSession(); location.replace('login.html'); throw Error('Sesión expirada') } if (!r.ok || d.ok === false) throw Error(d.message || 'No fue posible consultar el padrón'); return d }
-function flatten(casas) { return (casas || []).flatMap(casa => (Array.isArray(casa.condominos) ? casa.condominos : []).map(c => ({ id: c.id, name: c.nombreCompleto || 'Sin nombre', phone: c.telefono || '', email: c.correo || '', date: c.fechaRegistro || '', active: c.activo !== false, houseId: casa.id, street: casa.calleCorrecta || casa.calle || '', number: casa.numero || '' }))) }
+function flatten(casas) { return (casas || []).flatMap(casa => (Array.isArray(casa.condominos) ? casa.condominos : []).map(c => ({ id: c.id, name: c.nombreCompleto || 'Sin nombre', phone: c.telefono || '', tenantName: casa.enRenta ? casa.inquilinoNombre || '' : '', tenantPhone: casa.enRenta ? casa.inquilinoTelefono || '' : '', rental: !!casa.enRenta, email: c.correo || '', date: c.fechaRegistro || '', active: c.activo !== false, houseId: casa.id, street: casa.calleCorrecta || casa.calle || '', number: casa.numero || '' }))) }
 function fillStreets() { const s = document.getElementById('filterStreet'), selected = s.value, streets = [...new Set(residents.map(x => x.street).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es-MX', {numeric:true,sensitivity:'base'})); s.innerHTML = '<option value="">Todas las calles</option>' + streets.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join(''); if (streets.includes(selected)) s.value = selected }
 function metrics() { metricResidents.textContent = new Set(residents.map(x => x.id)).size; metricHomes.textContent = new Set(residents.map(x => x.houseId)).size; metricPhones.textContent = new Set(residents.filter(x => x.phone).map(x => x.id)).size; metricEmails.textContent = new Set(residents.filter(x => x.email).map(x => x.id)).size }
 function initials(n) { return String(n || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]?.toUpperCase()).join('') || 'R' }
@@ -27,7 +27,7 @@ function matchesResidentSearch(resident, query) {
   const email = normalizeSearch(resident.email);
   const street = normalizeSearch(resident.street);
   const number = normalizeSearch(resident.number);
-  return [name, phone, email, name + ' ' + phone + ' ' + email, street, number,
+  return [name, phone, email, normalizeSearch(resident.tenantName), normalizeSearch(resident.tenantPhone), name + ' ' + phone + ' ' + email, street, number,
     street + ' ' + number, number + ' ' + street]
     .some(value => value.trim().includes(q));
 }
@@ -37,7 +37,7 @@ function applyFilters(reset = true) {
   filteredResidents = residents.filter(x =>
     matchesResidentSearch(x, q) &&
     (!street || norm(x.street) === street) &&
-    (!num || norm(x.number).includes(num)) &&
+    (!num || norm(x.number).includes(num)) && (!element('filterRental').value || x.rental === (element('filterRental').value==='si')) &&
     (!contact || (contact === 'phone' && x.phone) || (contact === 'no-phone' && !x.phone)
       || (contact === 'email' && x.email) || (contact === 'no-email' && !x.email))
   );
@@ -45,10 +45,10 @@ function applyFilters(reset = true) {
   if (reset) page = 1;
   render();
 }
-function render() { const total = Math.max(1, Math.ceil(filteredResidents.length / PAGE_SIZE)); page = Math.min(page, total); const start = (page - 1) * PAGE_SIZE, items = filteredResidents.slice(start, start + PAGE_SIZE); residentsTable.innerHTML = items.length ? items.map(x => `<tr><td><div class="resident"><span class="avatar">${esc(initials(x.name))}</span><div><b>${esc(x.name)}</b><small>ID ${esc(x.id)}</small></div></div></td><td>${esc(x.street || '—')}</td><td><strong>${esc(x.number || '—')}</strong></td><td>${link('phone', x.phone)}</td><td>${link('email', x.email)}</td><td>${esc(formatDate(x.date))}</td><td><span class="chip">${x.active ? 'Activo' : 'Inactivo'}</span></td>${canManage ? `<td><button type="button" class="btn" data-edit-resident="${esc(x.id)}" data-house="${esc(x.houseId)}">Editar inquilino</button></td>` : ''}</tr>`).join('') : '<tr><td class="empty" colspan="8">No se encontraron residentes con los filtros seleccionados.</td></tr>'; const from = filteredResidents.length ? start + 1 : 0, to = Math.min(start + PAGE_SIZE, filteredResidents.length); paginationInfo.textContent = `Mostrando ${from}-${to} de ${filteredResidents.length} residentes`; let h = `<button class="page-btn" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>‹</button>`; for (let p = 1; p <= total; p++)if (p === 1 || p === total || Math.abs(p - page) <= 1) h += `<button class="page-btn ${p === page ? 'active' : ''}" data-page="${p}">${p}</button>`; h += `<button class="page-btn" data-page="${page + 1}" ${page === total ? 'disabled' : ''}>›</button>`; paginationControls.innerHTML = h }
+function render() { const total = Math.max(1, Math.ceil(filteredResidents.length / PAGE_SIZE)); page = Math.min(page, total); const start = (page - 1) * PAGE_SIZE, items = filteredResidents.slice(start, start + PAGE_SIZE); residentsTable.innerHTML = items.length ? items.map(x => `<tr><td><div class="resident"><span class="avatar">${esc(initials(x.name))}</span><div><b>${esc(x.name)}</b><small>ID ${esc(x.id)}</small></div></div></td><td>${esc(x.street || '—')}</td><td><strong>${esc(x.number || '—')}</strong></td><td>${link('phone', x.phone)}</td><td>${x.rental?'Sí':'No'}</td><td>${x.rental?esc(x.tenantName||'Sin registrar'):'N/A'}</td><td>${x.rental?link('phone',x.tenantPhone):'N/A'}</td><td>${link('email', x.email)}</td><td>${esc(formatDate(x.date))}</td><td><span class="chip">${x.active ? 'Activo' : 'Inactivo'}</span></td>${canManage ? `<td><button type="button" class="btn" data-edit-resident="${esc(x.id)}" data-house="${esc(x.houseId)}">Editar vivienda</button></td>` : ''}</tr>`).join('') : '<tr><td class="empty" colspan="11">No se encontraron residentes con los filtros seleccionados.</td></tr>'; const from = filteredResidents.length ? start + 1 : 0, to = Math.min(start + PAGE_SIZE, filteredResidents.length); paginationInfo.textContent = `Mostrando ${from}-${to} de ${filteredResidents.length} residentes`; let h = `<button class="page-btn" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>‹</button>`; for (let p = 1; p <= total; p++)if (p === 1 || p === total || Math.abs(p - page) <= 1) h += `<button class="page-btn ${p === page ? 'active' : ''}" data-page="${p}">${p}</button>`; h += `<button class="page-btn" data-page="${page + 1}" ${page === total ? 'disabled' : ''}>›</button>`; paginationControls.innerHTML = h }
 function go(p) { const total = Math.max(1, Math.ceil(filteredResidents.length / PAGE_SIZE)); page = Math.min(Math.max(p, 1), total); render() }
-function clearFilters() { filterText.value = ''; filterStreet.value = ''; filterNumber.value = ''; filterContact.value = ''; applyFilters() }
-function exportResidents() { if (!filteredResidents.length) return toast('No hay residentes para exportar.'); const rows = [['Nombre', 'Calle', 'Número', 'Teléfono', 'Correo', 'Fecha de registro'], ...filteredResidents.map(x => [x.name, x.street, x.number, x.phone, x.email, formatDate(x.date)])], csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\n'), blob = new Blob([csv], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `residentes-mision-jardines-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url) }
+function clearFilters() { filterText.value = ''; filterStreet.value = ''; filterNumber.value = ''; filterContact.value = ''; element('filterRental').value=''; applyFilters() }
+function exportResidents() { if (!filteredResidents.length) return toast('No hay residentes para exportar.'); const rows = [['Propietario', 'Calle', 'Número', 'Teléfono propietario','En renta','Inquilino','Teléfono inquilino', 'Correo', 'Fecha de registro'], ...filteredResidents.map(x => [x.name, x.street, x.number, x.phone, x.rental?'Sí':'No', x.rental?x.tenantName:'N/A', x.rental?x.tenantPhone:'N/A', x.email, formatDate(x.date)])], csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\n'), blob = new Blob([csv], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `residentes-mision-jardines-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url) }
 async function validate() { try { const d = await api('/auth/perfil'), role = d.usuario?.rol?.nombre || d.usuario?.rol; canManage = ['SUPER_ADMIN', 'ADMINISTRADOR'].includes(role); document.querySelectorAll('[data-admin]').forEach(el => { el.hidden = !canManage; }); const allowed = ['SUPER_ADMIN', 'ADMINISTRADOR', 'MESA_DIRECTIVA', 'SEGURIDAD']; if (!allowed.includes(role)) { toast('Tu perfil no tiene acceso al padrón completo.'); setTimeout(() => location.replace('index.html'), 1000); return false } return true } catch (e) { console.error(e); return false } }
 async function loadResidents(manual = false) { connection('Consultando padrón…'); try { if (!(await validate())) return; const d = await api('/casas'); houses = d.casas || []; residents = flatten(houses); fillStreets(); const params = new URLSearchParams(location.search); if (!manual) { filterText.value = params.get('buscar') || ''; filterStreet.value = params.get('calle') || ''; filterNumber.value = params.get('numero') || ''; } metrics(); applyFilters(); connection('Conectado al padrón'); if (manual) toast('Padrón actualizado.') } catch (e) { console.error(e); residents = []; filteredResidents = []; metrics(); render(); connection('No se pudo cargar el padrón', true); toast(e.message || 'No fue posible cargar residentes.') } }
 
@@ -64,7 +64,7 @@ function configureMode() {
   element('residentHouse').disabled = edit;
   element('existingResidentLabel').hidden = edit;
   element('sharedResidentNotice').hidden = !edit;
-  element('residentDialogTitle').textContent = edit ? 'Editar inquilino' : 'Gestionar vivienda';
+  element('residentDialogTitle').textContent = edit ? 'Editar vivienda' : 'Gestionar vivienda';
   const resident = edit ? houseDetail?.residentes.find(r => String(r.id) === String(editingResidentId)) : null;
   element('residentName').value = resident?.nombreCompleto || '';
   element('residentPhone').value = resident?.telefono || '';
@@ -99,6 +99,7 @@ async function loadHouseDetail() {
     houseDetail = response.data;
     const casa = houseDetail.casa;
     element('residentRental').checked = !!casa.enRenta;
+    element('tenantName').value=casa.inquilinoNombre||'';element('tenantPhone').value=casa.inquilinoTelefono||'';toggleTenant();
     element('residentNotes').value = casa.observaciones || '';
     if (residentMode === 'EDITAR' && !houseDetail.residentes.some(r => String(r.id) === String(editingResidentId))) {
       throw Error('El inquilino ya no está activo en esta vivienda. Actualiza el padrón.');
@@ -134,6 +135,7 @@ element('residentForm').addEventListener('submit', async event => {
   const body = { modo: existingId ? 'VINCULAR' : residentMode, residenteId: existingId || editingResidentId || undefined,
     nombreCompleto: element('residentName').value, telefono: element('residentPhone').value,
     correo: element('residentEmail').value, enRenta: element('residentRental').checked,
+    inquilinoNombre:element('tenantName').value,inquilinoTelefono:element('tenantPhone').value,
     observaciones: element('residentNotes').value, actualizarContacto: element('residentContact').checked };
   savingResident = true;
   element('saveResident').disabled = true;
@@ -155,6 +157,9 @@ element('residentForm').addEventListener('submit', async event => {
     element('saveResident').textContent = 'Guardar cambios';
   }
 });
+function toggleTenant(){element('tenantFields').hidden=!element('residentRental').checked;}
+element('residentRental').addEventListener('change',toggleTenant);
+element('filterRental').addEventListener('change',()=>applyFilters());
 element('residentHouse').addEventListener('change', () => loadHouseDetail());
 element('manageHouse').addEventListener('click', () => openResidentDialog());
 element('closeResidentDialog').addEventListener('click', closeResidentDialog);
