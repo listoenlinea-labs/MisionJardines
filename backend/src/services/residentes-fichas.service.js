@@ -6,7 +6,8 @@ const {Casa,Condomino,CondominoVivienda}=require('../models');
 const {esViviendaVisible}=require('./viviendas-visibles.service');
 const {domicilioDesdeCasa}=require('./vivienda-conmutador-correspondencia.service');
 const agenda=require('./conmutador-padron.service');
-const campos=['propietario','telefono','correo','enRenta','inquilino','telefonoInquilino','correoInquilino'];
+const destino=require('./destinatario-recibo.service');
+const campos=['destinatarioRecibo','propietario','telefono','correo','enRenta','inquilino','telefonoInquilino','correoInquilino'];
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const str=v=>String(v??'').trim();
 function ficha(casa,personas=[]){
@@ -14,13 +15,13 @@ function ficha(casa,personas=[]){
  const owner=matches.length===1?matches[0]:(casa.nombre==null&&personas.length===1?personas[0]:null);
  const result={id:Number(casa.id),calle:str(casa.calleCorrecta||casa.calle),numero:str(casa.numero),
    propietario:str(casa.nombre ?? owner?.nombreCompleto),telefono:str(casa.telefono ?? owner?.telefono),correo:str(casa.correo ?? owner?.correo),
-   enRenta:!!casa.enRenta,inquilino:casa.enRenta?str(casa.inquilinoNombre):'',telefonoInquilino:casa.enRenta?str(casa.inquilinoTelefono):'',correoInquilino:casa.enRenta?str(casa.inquilinoCorreo):'',
+   destinatarioRecibo:destino.tipo(casa),enRenta:!!casa.enRenta,inquilino:casa.enRenta?str(casa.inquilinoNombre):'',telefonoInquilino:casa.enRenta?str(casa.inquilinoTelefono):'',correoInquilino:casa.enRenta?str(casa.inquilinoCorreo):'',
    fechaRegistro:owner?.fechaRegistro||null,activo:!!owner||!!str(casa.nombre),residenteId:owner?.id||null};
  result.version=crypto.createHash('sha256').update(JSON.stringify([result.id,result.calle,result.numero,...campos.map(k=>result[k]),result.residenteId])).digest('hex');
  return result;
 }
 async function listar(){
- const casas=await Casa.findAll({attributes:['id','calle','calleCorrecta','numero','nombre','telefono','correo','enRenta','inquilinoNombre','inquilinoTelefono','inquilinoCorreo'],
+ const casas=await Casa.findAll({attributes:['id','calle','calleCorrecta','numero','nombre','telefono','correo','enRenta','inquilinoNombre','inquilinoTelefono','inquilinoCorreo','destinatarioRecibo'],
  include:[{model:Condomino,as:'condominos',through:{attributes:[],where:{activo:true}},where:{activo:true},required:false,attributes:['id','nombreCompleto','telefono','correo','fechaRegistro']}],order:[['calleCorrecta','ASC'],['numero','ASC']]});
  return casas.filter(esViviendaVisible).map(c=>ficha(c,c.condominos||[]));
 }
@@ -31,7 +32,9 @@ function validarFila(row,i){
  const calle=t('calle',100),numero=t('numero',20),propietario=t('propietario',150),correo=t('correo',150),telefono=t('telefono',25),inquilino=t('inquilino',150),telefonoInquilino=t('telefonoInquilino',25),correoInquilino=t('correoInquilino',150);
  if(!calle||!numero||typeof row.enRenta!=='boolean')throw fail(400,label+'domicilio o estado de renta inválidos');
  if(!row.enRenta&&(inquilino||telefonoInquilino||correoInquilino))throw fail(400,label+'si En renta es No, deja los datos del inquilino vacíos o N/A');
- return {id:row.id,version:row.version,calle,numero,propietario,telefono,correo,enRenta:row.enRenta,inquilino,telefonoInquilino,correoInquilino};
+ const destinatarioRecibo=row.destinatarioRecibo??(row.enRenta?'INQUILINO':'PROPIETARIO');
+ if(!['PROPIETARIO','INQUILINO'].includes(destinatarioRecibo)||(!row.enRenta&&destinatarioRecibo!=='PROPIETARIO'))throw fail(400,label+'destinatario de recibos inválido');
+ return {id:row.id,version:row.version,calle,numero,propietario,telefono,correo,enRenta:row.enRenta,inquilino,telefonoInquilino,correoInquilino,destinatarioRecibo};
 }
 function validarLote(body){
  if(!body||!Array.isArray(body.filas)||body.filas.length<1||body.filas.length>500||typeof body.confirmar!=='boolean')throw fail(400,'Envía entre 1 y 500 viviendas y el indicador de confirmación.');
@@ -64,9 +67,10 @@ async function actualizar(body,actor){
   const keys=campos.filter(k=>row[k]!==current[k]);
   if(!keys.length)continue;
   const fields={};
-  const mapping={propietario:'nombre',telefono:'telefono',correo:'correo',enRenta:'enRenta',inquilino:'inquilinoNombre',telefonoInquilino:'inquilinoTelefono',correoInquilino:'inquilinoCorreo'};
+  const mapping={destinatarioRecibo:'destinatarioRecibo',propietario:'nombre',telefono:'telefono',correo:'correo',enRenta:'enRenta',inquilino:'inquilinoNombre',telefonoInquilino:'inquilinoTelefono',correoInquilino:'inquilinoCorreo'};
   for(const k of keys)fields[mapping[k]]=k==='enRenta'?row[k]:['propietario','telefono','correo'].includes(k)?row[k]:row[k]||null;
-  if(!row.enRenta){fields.inquilinoNombre=null;fields.inquilinoTelefono=null;fields.inquilinoCorreo=null;}
+  if(!row.enRenta){fields.inquilinoNombre=null;fields.inquilinoTelefono=null;fields.inquilinoCorreo=null;fields.destinatarioRecibo=null;}
+  if(row.enRenta&&!current.enRenta)fields.destinatarioRecibo=row.destinatarioRecibo;
   const owner=personas.find(p=>Number(p.id)===Number(current.residenteId));
   // No cambiar la identidad de una persona compartida con otra vivienda.
   const ownerKeys=keys.filter(k=>['propietario','telefono','correo'].includes(k));

@@ -77,7 +77,8 @@ async function guardar(actor, casaId, body) {
         const [vinculo] = await CondominoVivienda.findOrCreate({ where: { condominoId: residente.id, viviendaId: casaId }, defaults: { activo: true }, transaction });
         await vinculo.update({ activo: true, actualizadoEn: now }, { transaction });
         await casa.update({ enRenta: data.enRenta, observaciones: data.observaciones,
-            ...(!data.enRenta ? {inquilinoNombre:null,inquilinoTelefono:null,inquilinoCorreo:null} : data.tieneInquilino ? {inquilinoNombre:data.inquilinoNombre,inquilinoTelefono:data.inquilinoTelefono} : {}),
+            ...(!data.enRenta ? {inquilinoNombre:null,inquilinoTelefono:null,inquilinoCorreo:null,destinatarioRecibo:null} : data.tieneInquilino ? {inquilinoNombre:data.inquilinoNombre,inquilinoTelefono:data.inquilinoTelefono} : {}),
+            ...(data.enRenta&&!casa.enRenta?{destinatarioRecibo:null}:{}),
             ...(data.enRenta&&data.tieneCorreoInquilino?{inquilinoCorreo:data.inquilinoCorreo}:{}),
             ...(data.actualizarContacto ? { nombre: residente.nombreCompleto, telefono: residente.telefono, correo: residente.correo } : {}) }, { transaction });
         // La vivienda conserva su ID, cuotas, pagos, vigencia y TAGs.
