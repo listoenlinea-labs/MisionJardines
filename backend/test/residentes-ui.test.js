@@ -151,3 +151,13 @@ test('layout mantiene seis controles en escritorio y scroll horizontal de la tab
  assert.match(css,/overflow-x:auto!important/);assert.match(css,/white-space:nowrap!important/);
  assert.match(css,/aria-current="true"\]>td\{background:#f5d0a7/);
 });
+
+test('padrón no muestra el ID de vivienda pero conserva la referencia interna para editar y seleccionar',async()=>{
+ const u=await ui(),html=u.elements.residentsTable.innerHTML;
+ assert.doesNotMatch(html,/ID vivienda/i);
+ assert.match(html,/<b>Anterior Persona<\/b>/);
+ assert.match(html,/data-resident-row="5"/);
+ assert.match(html,/data-house="5"/);
+ await u.elements.residentsTable.listeners.click({target:{closest:()=>({dataset:{house:'5',editResident:'7'}})}});
+ assert.equal(u.openedFichas[0].id,5);
+});
