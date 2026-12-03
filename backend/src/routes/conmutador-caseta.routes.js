@@ -45,7 +45,7 @@ async function opciones(datos) {
   const numero = typeof datos?.numero === 'string' ? datos.numero.trim() : '';
   const domicilio = domicilioConmutador(grupo, numero);
   if (!domicilio) return null;
-  const telefonos = (await buscarTelefonosConmutador(domicilio)).map(telefonoNacional);
+  const telefonos = (await buscarTelefonosConmutador(domicilio)).map(telefonoNacional).slice(0,4);
   const contactos = telefonos.map((tel, indice) => /^[2-9]\d{9}$/.test(tel || '') ? String(indice+1) : null).filter(Boolean);
   return { domicilio, telefonos, contactos };
 }

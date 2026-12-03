@@ -45,7 +45,7 @@ async function guardarContacto(casaId,campo,valor,actor){
    await sequelize.transaction(async transaction=>{
     if(String(casa.telefono||'').trim()!==normalized)
      await casa.update({telefono:normalized},{fields:['telefono'],transaction});
-    await guardarContactosAdministrados(domicilio,[normalized.slice(2),actuales[1]||''],Number(actor),transaction);
+    await guardarContactosAdministrados(domicilio,[normalized.slice(2),...actuales.slice(1).filter(t=>t!==normalized.slice(2))].slice(0,4),Number(actor),transaction,true);
    });
    sincronizadoConmutador=true;
   }else if(String(casa.telefono||'').trim()!==normalized){

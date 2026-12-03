@@ -133,7 +133,7 @@ router.put('/conmutador/contactos-admin', autorizarRoles('ADMINISTRADOR'), async
       const casa=await casaDeDomicilioConmutador({grupo,numero});
       await asegurarContactosAdministrados();
       const telefonos=await sequelize.transaction(async transaction=>{
-        const saved=await guardarContactosAdministrados({grupo,numero},req.body.telefonos,req.usuario.usuarioId,transaction);
+        const saved=await guardarContactosAdministrados({grupo,numero},req.body.telefonos,req.usuario.usuarioId,transaction,true);
         if(casa) await casa.update({telefono:saved[0]?'52'+saved[0]:null},{fields:['telefono'],transaction});
         return saved;
       });

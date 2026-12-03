@@ -66,7 +66,7 @@ async function obtenerContactosAdministrados({ grupo, numero }, transaction) {
   const extra=await sequelize.query('SELECT telefonos FROM conmutador_contactos_extras WHERE grupo=:grupo AND numero=:numero',{replacements:{grupo,numero},type:QueryTypes.SELECT,transaction});
   let values=extra[0]?.telefonos || [];
   if(typeof values==='string')values=JSON.parse(values);
-  return [rows[0].telefono_a || '', rows[0].telefono_b || '', ...(Array.isArray(values)?values:[])];
+  return [rows[0].telefono_a || '', rows[0].telefono_b || '', ...(Array.isArray(values)?values.slice(0,2):[])];
 }
 
 // Solo se vincula una coincidencia unívoca del padrón, nunca otra vivienda con igual número.
@@ -89,8 +89,8 @@ function telefonoNacionalCompartido(phone) {
 
 async function guardarContactosAdministrados(domicilio, telefonos, usuarioId, transaction, reemplazarExtras = false) {
   const { grupo, numero } = domicilio || {};
-  if (!domicilioConmutador(grupo, numero) || !Array.isArray(telefonos) || telefonos.length < 1 || telefonos.length > 20) {
-    const err = new Error('Domicilio o contactos inválidos'); err.status = 400; throw err;
+  if (!domicilioConmutador(grupo, numero) || !Array.isArray(telefonos) || telefonos.length < 1 || telefonos.length > 4) {
+    const err = new Error('Domicilio inválido o máximo de 4 números por vivienda'); err.status = 400; throw err;
   }
   const normalizados = telefonos.map(telefonoContactoValido);
   if (normalizados.some(t => t === null)) {
@@ -203,7 +203,7 @@ async function buscarTelefonosConmutador({ grupo, numero }) {
     if (administrados !== null) {
       const casa=administrados[0]?null:await casaDeDomicilioConmutador({grupo,numero});
       const principal=administrados[0]||telefonoNacionalCompartido(casa?.telefono);
-      return [...new Set([principal,...administrados.slice(1)].map(telefonoNacionalCompartido).filter(Boolean))];
+      return [...new Set([principal,...administrados.slice(1)].map(telefonoNacionalCompartido).filter(Boolean))].slice(0,4);
     }
     const columns = await importColumns();
     const phoneColumn = findColumn(columns, ['telefono', 'teléfono', 'telefono1', 'tel']);
@@ -240,7 +240,7 @@ async function buscarTelefonosConmutador({ grupo, numero }) {
 
     const telefonos = [...new Set(
       rows.flatMap(row => normalizePhoneParts(row.telefono))
-    )].filter(telefonoNacionalCompartido).filter((phone,i,all)=>all.findIndex(p=>telefonoNacionalCompartido(p)===telefonoNacionalCompartido(phone))===i).slice(0,20);
+    )].filter(telefonoNacionalCompartido).filter((phone,i,all)=>all.findIndex(p=>telefonoNacionalCompartido(p)===telefonoNacionalCompartido(phone))===i).slice(0,4);
 
     if (telefonos.length) return telefonos;
     const casa=await casaDeDomicilioConmutador({grupo,numero});

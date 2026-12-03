@@ -45,7 +45,7 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
   function fieldEditor(row) {
     return '<div class="contact-fields">'+
       '<label>Propietario<input data-owner type="text" maxlength="150" autocomplete="off" value="'+escape(row.propietario||'')+'"></label>'+
-      '<label>Contactos (uno por línea, máximo 20)<textarea data-phone rows="4" autocomplete="off" placeholder="Teléfono principal y adicionales">'+escape((row.telefonos||[]).filter(Boolean).join('\n'))+'</textarea></label></div>';
+      '<label>Contactos (uno por línea, máximo 4)<textarea data-phone rows="4" autocomplete="off" placeholder="Teléfono principal y adicionales">'+escape((row.telefonos||[]).filter(Boolean).join('\n'))+'</textarea></label></div>';
   }
   function ownerDisplay(row) {
     return row.propietario?'<strong class="contact-owner">'+escape(row.propietario)+'</strong>':
@@ -124,8 +124,8 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
     const propietario=host.querySelector('[data-owner]').value.trim();
     const telefonos=host.querySelector('[data-phone]').value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
     if(!telefonos.length)telefonos.push('');
-    if(propietario.length>150||telefonos.length>20||telefonos.some(t=>t&&!/^[+()\d\s-]{10,24}$/.test(t))) {
-      message('Verifica el nombre y el número de contacto.',true);return;
+    if(propietario.length>150||telefonos.length>4||telefonos.some(t=>t&&!/^[+()\d\s-]{10,24}$/.test(t))) {
+      message('Verifica el nombre y registra máximo 4 teléfonos válidos.',true);return;
     }
     busy=true;button.disabled=true;
     try {

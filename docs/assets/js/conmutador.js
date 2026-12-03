@@ -58,7 +58,7 @@
       }
       function phoneOnIPhone(phones,house){
         selectedHouse=house;
-        pendingPhones=phones.slice(0,20);
+        pendingPhones=phones.slice(0,4);
         byId('phoneChoiceTitle').textContent=phones.length>1?'¿A cuál deseas llamar?':'¿Llamar a esta vivienda?';
         byId('phoneChoiceDescription').textContent='Se abrirá el marcador del iPhone sin WhatsApp. No mostramos números.';
         renderPhoneChoices(pendingPhones.length);
@@ -414,7 +414,7 @@
       function openPhoneChoice(phones, house) {
         closeCallModal();
         selectedHouse = house;
-        pendingPhones = phones.slice(0,20);
+        pendingPhones = phones.slice(0,4);
         renderPhoneChoices(pendingPhones.length);
         byId('phoneChoiceModal').classList.add('show');
         document.querySelector('[data-phone-choice="0"]').focus();
@@ -501,7 +501,7 @@
           const data = await api('/busqueda/conmutador/telefono?' + params.toString());
           if (currentRequest !== requestNumber) return;
 
-          const phones = Array.isArray(data.telefonos) ? data.telefonos.filter(Boolean).slice(0, 20) : [];
+          const phones = Array.isArray(data.telefonos) ? data.telefonos.filter(Boolean).slice(0,4) : [];
           if (!phones.length) {
             try { if (preparedWindow && !preparedWindow.closed) preparedWindow.close(); } catch (_) {}
             setStatus('Este domicilio no tiene un teléfono registrado en el padrón.', 'error');
@@ -566,7 +566,7 @@
       document.querySelectorAll('.house-btn').forEach(item => { item.disabled = true; });
       caseta.modo().then(async habilitado => {
         modoCaseta = habilitado;
-        const autorizado=await window.MJPageAccessReady;
+        const autorizado=await window.MJAccessReady;
         if(window.MJVerifiedRole==='SEGURIDAD' && !modoCaseta)throw Error('Central de caseta no disponible. Contacta a Administración.');
         if (modoCaseta || isIPhone) {
           setStatus('');
