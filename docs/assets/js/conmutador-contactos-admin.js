@@ -45,7 +45,7 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
   function fieldEditor(row) {
     return '<div class="contact-fields">'+
       '<label>Propietario<input data-owner type="text" maxlength="150" autocomplete="off" value="'+escape(row.propietario||'')+'"></label>'+
-      '<label>Contactos (uno por línea, máximo 4)<textarea data-phone rows="4" autocomplete="off" placeholder="Teléfono principal y adicionales">'+escape((row.telefonos||[]).filter(Boolean).join('\n'))+'</textarea></label></div>';
+      '<label>Contactos (separados por comas, máximo 4)<textarea data-phone rows="3" autocomplete="off" placeholder="3312345678, 3398765432" aria-label="Hasta cuatro teléfonos separados por comas">'+escape((row.telefonos||[]).filter(Boolean) .join(', '))+'</textarea><small class="contact-format-hint">Ej. 3312345678, 3398765432. El orden define las opciones 1 a 4.</small></label></div>';
   }
   function ownerDisplay(row) {
     return row.propietario?'<strong class="contact-owner">'+escape(row.propietario)+'</strong>':
@@ -122,11 +122,9 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
     if(button.dataset.action==='cancel'){editing='';paint();return;}
     if(button.dataset.action!=='save')return;
     const propietario=host.querySelector('[data-owner]').value.trim();
-    const telefonos=host.querySelector('[data-phone]').value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
-    if(!telefonos.length)telefonos.push('');
-    if(propietario.length>150||telefonos.length>4||telefonos.some(t=>t&&!/^[+()\d\s-]{10,24}$/.test(t))) {
-      message('Verifica el nombre y registra máximo 4 teléfonos válidos.',true);return;
-    }
+    let telefonos;
+    try {telefonos=window.MJContactosFormato.parse(host.querySelector('[data-phone]').value);if(propietario.length>150)throw Error('El nombre admite máximo 150 caracteres.');}
+    catch(error){message(error.message,true);return;}
     busy=true;button.disabled=true;
     try {
       const result=await api('/busqueda/conmutador/contactos-admin',{

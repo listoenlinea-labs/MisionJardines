@@ -6,7 +6,7 @@ const {Casa,Condomino,CondominoVivienda}=require('../models');
 const {esViviendaVisible}=require('./viviendas-visibles.service');
 const {domicilioDesdeCasa}=require('./vivienda-conmutador-correspondencia.service');
 const agenda=require('./conmutador-padron.service');
-const campos=['propietario','telefono','correo','enRenta','inquilino','telefonoInquilino'];
+const campos=['propietario','telefono','correo','enRenta','inquilino','telefonoInquilino','correoInquilino'];
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const str=v=>String(v??'').trim();
 function ficha(casa,personas=[]){
@@ -14,13 +14,13 @@ function ficha(casa,personas=[]){
  const owner=matches.length===1?matches[0]:(casa.nombre==null&&personas.length===1?personas[0]:null);
  const result={id:Number(casa.id),calle:str(casa.calleCorrecta||casa.calle),numero:str(casa.numero),
    propietario:str(casa.nombre ?? owner?.nombreCompleto),telefono:str(casa.telefono ?? owner?.telefono),correo:str(casa.correo ?? owner?.correo),
-   enRenta:!!casa.enRenta,inquilino:casa.enRenta?str(casa.inquilinoNombre):'',telefonoInquilino:casa.enRenta?str(casa.inquilinoTelefono):'',
+   enRenta:!!casa.enRenta,inquilino:casa.enRenta?str(casa.inquilinoNombre):'',telefonoInquilino:casa.enRenta?str(casa.inquilinoTelefono):'',correoInquilino:casa.enRenta?str(casa.inquilinoCorreo):'',
    fechaRegistro:owner?.fechaRegistro||null,activo:!!owner||!!str(casa.nombre),residenteId:owner?.id||null};
  result.version=crypto.createHash('sha256').update(JSON.stringify([result.id,result.calle,result.numero,...campos.map(k=>result[k]),result.residenteId])).digest('hex');
  return result;
 }
 async function listar(){
- const casas=await Casa.findAll({attributes:['id','calle','calleCorrecta','numero','nombre','telefono','correo','enRenta','inquilinoNombre','inquilinoTelefono'],
+ const casas=await Casa.findAll({attributes:['id','calle','calleCorrecta','numero','nombre','telefono','correo','enRenta','inquilinoNombre','inquilinoTelefono','inquilinoCorreo'],
  include:[{model:Condomino,as:'condominos',through:{attributes:[],where:{activo:true}},where:{activo:true},required:false,attributes:['id','nombreCompleto','telefono','correo','fechaRegistro']}],order:[['calleCorrecta','ASC'],['numero','ASC']]});
  return casas.filter(esViviendaVisible).map(c=>ficha(c,c.condominos||[]));
 }
@@ -28,10 +28,10 @@ function validarFila(row,i){
  const label='Fila '+(i+2)+': ';
  if(!row||typeof row!=='object'||!Number.isSafeInteger(row.id)||row.id<1||typeof row.version!=='string'||!/^[a-f0-9]{64}$/.test(row.version))throw fail(400,label+'ID o versión inválidos. Descarga nuevamente el Excel.');
  function t(k,max){if(typeof row[k]!=='string'||row[k].length>max||/[\u0000-\u001f\u007f]/.test(row[k]))throw fail(400,label+'campo '+k+' inválido');return row[k].trim();}
- const calle=t('calle',100),numero=t('numero',20),propietario=t('propietario',150),correo=t('correo',150),telefono=t('telefono',25),inquilino=t('inquilino',150),telefonoInquilino=t('telefonoInquilino',25);
+ const calle=t('calle',100),numero=t('numero',20),propietario=t('propietario',150),correo=t('correo',150),telefono=t('telefono',25),inquilino=t('inquilino',150),telefonoInquilino=t('telefonoInquilino',25),correoInquilino=t('correoInquilino',150);
  if(!calle||!numero||typeof row.enRenta!=='boolean')throw fail(400,label+'domicilio o estado de renta inválidos');
- if(!row.enRenta&&(inquilino||telefonoInquilino))throw fail(400,label+'si En renta es No, deja el inquilino y su teléfono vacíos o N/A');
- return {id:row.id,version:row.version,calle,numero,propietario,telefono,correo,enRenta:row.enRenta,inquilino,telefonoInquilino};
+ if(!row.enRenta&&(inquilino||telefonoInquilino||correoInquilino))throw fail(400,label+'si En renta es No, deja los datos del inquilino vacíos o N/A');
+ return {id:row.id,version:row.version,calle,numero,propietario,telefono,correo,enRenta:row.enRenta,inquilino,telefonoInquilino,correoInquilino};
 }
 function validarLote(body){
  if(!body||!Array.isArray(body.filas)||body.filas.length<1||body.filas.length>500||typeof body.confirmar!=='boolean')throw fail(400,'Envía entre 1 y 500 viviendas y el indicador de confirmación.');
@@ -41,7 +41,7 @@ function validarLote(body){
 }
 function validarCambios(row,current){
  for(const k of ['telefono','telefonoInquilino'])if(row[k]!==current[k]&&row[k]&&agenda.telefonoContactoValido(row[k])===null)throw fail(400,'Teléfono inválido en '+row.calle+' '+row.numero);
- if(row.correo!==current.correo&&row.correo&&!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(row.correo))throw fail(400,'Correo inválido en '+row.calle+' '+row.numero);
+ for(const k of ['correo','correoInquilino'])if(row[k]!==current[k]&&row[k]&&!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(row[k]))throw fail(400,(k==='correo'?'Correo del propietario':'Correo del inquilino')+' inválido en '+row.calle+' '+row.numero);
 }
 async function actualizar(body,actor){
  if(!['ADMINISTRADOR','SUPER_ADMIN'].includes(actor?.rol))throw fail(403,'Solo Administración');
@@ -64,9 +64,9 @@ async function actualizar(body,actor){
   const keys=campos.filter(k=>row[k]!==current[k]);
   if(!keys.length)continue;
   const fields={};
-  const mapping={propietario:'nombre',telefono:'telefono',correo:'correo',enRenta:'enRenta',inquilino:'inquilinoNombre',telefonoInquilino:'inquilinoTelefono'};
+  const mapping={propietario:'nombre',telefono:'telefono',correo:'correo',enRenta:'enRenta',inquilino:'inquilinoNombre',telefonoInquilino:'inquilinoTelefono',correoInquilino:'inquilinoCorreo'};
   for(const k of keys)fields[mapping[k]]=k==='enRenta'?row[k]:['propietario','telefono','correo'].includes(k)?row[k]:row[k]||null;
-  if(!row.enRenta){fields.inquilinoNombre=null;fields.inquilinoTelefono=null;}
+  if(!row.enRenta){fields.inquilinoNombre=null;fields.inquilinoTelefono=null;fields.inquilinoCorreo=null;}
   const owner=personas.find(p=>Number(p.id)===Number(current.residenteId));
   // No cambiar la identidad de una persona compartida con otra vivienda.
   const ownerKeys=keys.filter(k=>['propietario','telefono','correo'].includes(k));

@@ -1,0 +1,26 @@
+/* Shared button interaction contract. Controls are not selectable text on iOS.
+   Do not apply filled backgrounds to secondary, destructive or icon buttons. */
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,a.btn-primary,a.primary){
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]):not(:disabled):focus-visible{
+ outline:2px solid #a6540b;outline-offset:3px;
+}
+/* .btn-primary is the orange action in the shared design. Include dialogs,
+   which are outside main and therefore were missed by app-design.css. */
+html body :is(button.btn-primary,input.btn-primary,a.btn-primary):not(:disabled):not([aria-disabled="true"]):is(:hover,:active,:focus,:focus-visible){
+ color:#fff!important;background:#a94e06!important;border-color:#a94e06!important;
+}
+html body :is(button.btn-primary,input.btn-primary,a.btn-primary):not(:disabled):not([aria-disabled="true"]):focus-visible{
+ outline:3px solid #bc690e!important;outline-offset:3px;
+}
+html body :is(button.btn-primary,input.btn-primary,a.btn-primary):is(:disabled,[aria-disabled="true"]){
+ color:#fff!important;background:#815b41!important;border-color:#815b41!important;opacity:1!important;cursor:not-allowed;
+}
+html body :is(.infra-button.primary,.account-button.primary,.contact-actions .contact-save,.hl-action.primary,.action-button.primary):not(:disabled):not([aria-disabled="true"]):is(:hover,:active,:focus,:focus-visible){
+ color:#fff!important;background:#a94e06!important;border-color:#a94e06!important;
+}
+html body :is(.infra-button.primary,.account-button.primary,.contact-actions .contact-save,.hl-action.primary,.action-button.primary):not(:disabled):focus-visible{
+ outline:3px solid #bc690e!important;outline-offset:3px;
+}
+@media (hover:none){:where(button,input[type="button"],input[type="submit"],[role="button"]){-webkit-tap-highlight-color:rgba(166,84,11,.13)}}

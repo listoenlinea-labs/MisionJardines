@@ -35,7 +35,7 @@ async function ui(role = 'ADMINISTRADOR', failSave = false) {
             else if (options.method === 'POST') {
                 writes.push(JSON.parse(options.body));
                 data = failSave ? { ok: false, message: 'La vivienda cambió. Actualiza el padrón.' } : { ok: true };
-            } else if(url.endsWith('/padron/fichas')) data={ok:true,data:[{id:5,calle:'Gardenias',numero:'5',propietario:'Anterior Persona',telefono:'',correo:'old@example.com',enRenta:true,inquilino:'',telefonoInquilino:'',activo:true,residenteId:7,version:'a'.repeat(64)}]};
+            } else if(url.endsWith('/padron/fichas')) data={ok:true,data:[{id:5,calle:'Gardenias',numero:'5',propietario:'Anterior Persona',telefono:'',correo:'old@example.com',enRenta:true,inquilino:'',telefonoInquilino:'',correoInquilino:'',activo:true,residenteId:7,version:'a'.repeat(64)}]};
             else if (url.endsWith('/residentes')) data = { ok: true, data: { casa, residentes: casa.condominos, cuentas: [] } };
             else data = { ok: true, casas: [casa] };
             return { ok: data.ok, status: data.ok ? 200 : 409, json: async () => data };
