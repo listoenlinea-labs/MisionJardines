@@ -142,7 +142,7 @@
   </style>
   <link rel="stylesheet" href="assets/css/conmutador-contactos-admin.css?v=20261120-propietario">
   <script src="assets/js/date-display.js?v=20261019"></script>
-</head>
+<style>.choice-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));max-height:55vh;overflow:auto}.contact-fields textarea{width:100%;box-sizing:border-box;border:1px solid #d8dde3;border-radius:8px;padding:10px;font:inherit;resize:vertical}</style></head>
 <body>
   <main class="content">
     <div class="heading">
@@ -190,7 +190,7 @@
     </section>
     <section class="panel contacts-panel" id="contactsPanel" aria-label="Contactos del conmutador" hidden>
       <div class="contacts-title">
-        <div><h2>Contactos de viviendas</h2><p>Consulta o actualiza el propietario y el número de contacto al que llama el conmutador.</p></div>
+        <div><h2>Contactos de viviendas</h2><p>Consulta o actualiza el propietario y hasta cuatro números de contacto a los que llama el conmutador.</p></div>
       </div>
       <div class="contact-toolbar">
         <label for="contactSearch">Buscar calle, casa, propietario o celular<input type="search" id="contactSearch" placeholder="Ej. Gardenias 20 o 3312345678" autocomplete="off"></label>
@@ -201,7 +201,7 @@
       </div>
       <p id="contactState" class="contact-status" role="status" aria-live="polite" hidden></p>
       <div class="contact-table-wrap"><table class="contact-table">
-        <thead><tr><th>Calle</th><th>Casa</th><th>Propietario</th><th>Contacto</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Calle</th><th>Casa</th><th>Propietario</th><th>Contactos</th><th>Acciones</th></tr></thead>
         <tbody id="contactRows"></tbody>
       </table></div>
       <div id="contactCards" class="contact-cards" aria-label="Contactos en tarjetas"></div>
@@ -258,7 +258,7 @@
     <div class="choice-modal">
       <span class="eyebrow">LLAMADA A VIVIENDA</span>
       <h3 id="phoneChoiceTitle">¿A cuál deseas llamar?</h3>
-      <p id="phoneChoiceDescription">Elige A o B para llamar al número registrado.</p>
+      <p id="phoneChoiceDescription">Elige una opción de contacto.</p>
       <div class="choice-buttons">
         <button class="choice" type="button" data-phone-choice="0">A</button>
         <button class="choice" type="button" data-phone-choice="1">B</button>
@@ -269,8 +269,8 @@
 
   <script src="assets/js/telefonia-engine.js?v=20261006"></script>
   <script src="assets/js/conmutador-caseta.js?v=20261123-iphone7-confirmacion-v1"></script>
-  <script src="assets/js/conmutador-contactos-admin.js?v=20261120-sync-recibos"></script>
-  <script src="assets/js/conmutador.js?v=20261124-ami-detail-v1"></script>
+  <script src="assets/js/conmutador-contactos-admin.js?v=20261203-max4"></script>
+  <script src="assets/js/conmutador.js?v=20261203-max4"></script>
   <script src="assets/js/site-sidebar.js?v=20261109-seguridad-caseta"></script>
 </body>
 </html>

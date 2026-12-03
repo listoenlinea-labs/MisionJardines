@@ -20,13 +20,13 @@ async function ui(role = 'ADMINISTRADOR', failSave = false) {
     }
     for (const id of ['filterText','filterStreet','filterNumber','filterContact']) elements[id].hidden = false;
     elements.residentForm.elements = Object.values(elements);
-    const writes = [], calls = [];
+    const writes = [], calls = [], openedFichas=[];
     const casa = { id: 5, calle: 'Gardenias', numero: '5', enRenta: true, nombre: 'Anterior Persona',
         condominos: [{ id: 7, nombreCompleto: 'Anterior Persona', correo: 'old@example.com', activo: true }] };
     const sandbox = { ...elements, document: { getElementById: id => elements[id],
         querySelectorAll: selector => selector === '[data-admin]' ? [elements.manageHouse] : [] },
         localStorage: { getItem: () => 'test-token' }, sessionStorage: { getItem: () => null },
-        location: { search: '', replace() {} }, console, Intl, URLSearchParams,
+        window:{MJPadronExcel:{editar:f=>openedFichas.push(f)}}, location: { search: '', replace() {} }, console, Intl, URLSearchParams,
         setTimeout: () => 1, clearTimeout() {},
         fetch: async (url, options = {}) => {
             calls.push({ url, options });
@@ -35,13 +35,14 @@ async function ui(role = 'ADMINISTRADOR', failSave = false) {
             else if (options.method === 'POST') {
                 writes.push(JSON.parse(options.body));
                 data = failSave ? { ok: false, message: 'La vivienda cambió. Actualiza el padrón.' } : { ok: true };
-            } else if (url.endsWith('/residentes')) data = { ok: true, data: { casa, residentes: casa.condominos, cuentas: [] } };
+            } else if(url.endsWith('/padron/fichas')) data={ok:true,data:[{id:5,calle:'Gardenias',numero:'5',propietario:'Anterior Persona',telefono:'',correo:'old@example.com',enRenta:true,inquilino:'',telefonoInquilino:'',activo:true,residenteId:7,version:'a'.repeat(64)}]};
+            else if (url.endsWith('/residentes')) data = { ok: true, data: { casa, residentes: casa.condominos, cuentas: [] } };
             else data = { ok: true, casas: [casa] };
             return { ok: data.ok, status: data.ok ? 200 : 409, json: async () => data };
         }
     };
     await vm.runInNewContext(fs.readFileSync(path.join(root, 'assets/js/residentes.js'), 'utf8'), sandbox);
-    return { elements, writes, calls, sandbox };
+    return { elements, writes, calls, sandbox, openedFichas };
 }
 test('admin can register a resident and the browser sends contact choices to the selected real house', async () => {
     const u = await ui(), e = u.elements;
@@ -58,22 +59,7 @@ test('admin can register a resident and the browser sends contact choices to the
     assert.ok(u.calls.some(c => c.url.endsWith('/casas/5/residentes') && c.options.method === 'POST'));
     assert.equal(e.residentDialog.open, false);
 });
-test('registry edit preloads the selected tenant and overwrites that same record without a replacement operation', async () => {
-    const u = await ui(), e = u.elements;
-    assert.match(e.residentsTable.innerHTML, /Editar inquilino/);
-    await e.residentsTable.listeners.click({ target: { closest: () => ({ dataset: { house: '5', editResident: '7' } }) } });
-    assert.equal(e.residentName.value, 'Anterior Persona');
-    assert.equal(e.residentEmail.value, 'old@example.com');
-    assert.equal(e.residentHouse.disabled, true);
-    assert.equal(e.residentDialogTitle.textContent, 'Editar inquilino');
-    e.residentName.value = 'Nueva Persona'; e.residentEmail.value = 'new@example.com';
-    await e.residentForm.emit('submit');
-    assert.equal(u.writes[0].modo, 'EDITAR');
-    assert.equal(u.writes[0].residenteId, '7');
-    assert.equal(u.writes[0].nombreCompleto, 'Nueva Persona');
-    assert.equal(u.writes[0].desvincularUsuarioIds, undefined);
-    assert.equal(u.writes[0].actualizarContacto, true);
-});
+test('Editar opens the exact dwelling profile, not a tenant replacement',async()=>{const u=await ui(),e=u.elements;assert.match(e.residentsTable.innerHTML,/>Editar<\/button>/);await e.residentsTable.listeners.click({target:{closest:()=>({dataset:{house:'5',editResident:'7'}})}});assert.equal(u.openedFichas[0].id,5);assert.equal(u.openedFichas[0].propietario,'Anterior Persona');assert.equal(u.openedFichas[0].version,'a'.repeat(64));});
 test('management has one orange button and no operation or outgoing tenant selector', () => {
     const html = fs.readFileSync(path.join(root, 'bases_datos.html'), 'utf8');
     assert.match(html, /class="btn btn-primary"[^>]*id="manageHouse"/);

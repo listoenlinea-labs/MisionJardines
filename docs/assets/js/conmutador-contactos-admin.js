@@ -45,14 +45,14 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
   function fieldEditor(row) {
     return '<div class="contact-fields">'+
       '<label>Propietario<input data-owner type="text" maxlength="150" autocomplete="off" value="'+escape(row.propietario||'')+'"></label>'+
-      '<label>Contacto<input data-phone type="tel" maxlength="24" inputmode="tel" autocomplete="off" value="'+escape(row.telefonos?.[0]||'')+'"></label></div>';
+      '<label>Contactos (uno por línea, máximo 4)<textarea data-phone rows="4" autocomplete="off" placeholder="Teléfono principal y adicionales">'+escape((row.telefonos||[]).filter(Boolean).join('\n'))+'</textarea></label></div>';
   }
   function ownerDisplay(row) {
     return row.propietario?'<strong class="contact-owner">'+escape(row.propietario)+'</strong>':
       '<span class="contact-missing">Sin nombre</span>';
   }
   function phoneDisplay(row) {
-    return row.telefonos?.[0]?'<strong class="contact-phone">'+escape(row.telefonos[0])+'</strong>':
+    return (row.telefonos||[]).some(Boolean)?'<div>'+row.telefonos.filter(Boolean).map((p,i)=>'<div class="contact-phone"><strong>'+escape(p)+'</strong> <small>Opción '+(i+1)+'</small></div>').join('')+'</div>':
       '<span class="contact-missing">Sin número</span>';
   }
   function paint() {
@@ -122,14 +122,15 @@ window.crearContactosConmutadorAdmin = function ({ api, sections }) {
     if(button.dataset.action==='cancel'){editing='';paint();return;}
     if(button.dataset.action!=='save')return;
     const propietario=host.querySelector('[data-owner]').value.trim();
-    const telefono=host.querySelector('[data-phone]').value.trim();
-    if(propietario.length>150||telefono&&!/^[+()\d\s-]{10,24}$/.test(telefono)) {
-      message('Verifica el nombre y el número de contacto.',true);return;
+    const telefonos=host.querySelector('[data-phone]').value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+    if(!telefonos.length)telefonos.push('');
+    if(propietario.length>150||telefonos.length>4||telefonos.some(t=>t&&!/^[+()\d\s-]{10,24}$/.test(t))) {
+      message('Verifica el nombre y registra máximo 4 teléfonos válidos.',true);return;
     }
     busy=true;button.disabled=true;
     try {
       const result=await api('/busqueda/conmutador/contactos-admin',{
-        method:'PUT',body:JSON.stringify({grupo:record.grupo,numero:record.numero,propietario,telefono})
+        method:'PUT',body:JSON.stringify({grupo:record.grupo,numero:record.numero,propietario,telefonos})
       });
       record.propietario=result.propietario;
       record.telefonos=(result.telefonos||[]).filter(Boolean);

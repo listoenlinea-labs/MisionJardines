@@ -36,7 +36,7 @@ router.get('/', ...access, security, (req, res) => {
 
 // Diagnóstico de conectividad (no devuelve rutas internas, usuario ni contraseña).
 // Solo valida la disponibilidad de la playlist; reproducir segmentos es otra prueba.
-router.get('/diagnostico', ...access, security, async (_req, res) => {
+router.get('/diagnostico', autenticarToken, autorizarRoles('SUPER_ADMIN','ADMINISTRADOR'), security, async (_req, res) => {
   const configured = camera.enabled();
   const first = camera.channels()[0];
   if (!configured || !first) {

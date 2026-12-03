@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="assets/images/favicon-16x16.png?v=20261005">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png?v=20261005">
 
-  <script src="assets/js/permissions.js?v=20261111-condomino-pagos"></script>
+  <script src="assets/js/permissions.js?v=20261203-excel3"></script>
   <script src="assets/js/page-access.js?v=20261012-seguridad"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -627,7 +627,7 @@
   </style>
   <link rel="stylesheet" href="assets/css/residentes-gestion.css?v=20261109-checkbox-hover-v1">
   <script src="assets/js/date-display.js?v=20261019"></script>
-</head>
+<style>#tenantFields[hidden],#peTenantLabel[hidden],#peTenantPhoneLabel[hidden],#importResidents[hidden]{display:none!important}#tenantFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding:12px 0}#tenantFields input{display:block;width:100%;box-sizing:border-box}#residentTable,table{min-width:1050px}</style></head>
 
 <body class="residents-page">
   <main class="res-shell">
@@ -693,7 +693,7 @@
             <path d="M12 3v12"></path>
             <path d="m7 10 5 5 5-5"></path>
             <path d="M5 21h14"></path>
-          </svg>Exportar CSV</button>
+          </svg>Exportar Excel</button><button id="importResidents" type="button" class="btn" data-admin hidden>Importar Excel</button><input id="residentExcelFile" type="file" accept=".xlsx" hidden>
       </div>
       <div class="filters">
         <div class="search"><label for="filterText">Buscar residente, contacto o vivienda</label><svg viewBox="0 0 24 24">
@@ -704,7 +704,7 @@
             <option value="">Todas las calles</option>
           </select></div>
         <div><label for="filterNumber">Número</label><input id="filterNumber" placeholder="Ej. 101"></div>
-        <div><label for="filterContact">Datos de contacto</label><select id="filterContact">
+        <div><label for="filterRental">En renta</label><select id="filterRental"><option value="">Todas</option><option value="si">Sí</option><option value="no">No</option></select></div><div><label for="filterContact">Datos de contacto</label><select id="filterContact">
             <option value="">Todos</option>
             <option value="phone">Con teléfono</option>
             <option value="no-phone">Sin teléfono</option>
@@ -718,10 +718,10 @@
           <table>
             <thead>
               <tr>
-                <th>Residente</th>
+                <th>Propietario</th>
                 <th>Calle</th>
                 <th>Número</th>
-                <th>Teléfono</th>
+                <th>Teléfono propietario</th><th>En renta</th><th>Inquilino</th><th>Teléfono inquilino</th>
                 <th>Correo</th>
                 <th>Fecha de registro</th>
                 <th>Estado</th><th data-admin hidden>Acciones</th>
@@ -749,21 +749,25 @@
       <p class="resident-help">Actualiza el padrón y los contactos de una vivienda. Para iniciar sesión, el residente necesita su propia cuenta aprobada en Verificación de cuentas.</p>
       <div class="resident-form-grid">
         <label class="resident-full">Vivienda<select id="residentHouse" required></select></label>
-        <label class="resident-full" id="existingResidentLabel">Persona existente (opcional)<select id="existingResident"><option value="">Crear un nuevo condómino</option></select><small>Selecciona una persona existente para agregar otra vivienda sin duplicarla. Los accesos de su cuenta se gestionan en Mis viviendas.</small></label><p id="sharedResidentNotice" hidden>Los cambios de nombre, teléfono y correo se aplican a esta persona en todas sus viviendas.</p><label class="resident-full"><span id="incomingNameLabel">Nombre completo</span><input id="residentName" maxlength="150" autocomplete="name" required></label>
+        <label class="resident-full" id="existingResidentLabel">Persona existente (opcional)<select id="existingResident"><option value="">Crear un nuevo condómino</option></select><small>Selecciona una persona existente para agregar otra vivienda sin duplicarla. Los accesos de su cuenta se gestionan en Mis viviendas.</small></label><p id="sharedResidentNotice" hidden>Los cambios de nombre, teléfono y correo se aplican a esta persona en todas sus viviendas.</p><label class="resident-full"><span id="incomingNameLabel">Nombre del propietario</span><input id="residentName" maxlength="150" autocomplete="name" required></label>
         <label>Teléfono<input id="residentPhone" type="tel" maxlength="25" autocomplete="tel"></label>
         <label>Correo<input id="residentEmail" type="email" maxlength="150" autocomplete="email"></label>
         <label class="resident-full">Observaciones de la vivienda<textarea id="residentNotes" maxlength="3000" rows="3"></textarea></label>
       </div>
       <label class="resident-check" for="residentRental"><input id="residentRental" type="checkbox"><span>La vivienda está en renta</span></label>
-      <label class="resident-check" for="residentContact"><input id="residentContact" type="checkbox"><span>Usar estos datos como contacto principal de la vivienda</span></label>
+      <div id="tenantFields" hidden><label>Nombre del inquilino<input id="tenantName" maxlength="150"></label><label>Teléfono del inquilino<input id="tenantPhone" type="tel" maxlength="25"></label></div><label class="resident-check" for="residentContact"><input id="residentContact" type="checkbox"><span>Usar estos datos como contacto principal de la vivienda</span></label>
       <p class="resident-note">Los pagos, adeudos y vigencia de mantenimiento permanecen asociados a esta vivienda. Los TAGs no se reasignan ni se bloquean con este formulario; revisa su entrega al cambiar de inquilino.</p>
       <p id="residentFormError" class="resident-form-error" role="alert" hidden></p>
       <div class="resident-dialog-actions"><button type="button" id="cancelResidentDialog" class="btn">Cancelar</button><button id="saveResident" class="btn btn-primary" type="submit">Guardar cambios</button></div>
     </form>
   </dialog>
   <div id="toast" class="toast"></div>
-  <script src="assets/js/residentes.js?v=20261109-busqueda-direccion-v1"></script>
-  <script src="assets/js/site-sidebar.js?v=20261021-refresco-scroll"></script>
+  <dialog id="padronEdit" class="resident-dialog" aria-labelledby="padronEditTitle"><form id="padronEditForm"><div class="resident-dialog-head"><h2 id="padronEditTitle">Editar</h2><button type="button" class="btn" id="padronEditClose" aria-label="Cerrar">×</button></div><div class="resident-form-grid"><label class="resident-full">Propietario<input id="peOwner" maxlength="150"></label><label>Teléfono propietario<input id="pePhone" type="tel" maxlength="25"></label><label>Correo<input id="peEmail" type="email" maxlength="150"></label><label class="resident-full">En renta<select id="peRental"><option value="no">No</option><option value="si">Sí</option></select></label><label id="peTenantLabel">Inquilino<input id="peTenant" maxlength="150"></label><label id="peTenantPhoneLabel">Teléfono inquilino<input id="peTenantPhone" type="tel" maxlength="25"></label></div><p id="peError" role="alert"></p><div class="resident-dialog-actions"><button type="button" class="btn" id="padronEditCancel">Cancelar</button><button class="btn btn-primary" id="peSave" type="submit">Guardar cambios</button></div></form></dialog>
+<dialog id="padronPreview" class="resident-dialog" aria-labelledby="padronPreviewTitle"><div class="resident-dialog-head"><h2 id="padronPreviewTitle">Revisar importación de Excel</h2><button class="btn" type="button" id="previewClose" aria-label="Cerrar">×</button></div><p id="previewSummary" role="status"></p><div id="previewRows" style="max-height:48vh;overflow:auto"></div><p id="previewError" role="alert"></p><div class="resident-dialog-actions"><button class="btn" type="button" id="previewCancel">Cancelar</button><button class="btn btn-primary" type="button" id="previewSave" disabled>Guardar cambios</button></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
+<script src="assets/js/residentes.js?v=20261203-excel2" defer></script>
+<script src="assets/js/residentes-excel.js?v=20261203-excel2" defer></script>
+  <script src="assets/js/site-sidebar.js?v=20261203-excel2"></script>
 </body>
 
 </html>

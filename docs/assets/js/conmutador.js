@@ -58,12 +58,10 @@
       }
       function phoneOnIPhone(phones,house){
         selectedHouse=house;
-        pendingPhones=phones.slice(0,2);
+        pendingPhones=phones.slice(0,4);
         byId('phoneChoiceTitle').textContent=phones.length>1?'¿A cuál deseas llamar?':'¿Llamar a esta vivienda?';
         byId('phoneChoiceDescription').textContent='Se abrirá el marcador del iPhone sin WhatsApp. No mostramos números.';
-        const first=document.querySelector('[data-phone-choice="0"]');
-        first.textContent=phones.length>1?'A':'Llamar';
-        document.querySelector('[data-phone-choice="1"]').hidden=phones.length<2;
+        renderPhoneChoices(pendingPhones.length);
         closeCallModal();
         byId('phoneChoiceModal').classList.add('show');
       }
@@ -416,11 +414,17 @@
       function openPhoneChoice(phones, house) {
         closeCallModal();
         selectedHouse = house;
-        pendingPhones = phones.slice(0, 2);
+        pendingPhones = phones.slice(0,4);
+        renderPhoneChoices(pendingPhones.length);
         byId('phoneChoiceModal').classList.add('show');
         document.querySelector('[data-phone-choice="0"]').focus();
       }
 
+      function renderPhoneChoices(count) {
+        const host=byId('phoneChoiceModal').querySelector('.choice-buttons');
+        host.replaceChildren();
+        for(let i=0;i<count;i++){const b=document.createElement('button');b.className='choice';b.type='button';b.dataset.phoneChoice=String(i);b.textContent=count===1?'Llamar':'Opción '+(i+1);host.append(b);}
+      }
       function closePhoneChoice() {
         pendingPhones = [];
         byId('phoneChoiceModal').classList.remove('show');
@@ -497,7 +501,7 @@
           const data = await api('/busqueda/conmutador/telefono?' + params.toString());
           if (currentRequest !== requestNumber) return;
 
-          const phones = Array.isArray(data.telefonos) ? data.telefonos.filter(Boolean).slice(0, 2) : [];
+          const phones = Array.isArray(data.telefonos) ? data.telefonos.filter(Boolean).slice(0,4) : [];
           if (!phones.length) {
             try { if (preparedWindow && !preparedWindow.closed) preparedWindow.close(); } catch (_) {}
             setStatus('Este domicilio no tiene un teléfono registrado en el padrón.', 'error');
@@ -510,7 +514,7 @@
           }
           if (phones.length > 1) {
             try { if (preparedWindow && !preparedWindow.closed) preparedWindow.close(); } catch (_) {}
-            setStatus('Este domicilio tiene dos teléfonos. Elige A o B para llamar.');
+            setStatus('Esta vivienda tiene varios contactos. Elige una opción.');
             openPhoneChoice(phones, { lookup: house.lookup || activeSection.key, number: house.number });
             return;
           }
@@ -528,8 +532,8 @@
       }
 
 
-      document.querySelectorAll('[data-phone-choice]').forEach(button => {
-        button.addEventListener('click', async () => {
+      byId('phoneChoiceModal').querySelector('.choice-buttons').addEventListener('click', async event => {
+          const button=event.target.closest('[data-phone-choice]');if(!button)return;
           const selected = pendingPhones[Number(button.dataset.phoneChoice)];
           const house=selectedHouse;
           closePhoneChoice();
@@ -548,7 +552,6 @@
             }
           }catch(error){setStatus(error.message||'No se pudo iniciar la llamada.','error');}
           finally{document.querySelectorAll('.house-btn').forEach(item=>{item.disabled=false;});}
-        });
       });
       byId('closePhoneChoice').addEventListener('click', closePhoneChoice);
       byId('phoneChoiceModal').addEventListener('click', event => {
@@ -563,6 +566,8 @@
       document.querySelectorAll('.house-btn').forEach(item => { item.disabled = true; });
       caseta.modo().then(async habilitado => {
         modoCaseta = habilitado;
+        const autorizado=await window.MJAccessReady;
+        if(window.MJVerifiedRole==='SEGURIDAD' && !modoCaseta)throw Error('Central de caseta no disponible. Contacta a Administración.');
         if (modoCaseta || isIPhone) {
           setStatus('');
           document.querySelectorAll('[data-call-description]').forEach(el => {

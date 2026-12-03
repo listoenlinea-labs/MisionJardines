@@ -45,8 +45,8 @@ async function opciones(datos) {
   const numero = typeof datos?.numero === 'string' ? datos.numero.trim() : '';
   const domicilio = domicilioConmutador(grupo, numero);
   if (!domicilio) return null;
-  const telefonos = (await buscarTelefonosConmutador(domicilio)).map(telefonoNacional);
-  const contactos = ['A', 'B'].filter((_, indice) => /^[2-9]\d{9}$/.test(telefonos[indice] || ''));
+  const telefonos = (await buscarTelefonosConmutador(domicilio)).map(telefonoNacional).slice(0,4);
+  const contactos = telefonos.map((tel, indice) => /^[2-9]\d{9}$/.test(tel || '') ? String(indice+1) : null).filter(Boolean);
   return { domicilio, telefonos, contactos };
 }
 
@@ -72,7 +72,8 @@ router.get('/contactos', autenticarToken, personal, habilitado, async (req, res)
 router.post('/llamadas', autenticarToken, personal, habilitado, async (req, res) => {
   try {
     const resultado = await opciones(req.body);
-    const contacto = req.body?.contacto;
+    const rawContacto = req.body?.contacto;
+    const contacto = rawContacto === 'A' ? '1' : rawContacto === 'B' ? '2' : rawContacto;
     if (!resultado?.contactos.includes(contacto)) {
       return res.status(404).json({ ok: false, message: 'Contacto no disponible para esta vivienda' });
     }
@@ -80,7 +81,7 @@ router.post('/llamadas', autenticarToken, personal, habilitado, async (req, res)
     await asegurarTabla();
     const solicitud = randomUUID();
     const usuarioId = req.usuario.usuarioId;
-    const destino = resultado.telefonos[contacto === 'A' ? 0 : 1];
+    const destino = resultado.telefonos[Number(contacto)-1];
     const aceptada = await sequelize.transaction(async transaction => {
       const [, cambios] = await sequelize.query(`
         UPDATE conmutador_caseta SET solicitud = :solicitud, usuario_id = :usuarioId,

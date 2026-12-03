@@ -23,18 +23,21 @@ function validar(body) {
     const correo = texto(body.correo, 150, 'el correo')?.toLowerCase() || null;
     if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) throw fallo(400, 'Correo inválido');
     if (typeof body.enRenta !== 'boolean' || typeof body.actualizarContacto !== 'boolean') throw fallo(400, 'Indica el estado de renta y contacto principal');
+    const tieneInquilino = Object.hasOwn(body,'inquilinoNombre') || Object.hasOwn(body,'inquilinoTelefono');
+    const inquilinoNombre = tieneInquilino ? texto(body.inquilinoNombre,150,'el nombre del inquilino') : undefined;
+    const inquilinoTelefono = tieneInquilino ? texto(body.inquilinoTelefono,25,'el teléfono del inquilino') : undefined;
     const observaciones = texto(body.observaciones, 3000, 'las observaciones');
     const residenteId = modo === 'ALTA' ? null : identificador(body.residenteId);
     if (body.desvincularUsuarioIds != null && (!Array.isArray(body.desvincularUsuarioIds) || body.desvincularUsuarioIds.length)) {
         throw fallo(400, 'Gestiona las cuentas vinculadas desde Mis viviendas');
     }
     return { modo, nombreCompleto, telefono, correo, enRenta: body.enRenta, observaciones,
-        actualizarContacto: body.actualizarContacto, residenteId };
+        actualizarContacto: body.actualizarContacto, residenteId, tieneInquilino, inquilinoNombre, inquilinoTelefono };
 }
 async function detalle(actor, casaId) {
     if (!admin(actor.rol)) throw fallo(403, 'Solo Administración puede gestionar residentes');
     casaId = identificador(casaId);
-    const casa = await Casa.findByPk(casaId, { attributes: ['id', 'calle', 'calleCorrecta', 'numero', 'nombre', 'telefono', 'correo', 'enRenta', 'observaciones'] });
+    const casa = await Casa.findByPk(casaId, { attributes: ['id', 'calle', 'calleCorrecta', 'numero', 'nombre', 'telefono', 'correo', 'enRenta', 'observaciones', 'inquilinoNombre', 'inquilinoTelefono'] });
     if (!casa || !esViviendaVisible(casa)) throw fallo(404, 'Vivienda no encontrada');
     const residentes = await Condomino.findAll({ where: { activo: true }, include: [{ model: Casa, as: 'viviendas', attributes: [], where: { id: casaId }, through: { attributes: [], where: { activo: true } }, required: true }], order: [['id', 'ASC']] });
     return { casa, residentes };
@@ -71,6 +74,7 @@ async function guardar(actor, casaId, body) {
         const [vinculo] = await CondominoVivienda.findOrCreate({ where: { condominoId: residente.id, viviendaId: casaId }, defaults: { activo: true }, transaction });
         await vinculo.update({ activo: true, actualizadoEn: now }, { transaction });
         await casa.update({ enRenta: data.enRenta, observaciones: data.observaciones,
+            ...(!data.enRenta ? {inquilinoNombre:null,inquilinoTelefono:null} : data.tieneInquilino ? {inquilinoNombre:data.inquilinoNombre,inquilinoTelefono:data.inquilinoTelefono} : {}),
             ...(data.actualizarContacto ? { nombre: residente.nombreCompleto, telefono: residente.telefono, correo: residente.correo } : {}) }, { transaction });
         // La vivienda conserva su ID, cuotas, pagos, vigencia y TAGs.
         return { residente, casaId };
