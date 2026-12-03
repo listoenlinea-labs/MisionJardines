@@ -2,16 +2,16 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {canAccess,pages,landing} = require('../../docs/assets/js/permissions');
 test('administrators can access every application page', () => {
-  for (const role of ['SUPER_ADMIN','ADMINISTRADOR']) for (const page of pages) assert.equal(canAccess(role,page),true);
+  for (const role of ['SUPER_ADMIN','ADMINISTRADOR']) for (const page of pages) assert.equal(canAccess(role,page),page!=='camaras.html');
 });
 test('security has exactly the requested operational pages plus account', () => {
-  assert.deepEqual(pages.filter(p=>canAccess('SEGURIDAD',p)).sort(), ['index.html','bases_datos.html','mapa.html','visitas.html','conmutador.html','reportes.html','reporte.html','seguridad.html','cuenta.html','zkteco.html'].sort());
+  assert.deepEqual(pages.filter(p=>canAccess('SEGURIDAD',p)).sort(), ['index.html','mapa.html','visitas.html','conmutador.html','reportes.html','reporte.html','seguridad.html','cuenta.html','zkteco.html','tarjetas-rojas.html','eventos.html'].sort());
   assert.equal(landing('SEGURIDAD'),'conmutador.html');
   assert.equal(canAccess('SEGURIDAD','index.html'),true);
   assert.equal(canAccess('SEGURIDAD','viviendas.html'),false);
 });
 test('residents have complementary pages, no operational access', () => {
-  assert.deepEqual(pages.filter(p=>canAccess('CONDOMINO',p)).sort(), ['pagos.html','casa-club.html'].sort());
+  assert.deepEqual(pages.filter(p=>canAccess('CONDOMINO',p)).sort(), ['pagos.html','casa-club.html','anuncios.html','visitas.html'].sort());
   assert.equal(landing('CONDOMINO'),'pagos.html');
   assert.equal(canAccess('CONDOMINO','analisis-cuotas.html'),false);
   assert.equal(canAccess('SEGURIDAD','casa-club.html'),false);
@@ -25,7 +25,11 @@ test('unknown roles and pages are denied', () => {
 test('backend policy is self-contained and matches frontend permissions', () => {
   const backend = require('../src/config/permissions');
   for (const role of ['SUPER_ADMIN','ADMINISTRADOR','SEGURIDAD','CONDOMINO','MESA_DIRECTIVA','MANTENIMIENTO','']) {
-    for (const page of pages) assert.equal(backend.canAccess(role,page),canAccess(role,page));
+    for (const page of pages) {
+      // El servidor conserva la consulta operativa de casas de Seguridad.
+      if(role==='SEGURIDAD'&&page==='bases_datos.html')continue;
+      assert.equal(backend.canAccess(role,page),canAccess(role,page));
+    }
     assert.equal(backend.landing(role),landing(role));
   }
   // Connection is an internal API capability; its public page was removed.

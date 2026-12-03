@@ -40,7 +40,7 @@
     ]},
     { label: 'Administración', items: [
       { page: 'seguridad.html', label: 'Seguridad', icon: 'shield', roles: 'SUPER_ADMIN,ADMINISTRADOR,SEGURIDAD' },
-      { page: 'camaras.html', label: 'Cámaras', icon: 'camera', roles: 'SUPER_ADMIN,ADMINISTRADOR,SEGURIDAD' },
+      { page: 'eventos.html', label: 'Eventos', icon: 'calendar', roles: 'SUPER_ADMIN,ADMINISTRADOR,SEGURIDAD' },
       { page: 'analisis-cuotas.html', label: 'Análisis de cuotas', icon: 'reports' },
       { page: 'verificacion-cuentas.html', label: 'Verificación de cuentas', icon: 'shield', roles: 'SUPER_ADMIN,ADMINISTRADOR' },
       { page: 'auto-users.html', label: 'Auto-users', icon: 'residents', roles: 'SUPER_ADMIN,ADMINISTRADOR' }
@@ -52,7 +52,7 @@
   // el menú lateral para ningún rol (sigue accesible desde su propia página).
   function navigationGroups() {
     const administration = [], community = [], security = [], primary = [];
-    const securityPages = ['conmutador.html', 'seguridad.html', 'camaras.html', 'visitas.html', 'mapa.html', 'reportes.html'];
+    const securityPages = ['conmutador.html', 'seguridad.html', 'eventos.html', 'visitas.html', 'mapa.html', 'reportes.html'];
     const administrationOrder = [
       'analisis-cuotas.html',
       'zkteco.html',
@@ -97,7 +97,7 @@
     // exclusivamente del menú de Seguridad. No revocar APIs necesarias
     // para las tres secciones ni el acceso a "Mi cuenta" del pie de menú.
     const guard = role() === 'SEGURIDAD';
-    const guardPages = new Set(['conmutador.html', 'visitas.html', 'seguridad.html', 'camaras.html']);
+    const guardPages = new Set(['conmutador.html', 'visitas.html', 'seguridad.html', 'eventos.html']);
     const visible = guard ? navigation.filter(group => group.label === 'Seguridad') : navigation;
     return visible.map(group => ({
       ...group,

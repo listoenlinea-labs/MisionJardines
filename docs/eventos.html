@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eventos | Misión Jardines</title>
+<script src="assets/js/permissions.js?v=20261203-eventos"></script><script src="assets/js/page-access.js?v=20261203"></script>
+<link rel="stylesheet" href="assets/css/eventos.css?v=20261203"><link rel="stylesheet" href="assets/css/button-interaction.css?v=20261203-lov">
+</head>
+<body class="page-eventos">
+<main class="eventos-wrap">
+<h1>Eventos</h1>
+<section class="eventos-card" aria-label="Calendario de eventos de Casa Club">
+<header class="eventos-header"><div><span class="eventos-eyebrow">CASA CLUB</span><h2>Calendario de eventos</h2><p>Consulta las fechas ocupadas.</p></div>
+<div class="eventos-legend"><span><i class="available"></i>Disponible</span><span><i class="booked"></i>Reservada</span><span><i class="waiting"></i>En revisión</span><span><i class="past"></i>No disponible</span></div></header>
+<div class="eventos-nav"><button id="eventosPrev" type="button" aria-label="Mes anterior">‹</button><strong id="eventosMonth"></strong><button id="eventosNext" type="button" aria-label="Mes siguiente">›</button></div>
+<div class="eventos-week" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+<div id="eventosDays" class="eventos-days" role="group" aria-label="Fechas de eventos"></div>
+<p id="eventosStatus" class="eventos-status" role="status">Consultando calendario…</p>
+<button id="eventosRetry" type="button" hidden>Actualizar</button>
+</section>
+</main>
+<dialog id="eventosDetail" class="eventos-dialog" aria-labelledby="eventosDetailTitle"><header><h2 id="eventosDetailTitle">Evento</h2><button id="eventosClose" type="button" aria-label="Cerrar">×</button></header><p id="eventosDetailDate"></p><div class="eventos-house"><span>Vivienda</span><strong id="eventosHouse" role="status">Consultando…</strong></div></dialog>
+<script src="assets/js/eventos.js?v=20261203" defer></script><script src="assets/js/site-sidebar.js?v=20261203-eventos" defer></script>
+</body></html>
