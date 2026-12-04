@@ -1,27 +1,66 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 2/dic/2026, 23:26, America/Mexico_City.
-**SHA de main consultado:** `c90f5fc86586c63bf7d7eb4cf73d6260f9e5224f`.
+**Última revisión:** 3/dic/2026, 23:27, America/Mexico_City.
+**SHA de main consultado:** `b81a2cb185f56402b3a58ecc09a391bd73d4b03f`.
 **Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes,
-comparación de main desde `55865f1e2b24bca48cb770b789781da9c3d28fb7`,
-historial de 20 commits, PR #501/#505–#509, PR abiertos, archivos de prueba y evidencia
-de checks en GitHub. Se excluyó `993c5ba23c26c519c95bc93ac345d8c80041ea05`,
-dedicado exclusivamente a la bitácora anterior. Los PR #505–#509 están fusionados;
-#501 permanece abierto y fuera de main. No hay revertidos nuevos. Los cinco merges y
-el head de #501 devuelven cero workflows y cero estados. Los cuerpos de #505–#509
-conservan textos de borrador/no fusionado ya desactualizados frente al estado efectivo
-de GitHub.
-No hay confirmaciones nuevas accesibles del usuario sobre respaldo/migración MySQL,
-Excel real, cámaras/HLS, correos/PDF, navegador/iPhone, llamadas, despliegue,
-Hostinger o C3 físico. No se consultaron Hostinger, MySQL o C3 directamente y esta
-revisión no ejecutó SQL, importaciones, correos, pagos, llamadas, escrituras C3 ni
-pruebas físicas. No se publican credenciales, teléfonos, correos personales,
-direcciones de red, comprobantes ni contenido privado del padrón.
+comparación de main desde `c90f5fc86586c63bf7d7eb4cf73d6260f9e5224f`,
+historial de 14 commits, PR #501/#510–#513, PR abiertos, archivos de prueba y evidencia
+de checks en GitHub. Se excluyó `04ab838408c63233c328206c3b402b78b4daef32`,
+dedicado exclusivamente a la bitácora anterior. Los PR #510–#513 están fusionados;
+#501 permanece abierto y fuera de main. No hay revertidos nuevos. Los cuatro merges y
+el head de #501 devuelven cero workflows y cero estados. Los cuerpos de #510–#513
+conservan texto «No fusionado» ya desactualizado frente al estado efectivo de GitHub.
+No hay confirmaciones nuevas accesibles del usuario sobre despliegue, MySQL/Google,
+Excel, navegador/iPhone, Cámaras/HLS, Casa Club o pruebas físicas. No se consultaron
+Hostinger, MySQL, Google, C3 o producción directamente y esta revisión no ejecutó SQL,
+reservas, pagos, importaciones, correos, llamadas, escrituras C3 ni pruebas físicas.
+No se publican credenciales, teléfonos, correos personales, direcciones de red,
+comprobantes ni contenido privado del padrón.
 
 Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
 [reglas de pagos/C3](PAGOS_ACCESO_C3.md). Este archivo conserva estado y evidencia;
 no redefine las reglas de negocio ni sustituye las fuentes originales.
+
+## Implementado en main el 3/dic/2026
+
+Los PR [#510](https://github.com/listoenlinea-labs/MisionJardines/pull/510) y
+[#511](https://github.com/listoenlinea-labs/MisionJardines/pull/511) ajustan la interfaz
+de Residentes sin modificar backend, datos o pagos. Exportar/Importar Excel quedan juntos,
+los filtros usan seis columnas en escritorio, la tabla conserva scroll horizontal interno
+y celdas sin salto, la selección única usa fondo naranja y teclado, y teléfonos pueden
+mostrarse y buscarse con o sin espacios sin alterar base de datos o Excel. Los LOV simples
+reservan espacio para su flecha en las 31 páginas. #511 deja de mostrar el ID de vivienda,
+pero lo conserva internamente para selección/edición y en Excel. Falta validar visualmente
+escritorio/iPhone y ejecutar la suite completa.
+
+El PR [#512](https://github.com/listoenlinea-labs/MisionJardines/pull/512) sustituye
+temporalmente Cámaras por Eventos de Casa Club en la navegación de Administración y
+Seguridad; conserva código/API de cámaras para una integración futura. Eventos es un
+calendario de solo consulta: permite revisar hasta 365 días, seleccionar fechas reservadas
+o en revisión y consultar únicamente calle y número mediante rutas GET autenticadas para
+Administración/Seguridad. No expone identificadores, nombres, teléfonos, correos, pagos o
+motivos y no crea, modifica ni cancela reservas.
+
+El PR [#513](https://github.com/listoenlinea-labs/MisionJardines/pull/513) hace que
+Eventos consuma la misma disponibilidad pública que Casa Club sin enviar credenciales,
+refresque al entrar, reactivar la sección, volver a la pestaña o cambiar de mes, y descarte
+respuestas antiguas. Si la disponibilidad externa no puede verificarse, conserva ocupadas
+las fechas conocidas y no las presenta como libres. El detalle del domicilio permanece
+en la ruta autenticada. Ninguno de los merges acredita despliegue, MySQL/Google, datos,
+permisos o navegador real.
+
+Los cuatro merges devuelven cero workflows y cero estados. En seis archivos de prueba
+afectados existen 32 bloques `node:test` en main (6 + 4 + 3 + 2 + 5 + 12). Los PR
+declaran comprobaciones aisladas de sintaxis, formato/búsqueda de teléfonos, renderizado
+sin ID visible, fechas/proyección de domicilio y tres simulaciones de interfaz de #513.
+No se ejecutó ni publicó una suite Node completa ni una integración con MySQL/Google,
+Hostinger o dispositivos reales.
+
+El PR [#501](https://github.com/listoenlinea-labs/MisionJardines/pull/501) sigue
+**abierto y no implementado en main**. Su margen/área segura del encabezado móvil de
+Seguridad conserva cero workflows y cero estados y continúa pendiente de validación
+visual.
 
 ## Implementado en main el 2/dic/2026
 
@@ -1099,8 +1138,10 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 
 | Área | Estado | Evidencia y límites |
 | --- | --- | --- |
+| Residentes: tabla, filtros y LOV | #510/#511 implementados; QA visual y suite completa pendientes | Ajustes de presentación, selección y búsqueda; ID de vivienda oculto solo en UI y conservado internamente/Excel. No cambia backend, datos o pagos |
+| Eventos de Casa Club para Seguridad | #512/#513 implementados como consulta; integración real pendiente | Reemplaza temporalmente Cámaras en navegación, comparte disponibilidad y limita detalle a calle/número. No permite operar reservas y no acredita MySQL/Google, roles o navegador real |
 | Padrón, renta y destinatario de recibos | #505–#507 implementados en main; migración/Excel/correo/PDF reales pendientes | Edición por vivienda, importación versionada, correo de inquilino y destinatario propietario/inquilino. No acredita MySQL, datos, correo, PDF o contabilidad de producción |
-| Cámaras | Catálogo/interfaz implementados; gateway HLS y video reales pendientes | #505/#507 habilitan roles y 11 referencias sin simular transmisión. Requiere MediaMTX/gateway HTTPS, variables, canales y prueba física |
+| Cámaras | Código/catálogo conservados, pero navegación sustituida temporalmente por Eventos; gateway HLS y video reales pendientes | #505/#507 dejaron referencias sin simular transmisión; #512 deshabilita el acceso mientras llega la integración. Requiere MediaMTX/gateway HTTPS, variables, canales y prueba física |
 | Conmutador: hasta cuatro contactos y duplicados | #505–#509 implementados; QA visual y llamadas pendientes | Contactos por comas, límite de cuatro, resumen principal + adicionales y filtro entre domicilios. Seguridad no recibe teléfonos/nombres; no hay llamadas o navegador reales |
 | PWA/iPhone: recuperación de arranque | Implementado en main; ejecución Node, despliegue y dispositivos reales pendientes | #504 añade pantalla de arranque, watchdog de iframe, cancelación de cargas obsoletas y un reintento limitado. No se reprodujo físicamente la pantalla blanca ni se probó Safari/Chrome reales |
 | Seguridad: selector y modales móviles | #500/#502/#503 implementados en main; despliegue y validación visual pendientes; #501 abierto | Selector táctil por calle/vivienda con privacidad por rol y modales centrados. No cambia cuotas, TAGs, telefonía o C3; el margen del encabezado de #501 aún no está en main |
@@ -1236,6 +1277,9 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 3/dic/2026 | Merges #510–#513 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en los cinco refs | No hay CI observable; #501 permanece fuera de main |
+| 3/dic/2026 | Seis archivos de prueba afectados de Residentes, permisos y Eventos | **32 bloques `node:test` presentes** (6 + 4 + 3 + 2 + 5 + 12); sin comando/log conjunto | Evidencia de código, no suite verde ni integración |
+| 3/dic/2026 | Validaciones aisladas declaradas por #510–#513 | Sintaxis y formato/búsqueda; render sin ID; fechas/domicilio; **3** simulaciones UI de #513 | Resultados puntuales; no prueban MySQL/Google, Hostinger, roles, navegador o dispositivo real |
 | 2/dic/2026 | Merges #505–#509 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en los seis refs | No hay CI observable; #501 permanece fuera de main |
 | 2/dic/2026 | Diez archivos de prueba afectados de Cámaras, residentes, recibos y Conmutador | **56 bloques `node:test` presentes** (2 + 4 + 6 + 1 + 5 + 4 + 9 + 6 + 8 + 11); sin comando/log conjunto | Evidencia de código, no suite verde ni integración |
 | 2/dic/2026 | Validaciones aisladas declaradas por #506–#509 | Parsing de cuatro números; **4** casos de destinatario; **11** de resumen; **5** de duplicados | Resultados puntuales, no prueban migración, Excel, correo/PDF, navegador, cámaras o llamadas reales |
@@ -1465,9 +1509,11 @@ el índice ni publica datos personales o contenido adicional del padrón.
 
 | Pendiente | Qué falta para cerrarlo |
 | --- | --- |
+| Residentes #510/#511 | Ejecutar suite Node con comando/log y validar visualmente escritorio/iPhone: orden de Excel, seis filtros, scroll interno, fila seleccionada por clic/teclado, teléfonos con/sin espacios, LOV simples/múltiples y modales. Confirmar que el ID siga disponible solo donde es técnico y que exportar/importar no cambie |
+| Eventos Casa Club #512/#513 | Desplegar frontend/backend coordinadamente en entorno de ensayo y probar roles Administración/Seguridad, disponibilidad compartida, periodo de 365 días, reservado/en revisión, domicilio conciliado/no conciliado, expiración, fallo parcial/HTTP, reentrada, cambio de mes, pestaña y respuestas antiguas. Validar MySQL/Google y móvil sin crear/cancelar reservas ni exponer datos |
 | Padrón/Excel/renta #505–#507 | Respaldar y probar en clon la migración aditiva, columnas nullable, versión/conflictos, importación atómica/rollback, duplicados, persona compartida, terminar renta y roles. Descargar plantilla nueva; validar Excel exportar/editar/importar y destinatario propietario/inquilino sin mezclar contactos ni alterar pagador histórico |
 | Recibos y destinatarios #507 | Probar mantenimiento/extraordinarias y el indicador de Casa Club con datos de ensayo: nombre/teléfono/correo elegidos, cambio de rol, envío, PDF, reenvío, histórico y privacidad. Casa Club no tiene visor equivalente; no inventar flujo contable |
-| Cámaras #505/#507 | Configurar en entorno controlado MediaMTX, gateway HTTPS protegido y variables requeridas; validar permisos Admin/Seguridad, diagnóstico, firma/token, 11 canales, fallos y móvil. Las tarjetas de referencia no acreditan video ni hardware |
+| Cámaras #505/#507/#512 | La navegación quedó sustituida temporalmente por Eventos. Antes de reactivarla, configurar en entorno controlado MediaMTX, gateway HTTPS protegido y variables requeridas; validar permisos Admin/Seguridad, diagnóstico, firma/token, 11 canales, fallos y móvil. Las tarjetas de referencia no acreditan video ni hardware |
 | Contactos #505–#509 | Validar UI escritorio/iPhone, comas/saltos, normalización, 0–4 números, quinto/duplicado/ inválido, resumen y búsqueda, filtro entre viviendas, sincronización del principal con recibos y llamadas reales en orden. No publicar números ni nombres |
 | PWA/iPhone #504 | Desplegar el frontend y ejecutar los tres tests Node con comando/log conservado. Reproducir o descartar la pantalla blanca en iPhone/PWA, Safari y Chrome; probar arranque frío, regreso de suspensión, ruta cacheable, URL con parámetros, cargas obsoletas, timeout, único reintento, login/navegación directa y limpieza de caché. Verificar que no haya bucles ni pérdida de sesión |
 | Seguridad #500/#502/#503 | Desplegar frontend/backend coordinadamente y probar con cuentas SEGURIDAD y ADMINISTRADOR: padrón completo, agrupación Exterior, estados de mantenimiento, omisión de fechas/meses/datos personales, gestión separada de tarjetas rojas, cierre/foco/scroll y modales centrados en escritorio, iPhone y Android. No ejecutar pagos ni acciones C3 para validar la UI |
@@ -1611,6 +1657,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-12-03
+
+- Main consultado a las 23:27, America/Mexico_City, en `b81a2cb185f56402b3a58ecc09a391bd73d4b03f`, 14 commits por delante del SHA guardado.
+- Se excluyó `04ab838`, que solo actualizó esta bitácora. Los PR #510–#513 están fusionados; #501 continúa abierto y fuera de main. No hay revertidos nuevos y los cuatro cuerpos conservan texto «No fusionado» desactualizado.
+- #510/#511 mejoran tabla, filtros, LOV y privacidad visual del ID en Residentes. #512/#513 sustituyen temporalmente Cámaras por Eventos de Casa Club de solo consulta y sincronizan su disponibilidad. Ningún merge acredita despliegue o funcionamiento real.
+- Los cuatro merges y el head de #501 devuelven cero workflows y cero estados. Hay 32 bloques Node en seis archivos afectados y validaciones aisladas declaradas, sin suite completa o integración observable.
+- No hubo confirmaciones nuevas accesibles sobre MySQL/Google, Hostinger, Excel, roles, navegador/iPhone, Cámaras/HLS o Casa Club real. Esta revisión no consultó producción ni ejecutó SQL, reservas, pagos, importaciones, llamadas, TAGs o pruebas físicas.
 
 ### 2026-12-02
 
