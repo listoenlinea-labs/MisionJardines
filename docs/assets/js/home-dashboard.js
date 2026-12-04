@@ -250,6 +250,14 @@
       }
   
       function updateSelection(){
+        const row=series[selectedIndex],previous=series[selectedIndex-1];
+        const header=chartWrap.closest('.hl-collection')?.querySelector('.hl-money-row');
+        if(header&&row){
+          const current=row.anio===data.periodo?.actual?.anio&&row.mes===data.periodo?.actual?.mes;
+          const amount=current?data.recaudacion.totalMes:row.cuotas;
+          const variation=current?data.recaudacion.variacionPorcentaje:previous?.cuotas?Math.round((Number(row.cuotas)-Number(previous.cuotas))/Number(previous.cuotas)*1000)/10:null;
+          header.innerHTML='<div><small>Cuotas recaudadas · '+escapeHtml(row.etiqueta)+'</small><strong>'+money.format(Number(amount)||0)+'</strong></div>'+deltaLabel(variation);
+        }
         chartWrap.querySelectorAll('[data-month-band]').forEach(band=>{
           const active=Number(band.dataset.monthBand)===selectedIndex;
           band.dataset.selected=String(active);
