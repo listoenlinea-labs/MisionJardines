@@ -64,5 +64,42 @@ test('La tarjeta abre con el resumen y puede girar a Agenda con accesibilidad', 
   assert.match(dashboard, /event\.key === 'Enter'/);
   assert.match(dashboard, /event\.key === ' '/);
   assert.match(dashboard, /prefers-reduced-motion:reduce/);
-  assert.match(sidebar, /home-dashboard\.js\?v=20261012-filtros-detalle-giro/);
+  assert.match(sidebar, /home-dashboard\.js\?v=20261204-month-highlight/);
+});
+
+test('La columna completa selecciona el mes y conserva una sola franja activa en móvil y escritorio',()=>{
+ const snippet=dashboard.slice(dashboard.indexOf('function chartSvg('),dashboard.indexOf('function financeSummary('));
+ const rows=Array.from({length:12},(_,i)=>({etiqueta:'Mes '+(i+1)+' 2026',cuotas:100*i,ingresos:100*i,egresos:0,disponible:-100*i}));
+ for(const mobile of [false,true]){
+  const ctx={window:{matchMedia:()=>({matches:mobile})},money:new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}),escapeHtml:String,compactMoney:String};
+  vm.runInNewContext(snippet+';this.build=chartSvg;',ctx);
+  for(const i of [0,5,11]){
+   const html=ctx.build(rows,'todas',mobile?350:850,i);
+   assert.equal((html.match(/class="hl-chart-month-hit"/g)||[]).length,12);
+   assert.equal((html.match(/class="hl-chart-month-band" data-month-band="\d+" data-selected="true"/g)||[]).length,1);
+   assert.match(html,new RegExp('data-month-band="'+i+'" data-selected="true"'));
+   assert.match(html,new RegExp('data-month-label="'+i+'" data-selected="true"'));
+   assert.match(html,new RegExp('<option value="'+i+'" selected>'));
+   assert.doesNotMatch(html,/NaN|Infinity/);
+   assert.ok(html.indexOf('class="hl-chart-month-band"')<html.indexOf('<polyline'));
+   const filtered=ctx.build(rows,'egresos',mobile?350:850,i);
+   assert.match(filtered,new RegExp('data-month-band="'+i+'" data-selected="true"'));
+  }
+ }
+});
+test('Cambiar el mes actualiza el resaltado, cuotas, selector y resumen sin redibujar',()=>{
+ const snippet=dashboard.slice(dashboard.indexOf('function updateSelection()'),dashboard.indexOf('function redrawChart()'));
+ const make=(key,index)=>({dataset:{[key]:String(index)},attrs:{},setAttribute(k,v){this.attrs[k]=v},classList:{toggle(){}}});
+ const bands=[make('monthBand',0),make('monthBand',1)],labels=[make('monthLabel',0),make('monthLabel',1)],columns=[make('monthIndex',0),make('monthIndex',1)],selector={value:''},header={innerHTML:''},details={innerHTML:''};
+ const chartWrap={closest:()=>({querySelector:()=>header}),querySelectorAll:k=>({'[data-month-band]':bands,'[data-month-label]':labels,'[data-month-index]':columns,'.hl-chart-hit':[]}[k]),querySelector:()=>selector};
+ const series=[{anio:2026,mes:1,etiqueta:'Ene 2026',cuotas:100},{anio:2026,mes:2,etiqueta:'Feb 2026',cuotas:200}];
+ const ctx={chartWrap,series,details,data:{periodo:{actual:{anio:2026,mes:2}},recaudacion:{totalMes:200,variacionPorcentaje:100}},money:{format:String},escapeHtml:String,deltaLabel:String,financeSummary:(r,i)=>r[i].etiqueta,showFace(){},hideTooltip(){}};
+ vm.runInNewContext('let selectedIndex=1,selectedKey="ingresos";'+snippet+';this.select=selectMonth;',ctx);
+ ctx.select(0);
+ assert.equal(bands[0].attrs.fill,'#fce9d5');assert.equal(bands[1].attrs.fill,'transparent');
+ assert.equal(columns[0].attrs['aria-pressed'],'true');assert.equal(labels[1].dataset.selected,'false');
+ assert.equal(selector.value,'0');assert.equal(details.innerHTML,'Ene 2026');assert.match(header.innerHTML,/Ene 2026/);
+ ctx.select(1);assert.equal(bands[1].attrs.fill,'#fce9d5');assert.equal(bands[0].attrs.fill,'transparent');assert.equal(selector.value,'1');assert.match(header.innerHTML,/Feb 2026/);
+ ctx.select(99);assert.equal(selector.value,'1');
+ assert.doesNotMatch(snippet,/redrawChart\(|\bload\(|location\./);
 });

@@ -95,6 +95,15 @@
       const span = Math.max(1, high - low);
       const x = index => left + (clean.length === 1 ? plotWidth / 2 : index * plotWidth / (clean.length - 1));
       const y = amount => top + (high - amount) / span * plotHeight;
+      const activeMonth = clean[selectedIndex] ? selectedIndex : clean.length - 1;
+      const columns = clean.map((row,i) => {
+        const start = i === 0 ? x(i) - Math.min(12,left-2) : (x(i-1)+x(i))/2;
+        const end = i === clean.length-1 ? x(i) + Math.min(12,right-2) : (x(i)+x(i+1))/2;
+        return {start,width:end-start};
+      });
+      // The selection stays behind the original lines and points.
+      const highlights = columns.map((col,i) => `<rect class="hl-chart-month-band" data-month-band="${i}" data-selected="${i===activeMonth}" x="${col.start+2}" y="${top-6}" width="${Math.max(0,col.width-4)}" height="${plotHeight+12}" rx="${compact?4:7}" fill="${i===activeMonth?'#fce9d5':'transparent'}" pointer-events="none"/>`).join('');
+      const monthHits = columns.map((col,i) => `<rect class="hl-chart-month-hit" data-month-index="${i}" x="${col.start}" y="${top-6}" width="${col.width}" height="${height-top+6}" rx="5" fill="transparent" role="button" tabindex="0" aria-pressed="${i===activeMonth}" aria-label="Consultar ${escapeHtml(clean[i].label)}"/>`).join('');
       const tickCount = compact ? 4 : 5;
       const grid = Array.from({ length: tickCount }, (_, index) => {
         const amount = low + (span * index / (tickCount - 1)), cy = y(amount);
@@ -119,7 +128,7 @@
         `<circle class="hl-chart-hit" data-index="${i}" data-series="${track.key}" cx="${x(i)}" cy="${y(row[track.key])}" r="${compact ? 19 : 14}" fill="transparent" stroke="none" role="button" tabindex="0" aria-label="${escapeHtml(row.label)} · ${track.name}: ${money.format(row[track.key])}. Ver detalle financiero" aria-pressed="false"/>`
       ).join('')).join('');
       const labels = compact ? '' : clean.map((row, i) =>
-        `<text x="${x(i)}" y="${height - 14}" text-anchor="middle" fill="#52647e" font-size="11">${escapeHtml(row.label)}</text>`
+        `<text data-month-label="${i}" data-selected="${i===activeMonth}" x="${x(i)}" y="${height - 14}" text-anchor="middle" fill="#52647e" font-size="11" pointer-events="none">${escapeHtml(row.label)}</text>`
       ).join('');
       // Los ejes HTML conservan letras nítidas. Los controles HTML permanecen redondos
       // incluso al expandir la geometría SVG por todo el ancho del teléfono.
@@ -128,7 +137,7 @@
           const amount = low + (span * index / (tickCount - 1));
           return `<span class="hl-chart-axis-y" style="top:${(y(amount) / height * 100).toFixed(4)}%">${escapeHtml(compactMoney(amount).replace(/^\$-/, '-$'))}</span>`;
         }).join('')}
-        ${clean.map((row, i) => `<span class="hl-chart-axis-x" style="left:${(x(i) / width * 100).toFixed(4)}%;top:${((height - 14) / height * 100).toFixed(4)}%">${escapeHtml(row.label.replace(/\s+\d{4}$/, ''))}</span>`).join('')}
+        ${clean.map((row, i) => `<span class="hl-chart-axis-x" data-month-label="${i}" data-selected="${i===activeMonth}" style="left:${(x(i) / width * 100).toFixed(4)}%;top:${((height - 14) / height * 100).toFixed(4)}%">${escapeHtml(row.label.replace(/\s+\d{4}$/, ''))}</span>`).join('')}
         ${enabled.map(track => clean.map((row, i) =>
           `<button type="button" class="hl-chart-hit hl-chart-mobile-point" data-index="${i}" data-series="${track.key}" style="left:${(x(i) / width * 100).toFixed(4)}%;top:${(y(row[track.key]) / height * 100).toFixed(4)}%;--point-color:${track.color}" aria-label="${escapeHtml(row.label)} · ${track.name}: ${money.format(row[track.key])}. Ver detalle financiero" aria-pressed="false"></button>`
         ).join('')).join('')}
@@ -140,9 +149,9 @@
         `<button class="hl-finance-filter${activeFilter === track.key ? ' active' : ''}" type="button" data-hl-finance-filter="${track.key}" aria-pressed="${activeFilter === track.key}" style="--series-color:${track.color}">${escapeHtml(track.name)}</button>`
       ).join('');
       const monthOptions = clean.map((row, index) =>
-        `<option value="${index}"${index === selectedIndex ? ' selected' : ''}>${escapeHtml(row.label)}</option>`
+        `<option value="${index}"${index === activeMonth ? ' selected' : ''}>${escapeHtml(row.label)}</option>`
       ).join('');
-      return `<div class="hl-finance-filters" role="group" aria-label="Filtrar series de la gráfica">${buttons}</div><div class="hl-chart-mobile-heading"><strong>Evolución mensual</strong><span>2026</span></div><div class="hl-finance-plot"><svg class="hl-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="${compact ? 'none' : 'xMidYMid meet'}" role="group" aria-label="Ingresos, egresos y disponible al cierre, por mes. Pasa el cursor o selecciona un punto para consultar su importe."><defs>${enabled.map(track => `<linearGradient id="hl-finance-${track.key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${track.color}" stop-opacity=".20"/><stop offset="1" stop-color="${track.color}" stop-opacity=".025"/></linearGradient>`).join('')}</defs>${grid}${fills}${lines}${dots}${hits}${labels}</svg>${overlay}<div class="hl-finance-tooltip" role="status" aria-live="polite" hidden></div></div><div class="hl-mobile-month-control"><label for="hlFinanceMonth">Consultar mes</label><select id="hlFinanceMonth" data-hl-finance-month aria-label="Mes del resumen financiero">${monthOptions}</select></div><p class="hl-mobile-chart-hint">Toca un punto o elige un mes para consultar su detalle</p>`;
+      return `<div class="hl-finance-filters" role="group" aria-label="Filtrar series de la gráfica">${buttons}</div><div class="hl-chart-mobile-heading"><strong>Evolución mensual</strong><span>2026</span></div><div class="hl-finance-plot"><svg class="hl-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="${compact ? 'none' : 'xMidYMid meet'}" role="group" aria-label="Ingresos, egresos y disponible al cierre, por mes. Selecciona cualquier columna del mes para consultar su detalle."><defs>${enabled.map(track => `<linearGradient id="hl-finance-${track.key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${track.color}" stop-opacity=".20"/><stop offset="1" stop-color="${track.color}" stop-opacity=".025"/></linearGradient>`).join('')}</defs>${highlights}${grid}${fills}${lines}${dots}${monthHits}${hits}${labels}</svg>${overlay}<div class="hl-finance-tooltip" role="status" aria-live="polite" hidden></div></div><div class="hl-mobile-month-control"><label for="hlFinanceMonth">Consultar mes</label><select id="hlFinanceMonth" data-hl-finance-month aria-label="Mes del resumen financiero">${monthOptions}</select></div><p class="hl-mobile-chart-hint">Selecciona cualquier columna o elige un mes para consultar su detalle.</p>`;
   }
 
   function financeSummary(series, selectedIndex) {
@@ -170,7 +179,7 @@
           <div><span>Disponible anterior</span><b>${money.format(anterior)}</b></div>
         </div>
         <div class="hl-detail-closing"><small>Disponible al cierre</small><strong class="${disponible < 0 ? 'hl-negative' : 'hl-positive'}">${money.format(disponible)}</strong></div>
-        <p>Selecciona otro punto de la gráfica para cambiar de mes. Los importes provienen del dashboard conectado a MySQL.</p>
+        <p>Selecciona otra columna de la gráfica para cambiar de mes. Los importes provienen del dashboard conectado a MySQL.</p>
       </div>`;
   }
 
@@ -240,23 +249,43 @@
         return closest;
       }
   
-      function selectPoint(hit) {
-        const index = Number(hit?.dataset.index);
-        if (!Number.isInteger(index) || !series[index]) return;
-        selectedIndex = index;
-        selectedKey = hit.dataset.series;
-        if (details) details.innerHTML = financeSummary(series, selectedIndex);
+      function updateSelection(){
+        const row=series[selectedIndex],previous=series[selectedIndex-1];
+        const header=chartWrap.closest('.hl-collection')?.querySelector('.hl-money-row');
+        if(header&&row){
+          const current=row.anio===data.periodo?.actual?.anio&&row.mes===data.periodo?.actual?.mes;
+          const amount=current?data.recaudacion.totalMes:row.cuotas;
+          const variation=current?data.recaudacion.variacionPorcentaje:previous?.cuotas?Math.round((Number(row.cuotas)-Number(previous.cuotas))/Number(previous.cuotas)*1000)/10:null;
+          header.innerHTML='<div><small>Cuotas recaudadas · '+escapeHtml(row.etiqueta)+'</small><strong>'+money.format(Number(amount)||0)+'</strong></div>'+deltaLabel(variation);
+        }
+        chartWrap.querySelectorAll('[data-month-band]').forEach(band=>{
+          const active=Number(band.dataset.monthBand)===selectedIndex;
+          band.dataset.selected=String(active);
+          band.setAttribute('fill',active?'#fce9d5':'transparent');
+        });
+        chartWrap.querySelectorAll('[data-month-label]').forEach(label=>{label.dataset.selected=String(Number(label.dataset.monthLabel)===selectedIndex);});
+        chartWrap.querySelectorAll('[data-month-index]').forEach(column=>column.setAttribute('aria-pressed',String(Number(column.dataset.monthIndex)===selectedIndex)));
         chartWrap.querySelectorAll('.hl-chart-hit').forEach(point => {
           const pressed = Number(point.dataset.index) === selectedIndex && point.dataset.series === selectedKey;
           point.setAttribute('aria-pressed', String(pressed));
           point.classList.toggle('is-selected', pressed);
         });
-        showFace(false);
         const monthSelector = chartWrap.querySelector('[data-hl-finance-month]');
-        if (monthSelector) monthSelector.value = String(index);
+        if (monthSelector) monthSelector.value=String(selectedIndex);
+      }
+      function selectMonth(index, key=selectedKey){
+        if(!Number.isInteger(index)||!series[index])return;
+        selectedIndex=index;selectedKey=key;
+        if (details) details.innerHTML = financeSummary(series, selectedIndex);
+        updateSelection();showFace(false);hideTooltip();
+      }
+      function selectPoint(hit) {
+        const index=Number(hit?.dataset.index);
+        if(!Number.isInteger(index)||!series[index])return;
+        selectMonth(index,hit.dataset.series);
         showTooltip(hit);
       }
-  
+
       function redrawChart() {
         // Restar exactamente los paddings del contenedor y el borde del panel gráfico.
         // Así coincide el viewBox con el ancho CSS de <svg>, sin bandas laterales.
@@ -276,11 +305,7 @@
         if (renderedWidth >= 220 && Math.abs(renderedWidth - chartWidth) > 1) {
           chartWrap.innerHTML = chartSvg(series, filter, renderedWidth, selectedIndex);
         }
-        chartWrap.querySelectorAll('.hl-chart-hit').forEach(point => {
-          const pressed = Number(point.dataset.index) === selectedIndex && point.dataset.series === selectedKey;
-          point.setAttribute('aria-pressed', String(pressed));
-          point.classList.toggle('is-selected', pressed);
-        });
+        updateSelection();
       }
       redrawChart();
       // En la primera carga algunos navegadores móviles aún no han medido el layout;
@@ -316,21 +341,22 @@
         const button = event.target.closest('[data-hl-finance-filter]');
         if (button) {
           filter = button.dataset.hlFinanceFilter;
+          if(filter!=='todas')selectedKey=filter;
           redrawChart();
+          chartWrap.querySelector('[data-hl-finance-filter="'+filter+'"]')?.focus({preventScroll:true});
           hideTooltip();
           return;
         }
-        const hit = closestPoint(event) || event.target.closest('.hl-chart-hit');
-        if (hit) selectPoint(hit);
+        const point = event.target.closest('.hl-chart-hit');
+        if(point){selectPoint(closestPoint(event)||point);return;}
+        const column=event.target.closest('[data-month-index]');
+        if(column)selectMonth(Number(column.dataset.monthIndex));
       });
       chartWrap.addEventListener('change', event => {
         if (!event.target.matches('[data-hl-finance-month]')) return;
         const month = Number(event.target.value);
         if (!Number.isInteger(month) || !series[month]) return;
-        selectedIndex = month;
-        if (details) details.innerHTML = financeSummary(series, selectedIndex);
-        showFace(false);
-        redrawChart();
+        selectMonth(month);
       });
       chartWrap.addEventListener('pointermove', event => {
         const hit = closestPoint(event);
@@ -349,8 +375,10 @@
         const hit = event.target.closest('.hl-chart-hit');
         if (hit && (event.key === 'Enter' || event.key === ' ')) {
           event.preventDefault();
-          selectPoint(hit);
+          selectPoint(hit);return;
         }
+        const column=event.target.closest('[data-month-index]');
+        if(column&&(event.key==='Enter'||event.key===' ')){event.preventDefault();selectMonth(Number(column.dataset.monthIndex));}
       });
   }
 
@@ -1200,6 +1228,7 @@
       .hl-source{display:inline-flex;align-items:center;gap:5px;padding:5px 7px;border-radius:999px;font-size:7.5px;font-weight:850}.hl-source.ok{color:#14763f;background:#eef9f3}.hl-source.off{color:#b42318;background:#fff1f0}.hl-delta{font-size:8.5px;font-weight:850}.hl-delta.up{color:#087a47}.hl-delta.down{color:#b42318}.hl-delta.neutral{color:#8691a3}
       .hl-main-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,.75fr);gap:16px;margin-bottom:16px}.hl-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:17px 18px;border-bottom:1px solid #edf0f4}.hl-card-head h2{margin:4px 0 0;font-size:15px}.hl-card-head p{margin:5px 0 0;color:#8390a4;font-size:9px}.hl-card-head>a{color:#d76500;font-size:9px;font-weight:850;text-decoration:none}.hl-period{padding:6px 8px;border-radius:8px;color:#69758d;background:#f6f7f9;font-size:8px;font-weight:800}.hl-money-row{display:flex;align-items:end;justify-content:space-between;gap:14px;padding:18px 20px 4px}.hl-money-row small{display:block;color:#7f8b9f;font-size:9px}.hl-money-row strong{display:block;margin-top:4px;font-size:24px;letter-spacing:-.035em}.hl-chart-wrap{padding:4px 8px 0;min-width:0}.hl-chart{width:100%;height:310px;max-width:100%;display:block}.hl-chart-empty{height:250px;display:grid;place-content:center;gap:5px;color:#69758d;text-align:center}.hl-chart-empty strong{color:#354054;font-size:13px}.hl-chart-empty span{font-size:9px}.hl-data-note{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:11px 17px;border-top:1px solid #edf0f4;color:#8a94a6;background:#fbfcfd;font-size:8px}.hl-data-note>a{margin-left:auto;color:#d76500;font-weight:850;text-decoration:none}
 
+      .hl-chart-month-hit{cursor:pointer;pointer-events:all;touch-action:manipulation}.hl-chart-month-hit:hover{fill:#f97316;fill-opacity:.035}.hl-chart-month-hit:focus-visible{stroke:#d76500;stroke-width:1.5;stroke-dasharray:3 3;outline:none}.hl-chart [data-month-label][data-selected="true"]{fill:#c26008;font-weight:800}.hl-chart-axis-x[data-selected="true"]{color:#c26008;font-weight:850}
       .hl-finance-filters{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 12px}.hl-finance-filter{--series-color:#8794a7;display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid #e4e9f0;border-radius:9px;background:#fff;color:#68778d;font-size:10px;font-weight:750;cursor:pointer;transition:.18s}.hl-finance-filter:before{content:"";width:12px;border-top:3px solid var(--series-color)}.hl-finance-filter:hover,.hl-finance-filter.active{border-color:#d5dfe9;background:#f7f9fc;color:#263d56}.hl-finance-filter.active{box-shadow:inset 0 0 0 1px #e5eaf1}.hl-finance-plot{position:relative;min-width:0;width:100%;max-width:100%}.hl-chart-mobile-overlay{display:none}.hl-chart-mobile-heading,.hl-mobile-chart-hint,.hl-mobile-month-control{display:none}.hl-chart-hit{cursor:pointer;pointer-events:all}.hl-chart-hit:focus-visible{stroke:#2d4262;stroke-width:2;outline:none}.hl-chart-hit.is-selected{stroke:#aeb9c8;stroke-width:1.5;stroke-dasharray:3 4}.hl-finance-tooltip{position:absolute;z-index:5;width:max-content;max-width:185px;padding:8px 11px;border:1px solid #e1e6ed;border-radius:11px;color:#344054;background:rgba(255,255,255,.98);box-shadow:0 8px 23px rgba(36,48,73,.12);pointer-events:none;text-align:left}.hl-finance-tooltip b,.hl-finance-tooltip strong,.hl-finance-tooltip small{display:block}.hl-finance-tooltip b{font-size:9px;color:#67758b}.hl-finance-tooltip strong{font-size:15px;margin:3px 0}.hl-finance-tooltip small{font-size:8px;color:#98a2b3}
       .hl-events{display:flex;flex-direction:column;min-width:0;overflow:hidden}.hl-finance-flip-scene{position:relative;flex:1;min-height:450px;perspective:1400px;overflow:hidden}.hl-card-flipper{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.2,.7,.2,1)}.hl-card-flipper.is-flipped{transform:rotateY(180deg)}.hl-flip-face{position:absolute;inset:0;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:#fff;backface-visibility:hidden;-webkit-backface-visibility:hidden}.hl-agenda-face{transform:rotateY(180deg)}.hl-flip-face .hl-data-note{margin-top:auto}.hl-face-switch{flex-shrink:0;padding:6px 9px;border:1px solid #f2d8c6;border-radius:8px;background:#fff8f2;color:#bc640d;font-size:9px;font-weight:800;white-space:nowrap;cursor:pointer}.hl-face-switch:hover{background:#ffefe0}.hl-agenda-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.hl-agenda-actions a{font-size:9px;font-weight:850;color:#d76500}.hl-finance-details{flex:1;min-height:0;overflow:auto;padding:13px 16px}.hl-detail-period{display:flex;justify-content:space-between;align-items:center;gap:7px;color:#344054;font-weight:850;font-size:13px}.hl-detail-period span{color:#919aa9;font-size:9px;font-weight:650}.hl-detail-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.hl-detail-pill{min-width:0;border:1px solid #e6edf0;border-radius:11px;padding:11px 9px;background:#f7fbfc}.hl-detail-pill.ingreso{background:#fff8f2;border-color:#f8e7d8}.hl-detail-pill.egreso{background:#f9f5ff;border-color:#ece4fa}.hl-detail-pill small{display:block;color:#66758b;font-size:9px}.hl-detail-pill strong{display:block;overflow-wrap:anywhere;margin-top:5px;font-size:clamp(12px,1vw,17px);color:#344054}.hl-detail-breakdown{display:grid;gap:9px;padding:10px 2px}.hl-detail-breakdown>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:9px;color:#708098}.hl-detail-breakdown b{font-size:10px;color:#3b485d;text-align:right;white-space:nowrap}.hl-detail-breakdown .hl-detail-separator{padding-top:10px;border-top:1px solid #edf0f5;font-weight:800}.hl-detail-closing{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding:12px 10px;border-radius:11px;background:#edf8f4}.hl-detail-closing small{font-size:9px;color:#3e7163;font-weight:800}.hl-detail-closing strong{font-size:clamp(14px,1.1vw,20px)}.hl-detail-breakdown .hl-positive,.hl-detail-closing .hl-positive{color:#0f916b}.hl-detail-breakdown .hl-negative,.hl-detail-closing .hl-negative{color:#bc463d}.hl-finance-detail p,.hl-finance-no-data{margin:10px 2px 0;color:#929baa;font-size:8px;line-height:1.5}.hl-agenda-face .hl-event-list{flex:1;min-height:0;overflow:auto}.hl-agenda-face .hl-empty{min-height:190px}
       @media(prefers-reduced-motion:reduce){.hl-card-flipper{transition:none}}@media(max-width:720px){.hl-finance-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 14px}.hl-finance-filter{width:100%;justify-content:center;min-width:0;min-height:36px;font-size:10.5px;line-height:1.15;padding:8px 5px;border-radius:10px}.hl-finance-filter.active{background:#f2f6fa;border-color:#cbd6e5}.hl-finance-plot{width:100%;max-width:100%;overflow:hidden;border:1px solid #e9eef5;border-radius:14px;background:linear-gradient(180deg,#f9fbfe 0%,#fff 100%)}.hl-chart{width:100%!important;height:270px!important;max-width:100%;display:block;min-width:0}.hl-chart-mobile-overlay{position:absolute;inset:0;display:block;pointer-events:none}.hl-chart-axis-y,.hl-chart-axis-x{position:absolute;z-index:1;color:#6c7d93;white-space:nowrap;font-family:inherit;font-size:10px;font-weight:600;line-height:1.15;pointer-events:none}.hl-chart-axis-y{left:5px;transform:translateY(-50%);font-size:9px}.hl-chart-axis-x{transform:translate(-50%,-50%);font-size:10px}.hl-chart-mobile-point{position:absolute;z-index:2;box-sizing:border-box;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;transform:translate(-50%,-50%);cursor:pointer;pointer-events:auto;touch-action:manipulation}.hl-chart-mobile-point::before{content:'';position:absolute;left:50%;top:50%;width:10px;height:10px;border:2px solid var(--point-color);border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-sizing:border-box}.hl-chart-mobile-point.is-selected::after,.hl-chart-mobile-point:focus-visible::after{content:'';position:absolute;inset:6px;border:2px dashed #8c9eb8;border-radius:50%}.hl-chart-mobile-point:focus-visible{outline:2px solid #7399c8;outline-offset:0}.hl-chart-mobile-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px;color:#3b4d65;font-size:11px;font-weight:750}.hl-chart-mobile-heading span{color:#8895a8;font-size:10px}.hl-mobile-chart-hint{display:block;margin:6px 2px 13px;font-size:10px;text-align:center;color:#8291a6}.hl-mobile-month-control{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 2px 0;padding:9px 12px;border:1px solid #e6edf5;border-radius:12px;background:#f8fafc}.hl-mobile-month-control label{font-size:11px;font-weight:800;color:#56647b}.hl-mobile-month-control select{max-width:60%;min-height:36px;padding:6px 28px 6px 10px;border:1px solid #dfe6ef;border-radius:9px;background:#fff;color:#33445b;font-size:12px;font-weight:750}.hl-chart-hit{touch-action:manipulation}.hl-collection .hl-money-row{padding:15px 16px 6px}.hl-collection .hl-money-row strong{font-size:27px}.hl-collection .hl-data-note{font-size:9px;line-height:1.5}}@media(max-width:360px){.hl-finance-filter{font-size:10px;padding:7px 4px}}@media(max-width:720px){.hl-finance-plot{min-width:0;width:100%;max-width:100%}.hl-finance-flip-scene{min-height:425px}.hl-detail-pill strong{font-size:15px}}
