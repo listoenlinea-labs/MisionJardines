@@ -754,14 +754,120 @@
 <link rel="stylesheet" href="assets/css/product-ui.css?v=20261011-product">
   <script src="assets/js/date-display.js?v=20261019"></script>
 <link rel="stylesheet" href="assets/css/button-interaction.css?v=20261203-lov">
+<style>
+/* Residential login only; no external fonts, animation library or image requests. */
+.mj-residential-login{background:radial-gradient(ellipse at 12% 12%,#fff0d9,transparent 45%),radial-gradient(ellipse at 95% 90%,#eef2e6,transparent 43%),#faf9f6;min-height:100vh;padding:24px;overflow-x:hidden}
+.mj-residential-login .login-page{width:min(1050px,100%);max-width:1050px;min-height:650px;grid-template-columns:1fr 1fr;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 18px 50px #72513013;border:1px solid #efdfca;backdrop-filter:none;-webkit-backdrop-filter:none}
+.mj-residential-login .login-showcase{isolation:isolate;min-height:650px;padding:34px;display:flex;background:linear-gradient(145deg,#fff6e6,#fbe4c4 65%,#f4ebd7);overflow:hidden}
+.mj-residential-login .login-showcase:before{background:none}
+.mj-residential-login .showcase-glow{filter:none;background:radial-gradient(circle,#fff9dfcc,transparent 72%);opacity:.7}
+.mj-residential-login .brand{gap:13px}
+.mj-residential-login .brand-logo{width:107px;height:65px;flex:none;box-shadow:none;border:1px solid #e7d0ae;border-radius:14px;background:#fffaf2}
+.mj-residential-login .brand-copy strong{font:600 25px/1.12 Georgia,serif;color:#815021;letter-spacing:-.3px}
+.mj-residential-login .brand-copy span{font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:2px;color:#9b6e3d;margin-top:5px}
+.mj-residential-login .showcase-content{margin:30px 0 auto;max-width:400px}
+.mj-residential-login .showcase-content h1{font:400 clamp(34px,4vw,48px)/1.12 Georgia,serif;letter-spacing:-1px;color:#67482f}
+.mj-residential-login .showcase-content h1 span{color:#ac641f;font-style:italic}
+.mj-residential-login .showcase-content>p{font-size:15px;line-height:1.6;color:#79634d}
+.mj-residential-login .showcase-badge{background:#fff8e9;color:#97601f;border-color:#ecd0a4}
+.mj-residential-login .showcase-footer{gap:16px;margin-top:245px;flex-wrap:wrap}
+.mj-residential-login .showcase-feature strong{color:#70583f;font-size:11px}
+.mj-residential-login .showcase-feature small{color:#806e5a;font-size:10px}
+.mj-residential-login .feature-check{background:#c8792d;box-shadow:none}
+.mj-neighborhood-art{position:absolute;bottom:62px;left:0;right:0;pointer-events:none;z-index:0}
+.mj-neighborhood-art svg{display:block;width:100%;height:auto;max-height:260px}
+.mj-tree{transform-box:fill-box;transform-origin:center bottom;animation:mj-sway 5s ease-in-out infinite}
+.mj-tree-two{animation-delay:-2s}.mj-bird{animation:mj-drift 7s ease-in-out infinite}.mj-sun{animation:mj-rise 8s ease-in-out infinite}
+@keyframes mj-sway{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(2deg)}}
+@keyframes mj-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(10px,-4px)}}
+@keyframes mj-rise{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.mj-residential-login .login-form-section{min-width:0;padding:36px 45px;border:0;background:linear-gradient(155deg,#fffcf8,#fff 40%);overflow:visible}
+.mj-residential-login .login-card{width:min(100%,410px);height:auto;max-height:none;overflow:visible;animation:none;transform:none}
+.mj-welcome{display:grid;place-items:center;margin:0 auto 13px;color:#b76c28;pointer-events:none}
+.mj-signature{display:block;width:min(92%,330px);height:auto;overflow:visible}
+@media(prefers-reduced-motion:no-preference){.mj-signature path{stroke-dasharray:100 100;animation:mj-write .35s ease-out both}.mj-signature path:nth-child(1){animation-duration:.6s}.mj-signature path:nth-child(2){animation-delay:.55s}.mj-signature path:nth-child(3){animation-delay:.83s}.mj-signature path:nth-child(4){animation-delay:1.1s}.mj-signature path:nth-child(5){animation-delay:1.37s}.mj-signature path:nth-child(6){animation-delay:1.64s}.mj-signature path:nth-child(7){animation-delay:1.91s}.mj-signature path:nth-child(8){animation-delay:2.18s}.mj-signature path:nth-child(9){animation-delay:2.45s}.mj-signature path:nth-child(10){animation-delay:2.72s}}
+@keyframes mj-write{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.mj-residential-login .login-heading{text-align:center;margin-bottom:24px}
+.mj-residential-login .login-heading h2{font:400 clamp(27px,3vw,36px)/1.16 Georgia,serif;letter-spacing:-.6px;color:#443a30;margin:0 0 10px}
+.mj-residential-login .login-heading p{font-size:14px;color:#827568}
+.mj-residential-login #loginForm{display:block;position:relative;height:auto;max-height:none;overflow:visible;opacity:1;transform:none;animation:none}
+.mj-residential-login .form-label{font-size:12px;color:#6d6257}
+.mj-residential-login .form-group{margin-bottom:16px}
+.mj-residential-login .form-input{background:#fcf9f5;border:1px solid #e5d9c9;border-radius:13px;min-height:51px;font-size:16px;color:#3d352c}
+.mj-residential-login .form-input:focus{border-color:#d79b5d;box-shadow:0 0 0 3px #f6dcb75c}
+.mj-residential-login .form-input:-webkit-autofill{-webkit-text-fill-color:#3d352c;-webkit-box-shadow:0 0 0 1000px #fcf9f5 inset;caret-color:#3d352c}
+.mj-residential-login .input-icon{color:#b77a3e;display:grid;place-items:center}
+.mj-residential-login .input-icon svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mj-residential-login .password-toggle{width:44px;height:44px;right:4px;color:#a16d39}
+.mj-residential-login .form-meta{flex-wrap:wrap;gap:8px 15px;margin:0 0 18px}
+.mj-residential-login .remember-option,.mj-residential-login .forgot-link{font-size:12px}
+.mj-residential-login .remember-option input{width:16px;height:16px;margin:0}
+.mj-residential-login .forgot-link{color:#9b571b}
+.mj-residential-login .login-button{min-height:52px;justify-content:space-between;padding:0 18px;background:linear-gradient(125deg,#bd7026,#a65b1d);box-shadow:0 8px 20px #ad6a2d24;font-size:14px;border-radius:10px}
+.mj-residential-login .button-icon{order:2;font-size:23px;font-weight:400}.mj-residential-login .button-spinner{order:2}
+.mj-residential-login .login-button:focus-visible{outline:2px solid #a65b1d;outline-offset:3px}
+.mj-residential-login .register-link{font-size:12px;margin-top:19px;border-color:#eee4d7}
+.mj-residential-login .install-help{font-size:12px;color:#726555;text-align:center}
+.mj-residential-login .install-help summary{padding:9px 0}
+.mj-residential-login .install-help p{text-align:left}
+.mj-residential-login .login-security{font-size:11px;margin-top:14px;color:#817363}
+.mj-credit{text-align:center;font-size:11px;color:#85776b;margin:10px 0 0}.mj-credit strong{color:#8d5d32}
+@media(max-width:900px){
+ .mj-residential-login{display:block;padding:0;min-height:100vh;min-height:100svh;height:auto;overflow-y:auto;background:#fff}
+ .mj-residential-login .login-page{display:block;width:100%;max-width:none;height:auto;max-height:none;min-height:100vh;min-height:100svh;border:0;border-radius:0;box-shadow:none;overflow:visible}
+ .mj-residential-login .login-showcase{display:flex;min-height:0;height:clamp(142px,21svh,180px);padding:18px 20px;justify-content:center;align-items:center;border-radius:0}
+ .mj-residential-login .brand{width:auto;max-width:100%;gap:10px;z-index:2;background:#fff8ebd9;padding:9px 12px;border-radius:15px}
+ .mj-residential-login .brand-logo{width:78px;height:48px;border-radius:9px;padding:5px}
+ .mj-residential-login .brand-copy strong{font-size:clamp(18px,5vw,24px)}
+ .mj-residential-login .brand-copy span{font-size:9px;letter-spacing:1.4px}
+ .mj-residential-login .showcase-content,.mj-residential-login .showcase-footer{display:none}
+ .mj-neighborhood-art{bottom:-42px;left:0;right:0;opacity:.65}
+ .mj-neighborhood-art svg{max-height:220px}
+ .mj-residential-login .login-form-section{display:block;min-height:0;height:auto;max-height:none;padding:22px 20px calc(26px + env(safe-area-inset-bottom,0px));overflow:visible;border:0}
+ .mj-residential-login .login-card{width:min(100%,410px);margin:auto}
+ .mj-residential-login .login-heading{margin-bottom:23px}
+ .mj-residential-login .login-heading h2{font-size:clamp(26px,6.6vw,34px)}
+ .mj-signature{width:min(87%,290px)}
+}
+@media(max-width:900px) and (max-height:650px){.mj-residential-login .login-showcase{height:120px}.mj-residential-login .login-form-section{padding-top:15px}.mj-signature{width:min(75%,230px)}}
+@media(prefers-reduced-motion:reduce){.mj-tree,.mj-bird,.mj-sun,.mj-signature path{animation:none!important;stroke-dasharray:none;stroke-dashoffset:0}}
+</style>
 </head>
 
-<body>
+<body class="mj-residential-login">
     <main class="login-page">
         <section class="login-showcase">
 
             <div class="showcase-glow showcase-glow-one"></div>
             <div class="showcase-glow showcase-glow-two"></div>
+<div class="mj-neighborhood-art" aria-hidden="true">
+  <svg viewBox="0 0 520 260" focusable="false" fill="none">
+    <circle class="mj-sun" cx="398" cy="55" r="32" fill="#f9d36e" opacity=".65"/>
+    <g stroke="#d8a34e" stroke-width="1.4" stroke-linecap="round" opacity=".75">
+      <path d="M398 10V2 M398 108v8 M353 55h-8 M443 55h8 M365 22l-6-6 M431 88l6 6 M431 22l6-6"/>
+    </g>
+    <path d="M0 205 Q100 158 199 205 T390 197 T520 191 V260 H0Z" fill="#e7edd8" opacity=".8"/>
+    <path d="M0 226 Q115 185 234 224 T520 218 V260 H0Z" fill="#dce6cb" opacity=".75"/>
+    <g stroke="#ba7839" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M98 155 L168 93 L238 155 M114 145 V205 H222 V145" fill="#fff4dc"/>
+      <path d="M155 205 V166 H181 V205 M128 161 h16 v18 h-16z M192 161 h16 v18 h-16z" fill="#fffdf8"/>
+      <path d="M248 157 L303 109 L358 157 M260 147 V205 H346 V147" fill="#f9e5c7"/>
+      <path d="M290 205 V171 H313 V205 M270 160h13v14h-13z M322 160h13v14h-13z" fill="#fffdf8"/>
+      <path d="M222 118V100h12v34"/>
+    </g>
+    <g class="mj-tree" stroke="#778e66" stroke-width="2.4" stroke-linecap="round">
+      <path d="M64 205v-42 M64 184l-12-12 M64 190l13-14"/>
+      <path d="M64 120c-19 0-28 19-23 34-13 18 1 31 23 30 22 1 36-12 23-30 5-15-4-34-23-34Z" fill="#c6d8af" stroke="none"/>
+      <path d="M64 205v-42 M64 184l-12-12 M64 190l13-14"/>
+    </g>
+    <g class="mj-tree mj-tree-two" stroke="#778e66" stroke-width="2.4" stroke-linecap="round">
+      <path d="M410 121c-18 0-27 17-23 32-12 18 1 31 23 30 22 1 35-12 23-30 4-15-5-32-23-32Z" fill="#c6d8af" stroke="none"/>
+      <path d="M410 205v-42 M410 184l-12-12 M410 190l13-14"/>
+    </g>
+    <path d="M20 205H500" stroke="#a8b797" stroke-width="2" stroke-linecap="round"/>
+    <g class="mj-bird" stroke="#bc8f5e" stroke-width="2" stroke-linecap="round"><path d="M238 54q7-8 14 0q7-8 14 0 M279 38q5-6 10 0q5-6 10 0"/></g>
+  </svg>
+</div>
 
             <div class="brand">
                 <div class="brand-logo">
@@ -793,42 +899,7 @@
                 </p>
 
 
-                <div class="showcase-dashboard">
-
-                    <div class="showcase-dashboard-header">
-                        <strong>Portal Misión Jardines</strong>
-
-                        <span class="system-status">
-                            Sistema disponible
-                        </span>
-                    </div>
-
-                    <div class="showcase-metrics">
-
-                        <div class="showcase-metric">
-                            <small>Acceso</small>
-                            <strong>24/7</strong>
-                            <span>Portal disponible</span>
-                        </div>
-
-                        <div class="showcase-metric">
-                            <small>Seguridad</small>
-                            <strong>JWT</strong>
-                            <span>Sesión protegida</span>
-                        </div>
-
-                        <div class="showcase-metric">
-                            <small>Servicios</small>
-                            <strong>Todo</strong>
-                            <span>En un solo lugar</span>
-                        </div>
-
-                    </div>
-
-                </div>
-
             </div>
-
 
             <div class="showcase-footer">
 
@@ -861,22 +932,37 @@
         <section class="login-form-section">
             <div class="login-card">
                 <div class="login-heading">
-                    <small>BIENVENIDO</small>
+                    <div class="mj-welcome" aria-label="Bienvenido">
+  <svg class="mj-signature" viewBox="0 0 390 116" role="presentation" focusable="false" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round">
+      <path pathLength="100" d="M7 90 C20 89 35 66 50 29 C56 15 65 14 61 28 C51 56 37 86 30 91 C20 99 15 87 24 77 C36 64 67 56 79 37 C91 17 67 7 48 17 C35 24 28 33 28 42 M48 57 C68 47 89 52 85 70 C81 87 55 98 37 88 C46 90 66 93 96 72"/>
+      <path pathLength="100" d="M96 72 C100 65 104 57 108 55 C104 67 98 82 105 84 C112 86 119 77 124 71 M110 43 l2 -3"/>
+      <path pathLength="100" d="M124 71 C136 67 145 55 136 54 C125 53 117 72 123 80 C130 90 146 81 154 70"/>
+      <path pathLength="100" d="M154 70 C158 64 161 56 164 55 L155 85 C165 67 178 53 184 57 C190 61 175 81 183 84 C190 86 198 75 203 68"/>
+      <path pathLength="100" d="M203 68 C209 57 214 55 212 63 C207 78 209 86 216 83 C227 77 235 59 230 55 C226 53 225 62 233 65 C238 67 244 65 247 62"/>
+      <path pathLength="100" d="M247 62 C256 56 260 52 256 51 C245 49 234 68 240 79 C246 89 260 81 267 70"/>
+      <path pathLength="100" d="M267 70 C271 64 275 55 277 55 L269 85 C279 66 290 54 296 57 C302 60 287 80 295 84 C301 86 308 76 313 69"/>
+      <path pathLength="100" d="M313 69 C317 62 320 56 323 55 C319 68 314 81 320 84 C326 87 334 77 338 70 M325 43 l2 -3"/>
+      <path pathLength="100" d="M338 70 C347 52 358 54 357 63 C355 75 344 86 337 83 C329 78 336 64 344 57 C350 52 356 56 357 62 C368 41 377 13 371 13 C361 13 352 56 352 74 C352 86 359 86 365 76"/>
+      <path pathLength="100" d="M365 76 C371 59 382 56 384 65 C386 75 375 88 368 84 C361 80 366 68 371 65 C377 61 382 67 387 65"/>
+    </g>
+  </svg>
+</div>
 
-                    <h2>Iniciar sesión</h2>
+                    <h2>Un gusto verte de nuevo.</h2>
 
                     <p>
-                        Ingresa a tu portal residencial de Misión Jardines.
+                        Inicia sesión para continuar en tu comunidad.
                     </p>
                 </div>
                 <form id="loginForm" novalidate>
                     <div class="form-group"><label class="form-label" id="identifierLabel" for="correo">Usuario o correo electrónico</label>
-                        <div class="input-wrapper"><span class="input-icon">✉</span><input class="form-input"
+                        <div class="input-wrapper"><span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><input class="form-input"
                                 id="correo" name="correo" type="text" placeholder="Tu usuario o correo"
                                 autocomplete="username" required /></div>
                     </div>
                     <div class="form-group" id="passwordFields"><label class="form-label" for="contrasena">Contraseña</label>
-                        <div class="input-wrapper"><span class="input-icon">🔒</span><input class="form-input"
+                        <div class="input-wrapper"><span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><input class="form-input"
                                 id="contrasena" name="contrasena" type="password" placeholder="Escribe tu contraseña"
                                 autocomplete="current-password" required /><button class="password-toggle"
                                 id="passwordToggle" type="button" aria-label="Mostrar contraseña"
@@ -893,7 +979,7 @@
                     <div class="form-meta"><label class="remember-option"><input id="recordarme"
                                 type="checkbox" />Mantener sesión iniciada</label><a class="forgot-link" href="recuperar-contrasena.html">¿Olvidaste tu contraseña?</a></div>
                     <button class="login-button" id="loginButton" type="submit"><span
-                            class="button-spinner"></span><span class="button-icon">→</span><span
+                            class="button-spinner"></span><span class="button-icon" aria-hidden="true">→</span><span
                             id="buttonText">Ingresar al portal</span></button>
                     <div class="login-message" id="loginMessage" role="alert" aria-live="polite"><span
                             class="message-icon" id="messageIcon"></span>
@@ -913,6 +999,7 @@
                     <p><strong>iPhone:</strong> abre esta página en Safari, toca «Compartir» y elige «Agregar a inicio». Activa «Abrir como app web» si aparece.</p>
                 </details>
                 <div class="login-security"><span>●</span>Conexión protegida con autenticación segura</div>
+                <p class="mj-credit">Desarrollado por <strong>Listo en Línea</strong> · 2026</p>
             </div>
         </section>
     </main>
