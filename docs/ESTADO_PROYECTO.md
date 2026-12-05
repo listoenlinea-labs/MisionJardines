@@ -1,19 +1,18 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 3/dic/2026, 23:27, America/Mexico_City.
-**SHA de main consultado:** `b81a2cb185f56402b3a58ecc09a391bd73d4b03f`.
+**Última revisión:** 4/dic/2026, 23:27, America/Mexico_City.
+**SHA de main consultado:** `7533d8ed47a3797c987e00a0381dd39db1a3c990`.
 **Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes,
-comparación de main desde `c90f5fc86586c63bf7d7eb4cf73d6260f9e5224f`,
-historial de 14 commits, PR #501/#510–#513, PR abiertos, archivos de prueba y evidencia
-de checks en GitHub. Se excluyó `04ab838408c63233c328206c3b402b78b4daef32`,
-dedicado exclusivamente a la bitácora anterior. Los PR #510–#513 están fusionados;
+comparación de main desde `b81a2cb185f56402b3a58ecc09a391bd73d4b03f`,
+historial de 14 commits, PR #501/#514–#517, PR abiertos, archivo de prueba y evidencia
+de checks en GitHub. Se excluyó `551ee4ab43a722cf306da053a81576a85d5b67a3`,
+dedicado exclusivamente a la bitácora anterior. Los PR #514–#517 están fusionados;
 #501 permanece abierto y fuera de main. No hay revertidos nuevos. Los cuatro merges y
-el head de #501 devuelven cero workflows y cero estados. Los cuerpos de #510–#513
-conservan texto «No fusionado» ya desactualizado frente al estado efectivo de GitHub.
-No hay confirmaciones nuevas accesibles del usuario sobre despliegue, MySQL/Google,
-Excel, navegador/iPhone, Cámaras/HLS, Casa Club o pruebas físicas. No se consultaron
-Hostinger, MySQL, Google, C3 o producción directamente y esta revisión no ejecutó SQL,
-reservas, pagos, importaciones, correos, llamadas, escrituras C3 ni pruebas físicas.
+el head de #501 devuelven cero workflows y cero estados.
+No hay confirmaciones nuevas accesibles del usuario sobre despliegue, login, PWA,
+navegador/iPhone, cifras financieras, Hostinger, MySQL o pruebas físicas. No se
+consultaron Hostinger, MySQL, C3 o producción directamente y esta revisión no ejecutó
+SQL, pagos, reservas, importaciones, correos, llamadas, escrituras C3 ni pruebas físicas.
 No se publican credenciales, teléfonos, correos personales, direcciones de red,
 comprobantes ni contenido privado del padrón.
 
@@ -21,6 +20,42 @@ Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
 [reglas de pagos/C3](PAGOS_ACCESO_C3.md). Este archivo conserva estado y evidencia;
 no redefine las reglas de negocio ni sustituye las fuentes originales.
+
+## Implementado en main el 4/dic/2026
+
+Los PR [#514](https://github.com/listoenlinea-labs/MisionJardines/pull/514),
+[#515](https://github.com/listoenlinea-labs/MisionJardines/pull/515) y
+[#516](https://github.com/listoenlinea-labs/MisionJardines/pull/516) rediseñan
+visualmente el login sin cambiar autenticación, backend, base de datos o permisos. #514
+añade identidad residencial, saludo animado, ilustración SVG/CSS local, mejores tamaños
+táctiles, autocompletado y compatibilidad con `prefers-reduced-motion`, conservando
+scripts, IDs, enlaces, recuperación, registro y PWA. #515 aumenta la presencia del logo
+y #516 lo sustituye exclusivamente en el login por un emblema SVG local con fondo verde,
+sin cambiar el icono PWA ni otros módulos. Falta comprobar encuadre, animación, scroll,
+autocompletado, roles y rendimiento en Safari/Chrome móvil y escritorio.
+
+El PR [#517](https://github.com/listoenlinea-labs/MisionJardines/pull/517) permite
+seleccionar una columna mensual completa de la gráfica financiera de Inicio, incluso si
+las tres series están en cero. Sin recargar ni consultar de nuevo la API, sincroniza la
+franja naranja, etiqueta, resumen, cuotas recaudadas, comparación y selector móvil; para
+el periodo actual conserva total/variación del backend y para históricos usa las cuotas
+de la serie y el mes anterior disponible sin inventar comparativos. Conserva selección
+al filtrar o redimensionar, acceso por teclado/táctil, Agenda giratoria y colores
+existentes. Es frontend y pruebas: no modifica backend, MySQL, pagos, cuotas, saldos,
+ZKTeco o Conmutador.
+
+Los cuatro merges devuelven cero workflows y cero estados. En
+`tests/ui-inicio-finanzas-interactivo.test.cjs` existen cinco bloques `node:test`
+en main; #517 declara diez comprobaciones de regresión aisladas sobre móvil/escritorio,
+franja única, filtros, resumen/selector, extremos, negativos y controles previos.
+#514–#516 declaran verificaciones estáticas de IDs, enlaces, scripts, transparencia y
+referencia del asset. No se ejecutó ni publicó una suite completa y no hay evidencia de
+despliegue o navegador/dispositivo real.
+
+El PR [#501](https://github.com/listoenlinea-labs/MisionJardines/pull/501) sigue
+**abierto y no implementado en main**. Su margen/área segura del encabezado móvil de
+Seguridad conserva cero workflows y cero estados y continúa pendiente de validación
+visual.
 
 ## Implementado en main el 3/dic/2026
 
@@ -1138,6 +1173,7 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 
 | Área | Estado | Evidencia y límites |
 | --- | --- | --- |
+| Login: identidad visual residencial | #514–#516 implementados; despliegue y QA visual pendientes | Rediseño local/autocontenido, logo más visible y emblema limpio sin cambiar autenticación, backend, BD, permisos o PWA. No se probó en Safari/Chrome o dispositivos reales |
 | Residentes: tabla, filtros y LOV | #510/#511 implementados; QA visual y suite completa pendientes | Ajustes de presentación, selección y búsqueda; ID de vivienda oculto solo en UI y conservado internamente/Excel. No cambia backend, datos o pagos |
 | Eventos de Casa Club para Seguridad | #512/#513 implementados como consulta; integración real pendiente | Reemplaza temporalmente Cámaras en navegación, comparte disponibilidad y limita detalle a calle/número. No permite operar reservas y no acredita MySQL/Google, roles o navegador real |
 | Padrón, renta y destinatario de recibos | #505–#507 implementados en main; migración/Excel/correo/PDF reales pendientes | Edición por vivienda, importación versionada, correo de inquilino y destinatario propietario/inquilino. No acredita MySQL, datos, correo, PDF o contabilidad de producción |
@@ -1219,7 +1255,7 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 | Correo de recibos | Implementado en main; configuración y entrega real pendientes | #348 envía el PDF oficial con límite por folio/actor; #349 aísla `MJ_GMAIL_SMTP_*` del SMTP existente sin fallback; #350 admite destinatario de una operación; #351 corrige proyectoId; #353 permite guardar contacto y confirma solo tras aceptación SMTP. No se configuró Hostinger ni se envió correo en esta revisión |
 | Seguridad, pluma y cámaras | Parcialmente implementado; hardware no verificado | PR #159 reutiliza el endpoint de pluma y prepara proxy HLS; #163 añade diagnóstico; #164 retira el visor Dahua de Seguridad, conservando backend/documentación. PR #189 habilita Inicio operativo a Seguridad con visitas de hoy y accesos sin salida, sin finanzas. Falta gateway RTSP→HLS, despliegue y pruebas con cuentas/hardware reales |
 | Visibilidad del padrón | Filtros de lectura en main; objetivo 231 pendiente de producción | #177–#178 filtran Guadalajara 707 y Valle de México 3614. #318–#319 ocultan TEST-001/002 de módulos operativos y ZKTeco sin borrar historial, pagos o TAGs. Falta desplegar y confirmar 231 viviendas y ausencia de ambas pruebas en consultas reales |
-| Finanzas históricas y dashboard | Reportes, ajustes y vista por proyecto en main; producción no verificada | #327–#333 cubren comparativos, criterio por período y ajustes auditados; #337 añade el gasto PROYECTO. #348 cambia tarjetas, dona y calle al proyecto extraordinario activo y exporta libros completos por proyecto. Falta cotejo MySQL, permiso ALTER, despliegue, apertura en Excel y prueba visual |
+| Finanzas históricas y dashboard | Reportes/vista por proyecto y selección mensual #517 en main; producción no verificada | #327–#333/#337/#348 cubren comparativos, ajustes y proyecto extraordinario; #517 sincroniza columna, resumen y selector sin recarga. Falta cotejo MySQL, despliegue, Excel y prueba visual/táctil |
 | Cuotas para Seguridad | Cálculo compartido implementado en main; producción no verificada | #140 creó la vista sin PII. #294 sustituye su criterio independiente por el mismo cálculo/clasificador de Pagos y Análisis, considerando tarifa, exenciones, anticipos y abonos parciales. La regresión Atotonilco 752 está cubierta con fixtures; no se consultó la DB real ni se confirmó despliegue |
 | Respaldos Google Drive | Mantenimiento y proyectos implementados en main; OAuth y archivos reales pendientes | #323–#325 incorporan Picker, PDF de mantenimiento y Excel separado; #331 corrige Picker oculto. #341 añade recibos -P, ZIP y respaldo Drive por proyecto/año sin mezclar Excel de mantenimiento. Requiere configuración segura, permisos reales y validación de reintentos/nombres; no se conectó Drive en esta revisión |
 | Históricos Google Sheets | Backend/staging opcional conservado; controles retirados de Análisis | PR #140 añadió lectura OAuth y preparación idempotente, deshabilitadas por defecto. PR #187 retiró solo la tarjeta y el script de esa vista; no borró archivo, endpoint, tabla ni datos. Requiere decisión explícita, migración y validación antes de activar |
@@ -1277,6 +1313,9 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 4/dic/2026 | Merges #514–#517 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en los cinco refs | No hay CI observable; #501 permanece fuera de main |
+| 4/dic/2026 | `tests/ui-inicio-finanzas-interactivo.test.cjs` en main | **5 bloques `node:test` presentes**; #517 declara **10** comprobaciones aisladas; sin comando/log de suite completa | Evidencia focalizada, no suite verde ni navegador real |
+| 4/dic/2026 | Validaciones estáticas declaradas por #514–#516 | IDs/enlaces/scripts conservados; transparencia y referencia SVG revisadas | No prueban login, roles, autocompletado, PWA, rendimiento, encuadre o animación desplegados |
 | 3/dic/2026 | Merges #510–#513 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en los cinco refs | No hay CI observable; #501 permanece fuera de main |
 | 3/dic/2026 | Seis archivos de prueba afectados de Residentes, permisos y Eventos | **32 bloques `node:test` presentes** (6 + 4 + 3 + 2 + 5 + 12); sin comando/log conjunto | Evidencia de código, no suite verde ni integración |
 | 3/dic/2026 | Validaciones aisladas declaradas por #510–#513 | Sintaxis y formato/búsqueda; render sin ID; fechas/domicilio; **3** simulaciones UI de #513 | Resultados puntuales; no prueban MySQL/Google, Hostinger, roles, navegador o dispositivo real |
@@ -1509,6 +1548,8 @@ el índice ni publica datos personales o contenido adicional del padrón.
 
 | Pendiente | Qué falta para cerrarlo |
 | --- | --- |
+| Login visual #514–#516 | Desplegar y probar Safari/Chrome en escritorio/iPhone/Android: encuadre del emblema y hojas, fondo/transparencia, animación y reduced-motion, scroll, teclado/autocompletado, recordar sesión, recuperación, registro, roles e instalación PWA. Medir carga en dispositivos reales sin cambiar autenticación |
+| Inicio financiero #517 | Ejecutar la suite Node completa con comando/log y validar navegador táctil/teclado: meses con ceros/negativos, primero/último, periodo actual vs histórico, franja única, filtros, redimensionado, resumen/cuotas/comparación/selector, Agenda, tooltips y ausencia de recarga o consulta adicional. Cotejar cifras con backend/MySQL sin ejecutar pagos |
 | Residentes #510/#511 | Ejecutar suite Node con comando/log y validar visualmente escritorio/iPhone: orden de Excel, seis filtros, scroll interno, fila seleccionada por clic/teclado, teléfonos con/sin espacios, LOV simples/múltiples y modales. Confirmar que el ID siga disponible solo donde es técnico y que exportar/importar no cambie |
 | Eventos Casa Club #512/#513 | Desplegar frontend/backend coordinadamente en entorno de ensayo y probar roles Administración/Seguridad, disponibilidad compartida, periodo de 365 días, reservado/en revisión, domicilio conciliado/no conciliado, expiración, fallo parcial/HTTP, reentrada, cambio de mes, pestaña y respuestas antiguas. Validar MySQL/Google y móvil sin crear/cancelar reservas ni exponer datos |
 | Padrón/Excel/renta #505–#507 | Respaldar y probar en clon la migración aditiva, columnas nullable, versión/conflictos, importación atómica/rollback, duplicados, persona compartida, terminar renta y roles. Descargar plantilla nueva; validar Excel exportar/editar/importar y destinatario propietario/inquilino sin mezclar contactos ni alterar pagador histórico |
@@ -1657,6 +1698,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-12-04
+
+- Main consultado a las 23:27, America/Mexico_City, en `7533d8ed47a3797c987e00a0381dd39db1a3c990`, 14 commits por delante del SHA guardado.
+- Se excluyó `551ee4a`, que solo actualizó esta bitácora. Los PR #514–#517 están fusionados; #501 continúa abierto y fuera de main. No hay revertidos nuevos.
+- #514–#516 rediseñan visualmente el login y su emblema sin cambiar autenticación/BD; #517 hace seleccionable el mes de la gráfica financiera y sincroniza el resumen sin recarga/API nueva. Ningún merge acredita despliegue, datos o navegador real.
+- Los cuatro merges y el head de #501 devuelven cero workflows y cero estados. Hay cinco bloques Node en el archivo focalizado; #517 declara diez comprobaciones aisladas y #514–#516 validaciones estáticas, sin suite completa.
+- No hubo confirmaciones nuevas accesibles sobre login/PWA, navegador/iPhone, cifras, Hostinger o MySQL. Esta revisión no consultó producción ni ejecutó SQL, pagos, reservas, importaciones, llamadas, TAGs o pruebas físicas.
 
 ### 2026-12-03
 
