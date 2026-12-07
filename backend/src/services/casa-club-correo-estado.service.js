@@ -9,7 +9,7 @@ const pesos=n=>Number(n||0).toLocaleString('es-MX',{style:'currency',currency:'M
 function asunto(estado,domicilio){
  if(!['PENDIENTE','ALERTA','CONFIRMADA'].includes(estado))throw Error('Estado de correo inválido');
  const casa=String(domicilio||'Vivienda registrada').replace(/[\r\n]+/g,' ').trim().toLocaleLowerCase('es-MX').replace(/^\p{L}/u,c=>c.toLocaleUpperCase('es-MX'));
- return 'Fwd: Misión Jardines | '+estado+' - Su reservación de Casa Club – '+casa;
+ return 'Misión Jardines | '+estado+' - Su reservación de Casa Club – '+casa;
 }
 function encolar(estado,motivo=null){
  return {avisoEstadoPendiente:estado,avisoEstadoMotivo:motivo,avisoEstadoEnviadoEn:null};
