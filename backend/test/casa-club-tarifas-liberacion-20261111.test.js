@@ -48,7 +48,8 @@ test('liberar reserva aprobada deja historial de pago y desbloquea la fecha',asy
   id:22,estatus:'APROBADA',pagado:true,fecha:'2027-01-20',correo:'vecino@example.com',notas:'',
   update:async v=>{cambio=v;}
  }));
- t.mock.method(email,'enviarAvisoCasaClub',async data=>{enviado=data;});
+ const estado=require('../src/services/casa-club-correo-estado.service');
+ t.mock.method(estado,'intentar',async id=>{assert.equal(id,22);enviado=estado.mensaje('ALERTA',{id:22,fecha:'2027-01-20',pagado:true,correo:'vecino@example.com'},'LIRIOS 32');return true;});
  const res=respuesta();
  await club.liberar({usuario:{rol:'ADMINISTRADOR',usuarioId:9},params:{id:22},body:{motivo:'Solicitante canceló el evento'}},res);
  assert.equal(res.code,200);

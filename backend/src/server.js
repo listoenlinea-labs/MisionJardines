@@ -68,6 +68,7 @@ async function iniciarServidor() {
             require('./services/banco-correo-worker.service').iniciar();
             require('./services/casa-club-google-sync.service').start();
             require('./services/casa-club-recordatorio-pago.service').start();
+            require('./services/casa-club-correo-estado.service').start();
         });
     } catch (error) {
         console.error(

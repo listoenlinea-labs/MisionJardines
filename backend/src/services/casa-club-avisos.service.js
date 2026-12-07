@@ -1,5 +1,6 @@
 const cuentaOficial=require('./pagos-cuenta-oficial.service');
 const correo=require('./email.service');
+const correoEstado=require('./casa-club-correo-estado.service');
 
 const emailValido=value=>/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value);
 function whatsappMexico(value){
@@ -91,6 +92,7 @@ function textoPago(datos){
   'Al abrir el enlace de comprobante verás el folio, la vivienda y la fecha de TU solicitud pendiente; ahí podrás adjuntar el archivo y consultar su estado.',
   'No compartas el enlace con otras personas.',
   '',
+  'Puedes pagar en efectivo con Administración para que registre y confirme tu pago.',
   'El envío de una captura no confirma el pago. La reservación se confirma únicamente con una validación bancaria o una verificación acreditada por Administración.',
   '',
   'Atentamente,',
@@ -138,6 +140,7 @@ function htmlPago(datos){
       '<a href="'+x(datos.enlaceCarga||'#')+'" style="display:inline-block;vertical-align:middle;margin:6px;background:#d8741c;padding:14px 19px;border-radius:11px;color:#fff;font-size:14px;font-weight:bold;text-decoration:none">Subir comprobante de '+x(datos.folio)+'</a>'+
       '<a href="'+x(datos.enlaceMisReservas||'#')+'" style="display:inline-block;vertical-align:middle;margin:6px;border:1px solid #b9d0e5;background:#f0f7fd;padding:13px 19px;border-radius:11px;color:#284e73;font-size:14px;font-weight:bold;text-decoration:none">Ver mis reservaciones</a>'+
     '</div>'+
+    '<p style="font-size:13px;line-height:1.65">Si prefieres pagar en efectivo, acércate a Administración para que registre y confirme tu pago.</p>'+
     '<p style="font-size:12px;line-height:1.65;color:#657488">El botón abre el expediente de tu solicitud y muestra la fecha y la vivienda antes de adjuntar el archivo. No compartas este enlace. La captura enviada no acredita por sí sola un depósito.</p>'+
    '</td></tr></table><footer style="padding:17px 25px 17px 32px;background:#f6f9fa;border-top:1px solid #ecf0f2;color:#69798a;font-size:12px">Administración de Misión Jardines</footer>'+
   '</div></body></html>';
@@ -165,7 +168,7 @@ async function notificar(row,datos,config){
  const fechaSolicitud=new Date(row.creadoEn||new Date()).toLocaleString('es-MX',{
   timeZone:'America/Mexico_City',dateStyle:'medium',timeStyle:'short'});
  const resultados=await Promise.allSettled([
-  correo.enviarAvisoCasaClub({destinatario:row.correo,asunto:'Misión Jardines | '+datos.folio+' | '+fechaVisible(datos.fecha),
+  correo.enviarAvisoCasaClub({destinatario:row.correo,asunto:correoEstado.asunto('PENDIENTE',datos.conceptoTransferencia),
    texto:textoPago({...datos,fechaSolicitud:fechaSolicitudDia}),
    html:htmlPago({...datos,fechaSolicitud:fechaSolicitudDia})}),
   Promise.resolve(false), // No enviar instrucciones al WhatsApp del residente.
@@ -193,16 +196,14 @@ async function notificarConfirmacionBancaria(data){
   '\nComprobante: '+folio+'\nFecha del depósito: '+data.fechaPago+
   '\nEl comprobante y el recibo están disponibles en Misión Jardines → Pagos; Administración puede consultarlos desde Casa Club.';
  const correos=[
-  {destinatario:data.correo,asunto:'Casa Club · Tu reserva del '+fecha+' está confirmada',
-   texto:'Hola '+String(data.solicitante||'')+'.\n'+resumen},
   {destinatario:process.env.CASA_CLUB_ADMIN_CORREO,
    asunto:'Casa Club · Pago validado automáticamente · CC-'+data.id,
    texto:resumen}
  ].filter(x=>emailValido(String(x.destinatario||'')));
- const resultados=await Promise.allSettled(correos.map(x=>correo.enviarAvisoCasaClub(x)));
+ const [residente,...resultados]=await Promise.allSettled([correoEstado.intentar(data.id),...correos.map(x=>correo.enviarAvisoCasaClub(x))]);
  resultados.forEach((r,i)=>{
-  if(r.status==='rejected')console.warn('[Casa Club] Aviso de confirmación SMTP no aceptado (destino '+(i===0?'residente':'Administración')+').');
+  if(r.status==='rejected')console.warn('[Casa Club] Aviso de confirmación SMTP no aceptado (destino '+'Administración'+').');
  });
- return {intentos:correos.length,aceptados:resultados.filter(x=>x.status==='fulfilled').length};
+ return {intentos:1+correos.length,aceptados:Number(residente.status==='fulfilled'&&residente.value===true)+resultados.filter(x=>x.status==='fulfilled').length};
 }
 module.exports={configuracion,datosBancarios,textoPago,emailValido,whatsappMexico,limitePago,importe,instrucciones,notificar,notificarConfirmacionBancaria};
