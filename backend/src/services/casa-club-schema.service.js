@@ -16,6 +16,7 @@ async function asegurarCasaClub(){
  const {DataTypes}=require('sequelize');
  const qi=db.getQueryInterface(),cols=await qi.describeTable('reservas_casa_club');
  if(!cols.fecha_limite_pago)await qi.addColumn('reservas_casa_club','fecha_limite_pago',{type:DataTypes.DATEONLY,allowNull:true});
+ if(!cols.recordatorio_pago_enviado_en)await qi.addColumn('reservas_casa_club','recordatorio_pago_enviado_en',{type:DataTypes.DATE,allowNull:true});
  if(!cols.reglamento_version)await qi.addColumn('reservas_casa_club','reglamento_version',{type:DataTypes.STRING(60),allowNull:true});
  if(!cols.reglamento_aceptado_en)await qi.addColumn('reservas_casa_club','reglamento_aceptado_en',{type:DataTypes.DATE,allowNull:true});
  if(!cols.token_pago_publico_hash)await qi.addColumn('reservas_casa_club','token_pago_publico_hash',{type:DataTypes.STRING(64),allowNull:true,unique:true});

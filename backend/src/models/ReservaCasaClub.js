@@ -22,6 +22,7 @@ const ReservaCasaClub = db.define('ReservaCasaClub', {
  pagado:{type:DataTypes.BOOLEAN,allowNull:false,defaultValue:false},
  fechaPago:{type:DataTypes.DATEONLY,allowNull:true,field:'fecha_pago'},
  fechaLimitePago:{type:DataTypes.DATEONLY,allowNull:true,field:'fecha_limite_pago'},
+ recordatorioPagoEnviadoEn:{type:DataTypes.DATE,allowNull:true,field:'recordatorio_pago_enviado_en'},
  folio:{type:DataTypes.STRING(60),allowNull:true},
  notas:{type:DataTypes.STRING(600),allowNull:true},
  revisadoPor:{type:DataTypes.BIGINT.UNSIGNED,allowNull:true,field:'revisado_por'},
