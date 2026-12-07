@@ -1,27 +1,66 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 5/dic/2026, 23:30, America/Mexico_City.
-**SHA de main consultado:** `0ceda46ec93b3f71ddf1c53118492fb45fd81112`.
+**Última revisión:** 6/dic/2026, 23:29, America/Mexico_City.
+**SHA de main consultado:** `276aa82588190c570688f05f64b94cc85926b0b6`.
 **Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes,
-comparación de main desde `7533d8ed47a3797c987e00a0381dd39db1a3c990`,
-historial de un commit, PR abiertos y evidencia de checks en GitHub. El único avance
-fue `0ceda46ec93b3f71ddf1c53118492fb45fd81112`, dedicado exclusivamente a la
-bitácora del 4/dic y excluido del trabajo de producto. No hay commits o PR de producto
-nuevos ni revertidos nuevos. El PR #501 continúa abierto, sin fusionar y fuera de main.
-El commit documental y el head de #501 devuelven cero workflows y cero estados; no se
-identificaron pruebas automatizadas nuevas.
-No hay confirmaciones nuevas accesibles del usuario sobre despliegue, login/PWA,
-navegador/iPhone, Hostinger, MySQL, C3 o pruebas físicas. Se conservan el resumen
-operativo, las reglas vigentes, el historial de pruebas confirmadas y todos los
-pendientes anteriores. Esta revisión no consultó producción ni ejecutó SQL, pagos,
-reservas, importaciones, correos, llamadas, escrituras C3 o pruebas físicas. No se
-publican credenciales, teléfonos, correos personales, direcciones de red, comprobantes
-ni contenido privado del padrón.
+comparación de main desde `0ceda46ec93b3f71ddf1c53118492fb45fd81112`,
+historial de 14 commits, PR #501/#518–#520, PR abiertos, workflow, jobs y log de GitHub
+Actions. Se excluyó `4646d6e6e467f4d532080810d38f780c8ee6fa4f`, dedicado
+exclusivamente a la bitácora anterior. Los PR #518 y #519 están fusionados; #520 fue
+cerrado sin fusionar como duplicado e incorporado en #519. #501 permanece abierto y
+fuera de main. No hay revertidos nuevos.
+El head de #519 tiene dos ejecuciones fallidas de «Verificar finanzas»; la última,
+#1764, terminó con 24 de 34 grupos de verificación exitosos y 10 fallidos. Los merges
+#518/#519 y el head de #501 no tienen workflows o estados propios. El PR atribuye 27
+fallos únicos a regresiones heredadas reproducidas en main; esto evita asignarlos sin
+evidencia a los cambios nuevos, pero la suite completa no está verde.
+No hay confirmaciones nuevas accesibles del usuario sobre despliegue, modales,
+comprobantes reales, OCR/Titan, navegador, Hostinger, MySQL, C3 o pruebas físicas. No
+se consultaron producción, buzones, banco, MySQL o C3 directamente y esta revisión no
+ejecutó SQL, pagos, acreditaciones, importaciones, correos, llamadas, escrituras C3 ni
+pruebas físicas. No se publican credenciales, teléfonos, correos personales, datos
+bancarios, comprobantes ni contenido privado del padrón.
 
 Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
 [reglas de pagos/C3](PAGOS_ACCESO_C3.md). Este archivo conserva estado y evidencia;
 no redefine las reglas de negocio ni sustituye las fuentes originales.
+
+## Implementado en main el 6/dic/2026
+
+El PR [#518](https://github.com/listoenlinea-labs/MisionJardines/pull/518) reemplaza
+las alertas, confirmaciones y solicitudes de datos nativas del frontend propio por un
+componente compartido con estados visuales por tipo de acción. Conserva mensajes,
+valores iniciales, validaciones, palabra ANULAR y doble confirmación de revocación;
+Cancelar, X, Escape o abandonar la sección no autorizan cambios. Admite modales
+anidados, navegación por iframe y fallback sin `showModal`, sin interceptar permisos,
+instalación PWA, impresión u otros diálogos del navegador. No añade dependencias ni
+modifica MySQL, permisos o reglas de negocio del backend.
+
+El PR [#519](https://github.com/listoenlinea-labs/MisionJardines/pull/519) protege
+operaciones asíncronas: congela solicitudes y revalida vivienda/rol/identidad al
+verificar cuentas; captura IDs/payloads antes de esperar confirmaciones financieras,
+cancela si cambia el contexto y pausa sincronización mientras se decide; además conserva
+avisos en cola FIFO sin permitir confirmaciones competidoras. También integra el alcance
+del PR [#520](https://github.com/listoenlinea-labs/MisionJardines/pull/520), cerrado sin
+fusionar como duplicado: permite recibir comprobantes con banco, beneficiario, referencia
+u hora incompletos y completar importe/fecha, pero separa recepción de acreditación.
+OCR inconcluso o discrepancias quedan `PENDIENTE_VALIDACION`; se mantienen folios/hash,
+remitente, cuenta oficial, anti-duplicación y el bloqueo de evidencia ya usada. No requiere
+migración ni acredita ningún depósito real.
+
+La evidencia automatizada es mixta. En el workflow
+[Verificar finanzas #1764](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/47742887689),
+el comando `node --test backend/test/action-dialogs.test.js backend/test/action-dialogs-concurrency.test.js`
+pasó **13/13**, y los pasos de sintaxis, admisión flexible y extracción OCR también
+concluyeron correctamente. Sin embargo, el job completo falló: 24 de 34 grupos de
+verificación pasaron y 10 fallaron; la ejecución anterior #1763 también falló. El PR
+documenta 27 fallos únicos heredados reproducidos en main, pero no existe un run completo
+verde ni evidencia de Hostinger, MySQL, Titan, OCR real, navegador o comprobante real.
+
+El PR [#501](https://github.com/listoenlinea-labs/MisionJardines/pull/501) sigue
+**abierto y no implementado en main**. Su margen/área segura del encabezado móvil de
+Seguridad continúa pendiente de validación visual y no tiene workflows o estados.
 
 ## Implementado en main el 4/dic/2026
 
@@ -1175,6 +1214,8 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 
 | Área | Estado | Evidencia y límites |
 | --- | --- | --- |
+| Diálogos de acción y concurrencia | #518/#519 implementados; CI completa y QA visual pendientes | Componente común, cancelación segura, revalidación de contexto y cola FIFO. 13/13 pruebas focalizadas pasaron; el workflow completo falló y no hay navegador/Hostinger real |
+| CI financiera actual | Head #519 con dos runs fallidos; merge sin run propio | #1764: 24/34 grupos exitosos y 10 fallidos. El PR reproduce 27 fallos heredados en main; no atribuirlos automáticamente al cambio, pero tampoco declarar la suite verde |
 | Login: identidad visual residencial | #514–#516 implementados; despliegue y QA visual pendientes | Rediseño local/autocontenido, logo más visible y emblema limpio sin cambiar autenticación, backend, BD, permisos o PWA. No se probó en Safari/Chrome o dispositivos reales |
 | Residentes: tabla, filtros y LOV | #510/#511 implementados; QA visual y suite completa pendientes | Ajustes de presentación, selección y búsqueda; ID de vivienda oculto solo en UI y conservado internamente/Excel. No cambia backend, datos o pagos |
 | Eventos de Casa Club para Seguridad | #512/#513 implementados como consulta; integración real pendiente | Reemplaza temporalmente Cámaras en navegación, comparte disponibilidad y limita detalle a calle/número. No permite operar reservas y no acredita MySQL/Google, roles o navegador real |
@@ -1216,7 +1257,7 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 | Calendario Casa Club | Estados visuales implementados; datos no modificados | #420 usa Disponible/Reservada/En revisión/No disponible y bloquea fechas ocupadas; no sincroniza Google ni cambia MySQL |
 | Google Sheets Casa Club | Sincronización opt-in y fallback implementados; configuración real sigue fallando | #421 importa/exporta con idempotencia y prioridad MySQL; #422 conserva el calendario local ante HTTP 404 y bloquea fechas nuevas. Faltan corregir acceso, probar ambos sentidos y adaptar el Apps Script antiguo |
 | Casa Club: tarifas y flujo público | Implementado en main; migración, correo y operación real pendientes | #397 homologa importes nominales con respaldo; #398–#406 consolidan reglamento, cuenta oficial, enlace privado, OCR/Titan y vencimiento. No se ejecutó SQL ni se confirmó envío, depósito o reserva real |
-| OCR y conciliación flexible | Reporte más tolerante implementado; reglas vigentes en discrepancia | #403–#404 permiten reportar con importe/fecha/hora y dejar pendiente; Titan conserva guardas. Falta reconciliar requisitos bancarios y abonos parciales de AGENTS.md antes de producción |
+| OCR y conciliación flexible | Recepción tolerante #403–#404/#519 implementada; acreditación real pendiente | #519 admite campos incompletos y corrección manual de importe/fecha, pero OCR incierto o discrepancias quedan PENDIENTE_VALIDACION y conserva guardas Titan/duplicados. Falta reconciliar reglas y probar evidencia real controlada |
 | Tarjetas rojas Casa Club | Modelo, auditoría, sanción y UI implementados; MySQL/caseta pendientes | #407–#409 ligan tarjetas a vivienda, bloquean desde la cuarta y limitan PII para Seguridad. No toca TAGs/C3; faltan tablas, concurrencia, privacidad y prueba móvil |
 | Reserva móvil Casa Club | Guardar/Enviar y errores implementados; dispositivos reales pendientes | #408–#411 liberan fecha de registros cerrados, muestran errores específicos y separan preparación de envío. Falta publicar y validar Android/iPhone |
 | Seguridad móvil | Fichas horizontales implementadas; revisión visual pendiente | #412–#413 muestran siete renglones por vivienda y dejan Poner/quitar como único acceso a tarjetas rojas; API y permisos no cambian |
@@ -1315,6 +1356,9 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 6/dic/2026 | PR #519, workflow [Verificar finanzas #1764](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/47742887689) | **Failure:** 24/34 grupos exitosos y 10 fallidos; #1763 también falló | La suite completa no está verde. El PR reporta 27 fallos únicos heredados reproducidos en main; requieren diagnóstico, no atribución automática |
+| 6/dic/2026 | `node --test backend/test/action-dialogs.test.js backend/test/action-dialogs-concurrency.test.js` dentro de #1764 | **13 aprobadas, 0 fallidas** | Cubre contexto, cancelar/X/Escape, fallback, auditoría de diálogos nativos y cola; no prueba navegador/Hostinger |
+| 6/dic/2026 | Merges #518/#519 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en esos tres refs; el head de #519 sí conserva los dos runs fallidos anteriores | El merge no crea evidencia verde y #501 sigue fuera de main |
 | 5/dic/2026 | Commit documental `0ceda46` y head abierto #501, consulta GitHub de workflows/estado | **0 workflows y 0 estados** en ambos refs; sin pruebas nuevas | El único avance de main fue la bitácora anterior; #501 sigue fuera de main y no hay evidencia nueva de despliegue |
 | 4/dic/2026 | Merges #514–#517 y head abierto #501, consulta GitHub de workflows/estados | **0 workflows y 0 estados** en los cinco refs | No hay CI observable; #501 permanece fuera de main |
 | 4/dic/2026 | `tests/ui-inicio-finanzas-interactivo.test.cjs` en main | **5 bloques `node:test` presentes**; #517 declara **10** comprobaciones aisladas; sin comando/log de suite completa | Evidencia focalizada, no suite verde ni navegador real |
@@ -1551,6 +1595,8 @@ el índice ni publica datos personales o contenido adicional del padrón.
 
 | Pendiente | Qué falta para cerrarlo |
 | --- | --- |
+| Diálogos y concurrencia #518/#519 | Resolver primero CI; desplegar frontend versionado y probar escritorio/iPhone/Android: aceptar/cancelar/X/Escape, foco/teclado, fallback, modales anidados, cambio de sección/iframe, cola FIFO, doble confirmación, contexto cambiado y sincronización. Confirmar que ninguna cancelación, navegación o carrera produzca mutaciones |
+| Comprobantes flexibles #519/#520 | Con archivos ficticios/controlados, probar campos ausentes, edición de importe/fecha, hora opcional, OCR fallido/inconcluso, discrepancias, relectura, coincidencia explícita, duplicados, aviso usado, folio/hash/remitente/cuenta y rollback. Todo incierto debe permanecer PENDIENTE_VALIDACION; no usar depósitos reales ni acreditar por datos manuales |
 | Login visual #514–#516 | Desplegar y probar Safari/Chrome en escritorio/iPhone/Android: encuadre del emblema y hojas, fondo/transparencia, animación y reduced-motion, scroll, teclado/autocompletado, recordar sesión, recuperación, registro, roles e instalación PWA. Medir carga en dispositivos reales sin cambiar autenticación |
 | Inicio financiero #517 | Ejecutar la suite Node completa con comando/log y validar navegador táctil/teclado: meses con ceros/negativos, primero/último, periodo actual vs histórico, franja única, filtros, redimensionado, resumen/cuotas/comparación/selector, Agenda, tooltips y ausencia de recarga o consulta adicional. Cotejar cifras con backend/MySQL sin ejecutar pagos |
 | Residentes #510/#511 | Ejecutar suite Node con comando/log y validar visualmente escritorio/iPhone: orden de Excel, seis filtros, scroll interno, fila seleccionada por clic/teclado, teléfonos con/sin espacios, LOV simples/múltiples y modales. Confirmar que el ID siga disponible solo donde es técnico y que exportar/importar no cambie |
@@ -1632,7 +1678,7 @@ el índice ni publica datos personales o contenido adicional del padrón.
 | Conectividad C3, IP pública y recuperación | Desplegar #320–#322 y ejecutar Diagnosticar C3 desde el servidor. Confirmar etapa/código sin publicar IP o secretos; revisar IP pública/DDNS, NAT/port-forwarding TCP y contraseña. El reintento de #321 no corrige una IP cambiada. No existe en main actualización automática basada en la IP del navegador del administrador; diseñarla solo con autenticación fuerte, verificación C3 inequívoca, auditoría y rollback |
 | Dos pruebas históricas fallidas de edición de TAG | PR #205 restauró la conducta manual solicitada, pero `zkteco-vigencias.test.js` sigue 7/9 por expectativas antiguas de `editTag`. Diagnosticar, acordar el comportamiento esperado y repetir sin ocultar SQL/C3 divergentes |
 | Tres regresiones estructurales posteriores a los PR #138–#141 | Repetir la suite actual y confirmar si las expectativas antiguas de assets siguen fallando o ya fueron sustituidas; no declarar main verde sin ejecución nueva |
-| CI y regresiones históricas | #348–#350 tienen tres workflows exitosos; #351–#353 carecen de runs/estados. El run #350 pasa suites nuevas 8/8, 3/3, 7/7 y 8/8, pero conserva UI 4/6 y bancaria 87/88 como diagnósticos. Ejecutar las tres pruebas de proyectoId, C3 anulado y contactos guardados, además de suites anteriores aún omitidas; no declarar todo verde por `continue-on-error` |
+| CI y regresiones históricas | Resolver el estado rojo de #519: los runs #1763/#1764 fallaron; en #1764 pasaron 24/34 grupos y fallaron 10, aunque diálogos/concurrencia quedaron 13/13. Revisar los 27 fallos únicos que el PR reproduce en main, separar regresiones heredadas de nuevas, corregir o aislar con justificación y volver a ejecutar un workflow completo verde. Conservar la evidencia histórica #348–#353 y no declarar éxito por pasos diagnósticos o `continue-on-error` |
 | Auto-users por SMTP | La prueba individual anterior recibió correo. #297 añade alta individual sin envío automático. Falta desplegar y probar con una vivienda controlada: creación idempotente, invitación separada, enlace en incógnito, aceptación completa, reintento SMTP, duplicados y conservación del residente anterior |
 | Migración de cobranza por concepto | Respaldar DB, revisar y ejecutar manualmente `backend/sql/2026-10-18-cuotas-extraordinarias-casa-club.sql` primero en prueba; después correr consultas diagnósticas. No desplegar backend/frontend nuevo antes del esquema |
 | Padrón y relaciones condómino-vivienda | El CSV reporta 188 pares copiados sin faltantes y #318–#319 dejan en código el objetivo operativo de 231 al ocultar TEST-001/002. Falta desplegar, revisar respaldos/bitácora, confirmar 231 en MySQL desde otra conexión y verificar que casas reales, relaciones e indicadores financieros no se ocultaron ni alteraron |
@@ -1701,6 +1747,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-12-06
+
+- Main consultado a las 23:29, America/Mexico_City, en `276aa82588190c570688f05f64b94cc85926b0b6`, 14 commits por delante del SHA guardado.
+- Se excluyó `4646d6e`, que solo actualizó esta bitácora. Los PR #518/#519 están fusionados; #520 se cerró sin fusionar como duplicado incorporado en #519; #501 continúa abierto. No hay revertidos nuevos.
+- #518 unifica diálogos de acción; #519 protege confirmaciones concurrentes y admite comprobantes incompletos sin acreditarlos automáticamente. Merge no prueba despliegue, depósito, OCR/Titan, MySQL, navegador o C3 real.
+- El head de #519 tiene dos workflows fallidos. En #1764 pasaron 24/34 grupos y fallaron 10; diálogos/concurrencia pasaron 13/13. El PR reproduce 27 fallos heredados en main, por lo que requieren diagnóstico y la suite sigue no verde.
+- No hubo confirmaciones nuevas accesibles sobre despliegue, modales, comprobantes, banco, OCR/Titan, Hostinger, MySQL o pruebas físicas. Esta revisión no consultó producción ni ejecutó SQL, pagos, acreditaciones, TAGs, llamadas o pruebas físicas.
 
 ### 2026-12-05
 
