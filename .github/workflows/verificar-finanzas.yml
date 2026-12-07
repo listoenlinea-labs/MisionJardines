@@ -257,3 +257,26 @@ jobs:
           grep -E '^(not ok|# tests|# pass|# fail)' /tmp/mj-baseline.log || true
           echo "Resultado de la suite en main (0 si todas pasan): $resultado"
           exit 0
+
+      - name: Comparar fallos heredados de frontend y Casa Club contra main (diagnóstico)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          git fetch --depth=1 origin main
+          git worktree add /tmp/mj-baseline-grupos FETCH_HEAD
+          cd /tmp/mj-baseline-grupos
+          set +e
+          NODE_PATH="$GITHUB_WORKSPACE/backend/node_modules" node --test \
+            backend/test/casa-club-import-extra-reset-folios-20261111.test.js \
+            backend/test/casa-club-publico.test.js backend/test/casa-club.test.js \
+            backend/test/casa-club-tarifas-liberacion-20261111.test.js \
+            backend/test/diagnostico-buzon-pagos.test.js \
+            backend/test/mobile-condomino-padron-20261111.test.js \
+            backend/test/viviendas-visibles.test.js \
+            backend/test/finanzas-proyectos-correo-live.test.js \
+            backend/test/seguridad-sheets-mobile.test.js \
+            > /tmp/mj-baseline-grupos.log 2>&1
+          resultado=$?
+          grep -E '^(not ok|# tests|# pass|# fail)' /tmp/mj-baseline-grupos.log || true
+          echo "Resultado de grupos en main (0 si todas pasan): $resultado"
+          exit 0
