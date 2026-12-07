@@ -7,7 +7,7 @@ const sequelize=require('../src/config/database');
 const {PagoReportado}=require('../src/models');
 const banco=require('../src/services/banco-correo.service');
 const relectura=require('../src/services/pagos-relectura-ocr.service');
-const {solicitarReintento,elegible}=require('../src/services/pagos-reintento-validacion.service');
+const {solicitarReintento,solicitarActualizacionPendiente,elegible}=require('../src/services/pagos-reintento-validacion.service');
 
 const asset=p=>fs.readFileSync(path.join(__dirname,'../..',p),'utf8');
 const stub=t=>{
@@ -83,4 +83,11 @@ test('el navegador solo ofrece reintentar a pagos fallidos y usa API de la casa 
   assert.match(routes,/post\('\/:id\/reintentar-validacion', lecturaPagos, reintentarValidacion/);
   assert.match(background,/historialReintentos/);
   assert.match(js,/renderReceiptStatus\(actualizado\)/);
+});
+
+test('actualizar un reporte pendiente con lectura incierta relee el original y no aplica cuotas',async t=>{
+ stub(t);const pago=row({estatus:'PENDIENTE_VALIDACION',identificadoresVerificados:{revisionManual:true},verificacionBancaria:{etapa:'DATOS_INCOMPLETOS',horaNoInformada:true}});
+ t.mock.method(PagoReportado,'findOne',async()=>pago);
+ const r=await solicitarActualizacionPendiente({pagoId:32,casaId:738,ahora:new Date('2026-10-26T23:02:00Z')});
+ assert.equal(r.releer,true);assert.equal(pago.estatus,'PENDIENTE_VALIDACION');assert.equal(pago.verificacionBancaria.etapa,'REINTENTO_OCR');assert.equal(pago.verificacionBancaria.horaNoInformada,true);assert.equal(relectura.programarRelectura.mock.callCount(),1);
 });

@@ -4,7 +4,6 @@
 const {PagoReportado}=require('../models');
 const lector=require('./comprobante-lector.service');
 const parser=require('./comprobante-parser');
-const identificadores=require('./identificadores-bancarios.service');
 const bancoWorker=require('./banco-correo-worker.service');
 const admision=require('./pagos-admision-comprobante.service');
 const STATUS='PENDIENTE_VALIDACION';
@@ -13,9 +12,6 @@ function revision(raw){
   if(typeof raw==='string'){try{raw=JSON.parse(raw)}catch{return {}}}
   return raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
 }
-const centavos=x=>Math.round(Number(x)*100);
-const fecha=x=>String(x||'').slice(0,10);
-const hora=x=>String(x||'').slice(0,8);
 const limitar=x=>String(x||'').slice(0,480);
 
 async function releerComprobante(pagoId){

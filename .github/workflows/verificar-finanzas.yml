@@ -206,6 +206,9 @@ jobs:
       - name: Conciliación bancaria con concepto libre y aviso de uso único
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node --test backend/tests/banco-concepto-opcional.test.js backend/test/correo-solo-remitente.test.js backend/tests/banco-diagnostico-timeline.test.js backend/tests/diagnostico-importes-aviso-correlacionado.test.js backend/tests/identificadores-ocr-servidor-pago29.test.js
+      - name: Admisión flexible sin acreditar evidencia incierta
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: node --test backend/test/pagos-admision-comprobante.test.js backend/test/comprobante-ui.test.js backend/test/comprobante-campos.test.js
       - name: Extracción OCR de formatos bancarios y campos ambiguos
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node --test backend/test/comprobante-formatos-flexibles.test.js backend/test/comprobante-parser.test.js backend/test/comprobante-ocr-doble-lectura.test.js backend/test/comprobantes-candidatos-bancarios.test.js

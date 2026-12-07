@@ -510,7 +510,7 @@
         {titulo:'Resumen de la operación', campos:[
           ['Vivienda / reparto',p.reparto?.length?p.reparto.map(d=>d.calle+' · Casa '+d.numero+': '+money(d.monto)).join(' / '):String((p.casa?.calleCorrecta||p.calleSnapshot)||'')+' · Casa '+String(p.numeroCasaSnapshot||'')],
           ['Monto depositado',money(p.monto)],['Fecha de operación',p.fechaOperacion],
-          ['Hora del depósito',p.horaOperacion],['Tipo de cuota',p.tipoPago]
+          ['Hora del depósito',p.verificacionBancaria?.horaNoInformada?'No indicada':p.horaOperacion],['Tipo de cuota',p.tipoPago]
         ]},
         {titulo:'Identificación bancaria',campos:[
           ['Folio del reporte',p.folioReporte],['Folio del recibo',p.reciboFolio||'Pendiente'],
@@ -693,7 +693,7 @@
     function normalizeAmount(value) { const s = String(value || '').replace(/[^0-9.,]/g, ''); if (!s) return ''; const comma = s.lastIndexOf(','), dot = s.lastIndexOf('.'); const n = Number(comma > dot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')); return Number.isFinite(n) ? n.toFixed(2) : '' }
     function normalizeDate(v) { let m = String(v || '').match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/); if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0'); m = String(v || '').match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/); if (m) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); return '' }
     function normalizeTime(v) {
-      const m = String(v || '').match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/);
+      const m = String(v || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/);
       if (!m) return '';
       return m[1].padStart(2, '0') + ':' + m[2] + ':' + (m[3] || '00');
     }
@@ -832,9 +832,6 @@
         }
         if (scanRevision !== revision) return;
         ocrText = readings.join(MJComprobante.OCR_PASS_MARKER);
-        const beneficiary = config?.titular || 'MARIA DEL ROCIO BAHENA JUAREZ';
-        const suffix = config?.destinosUltimos4?.length ? config.destinosUltimos4 : [config?.destinoUltimos4 || '4409'];
-        const destination = MJComprobante.verifyDestination(ocrText, beneficiary, suffix);
         const extracted = MJComprobante.extract(ocrText);
         const candidatos = MJComprobante.candidatosOperacion(ocrText);
         const identificador = extracted.claveRastreo || extracted.referencia || extracted.folio || candidatos[0] ||
@@ -847,11 +844,6 @@
         $('operationDate').value = extracted.date || '';
         $('operationTime').value = extracted.time || '';
         const missing = !extracted.date || !extracted.time || !extracted.amount;
-        const camposFaltantes = [
-          ...(!extracted.date ? ['Fecha de operación'] : []),
-          ...(!extracted.time ? ['Hora de operación'] : []),
-          ...(!extracted.amount ? ['Monto depositado'] : [])
-        ];
         habilitarDatosComprobante(missing);
       } catch (error) {
         if (scanRevision !== revision) return;

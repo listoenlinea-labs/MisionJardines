@@ -49,7 +49,7 @@ async function solicitarReintento({pagoId,casaId,usuarioId,reservaCasaClubId=nul
     await pago.update({
       estatus:'PENDIENTE_VALIDACION',
       verificacionBancaria:{
-        version:1,etapa:'REINTENTO_OCR',
+        version:1,etapa:'REINTENTO_OCR',horaNoInformada:anterior.horaNoInformada===true||pago.identificadoresVerificados?.horaNoInformada===true,
         detalle:'Releyendo la imagen original mediante OCR antes de consultar el buzón bancario.',
         fechaRevision:null,avisosConsultados:0,avisosAutenticados:0,coincidencias:0,
         reintentos:numero+1,ultimoReintentoEn:ahora.toISOString(),
