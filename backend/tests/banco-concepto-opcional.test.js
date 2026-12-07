@@ -18,7 +18,8 @@ test('concepto ausente, vacío, genérico o equivocado no bloquea coincidencia b
   assert.equal(banco.corresponde(pago(), a, cfg), true);
   const result = diagnostico.evaluar(pago(), [a], [a]);
   assert.equal(result.etapa, 'COINCIDENCIA_VERIFICADA');
-  assert.equal('vivienda' in result.verificaciones, false);
+  assert.equal(result.verificaciones.vivienda, false);
+  assert.equal(result.metodoVinculo,'IDENTIFICADOR');
  }
 });
 test('concepto libre no salta monto, fecha, cuenta, remitente, vigencia ni identificador', () => {

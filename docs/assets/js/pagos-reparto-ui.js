@@ -11,7 +11,7 @@
   function paintStatus(message){status.textContent=message;status.classList.toggle('invalid',!valid());changed();}
   function reset(){values=new Map();plan=null;revision++;if(catalog)for(const input of list.querySelectorAll('input'))input.value='0';}
   async function actualizar(type,proofReady,ocrTotal,fecha,horaOperacion){
-   mode=type;total=ocrTotal;date=fecha;hour=horaOperacion||hour;ready=proofReady;plan=null;error='';loading=false;
+   mode=type;total=ocrTotal;date=fecha;hour=horaOperacion||'';ready=proofReady;plan=null;error='';loading=false;
    const current=++revision;
    if(catalog)for(const h of catalog.viviendas){const info=document.getElementById('allocationPlan'+h.casaId);if(info)info.textContent='';}
    box.hidden=!active();document.getElementById('residentAddress').hidden=true;
