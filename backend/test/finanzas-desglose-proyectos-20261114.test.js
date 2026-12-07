@@ -53,7 +53,7 @@ test('la edición de concepto se guarda usando monto anterior con confirmación'
  assert.match(js,/montoAnterior:old/);
  assert.match(js,/montoAnterior:base/);
  assert.match(js,/const newBase=kind==='total'\?amount-additional:amount/);
- assert.match(js,/window\.confirm\(message\)/);
+ assert.match(js,/await financeAsk\("save",message\)/);
  assert.match(js,/await load\(\)/);
 });
 

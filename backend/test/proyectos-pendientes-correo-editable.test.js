@@ -40,6 +40,7 @@ function fakeService({registered='registrado@example.com',sendError=null}={}){
   Usuario:{findAll:async()=>[]}
  };
  const dependencies={
+  './destinatario-recibo.service':require('../src/services/destinatario-recibo.service'),
   sequelize:{Op:{in:Symbol('in')}},
   '../models':models,
   './email.service':{enviarReciboAdjunto:async params=>{
@@ -49,12 +50,12 @@ function fakeService({registered='registrado@example.com',sendError=null}={}){
   }},
   './recibo-mantenimiento-analisis.service':{
    consultarPago:async()=>({recibo:{folio:'MJ-NOV-2026-TEST-G5-M'},
-    resumen:{monto:300},casa:{calle:'Gardenias',numero:5}}),
+    resumen:{monto:300},casa:{id:5,calle:'Gardenias',numero:5,correo:registered,enRenta:false}}),
    generarPdf:async()=>({buffer:Buffer.from('fakepdf'),nombreArchivo:'MJ-NOV-2026-TEST-G5-M.pdf'})
   },
   './recibo-extraordinario-analisis.service':{
    consultarPago:async()=>({recibo:{folio:'MJ-NOV-2026-TEST-G5-P'},
-    resumen:{monto:200,concepto:'Reparación de la calle'},casa:{calle:'Gardenias',numero:5}})
+    resumen:{monto:200,concepto:'Reparación de la calle'},casa:{id:5,calle:'Gardenias',numero:5,correo:registered,enRenta:false}})
   }
  };
  const mod={exports:{}};
@@ -120,4 +121,10 @@ test('la ruta de administración conserva middleware; no se abre un relay públi
  assert.match(js,/correoDestino/);
  assert.match(js,/await financeAsk\("send",'¿Enviar el recibo '/);
  assert.doesNotThrow(()=>new Function(js));
+});
+
+test('un destinatario que cambió durante la confirmación no se envía',async()=>{
+ const {api,sent}=fakeService();
+ await assert.rejects(api.enviar(request({correoDestino:'nuevo@example.com',destinatarioEsperado:'INQUILINO'})),e=>e.status===409);
+ assert.equal(sent.length,0);
 });

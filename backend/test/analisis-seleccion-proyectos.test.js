@@ -43,7 +43,7 @@ test('cambiar de pestaña o proyecto limpia la selección anterior; refrescar no
  assert.match(js,/let receiptSelectionScope=null/);
  assert.match(js,/const nextSelectionScope=concepto==='EXTRAORDINARIO'/);
  assert.match(js,/'EXTRAORDINARIO:'\+String\(activeProyectoId\|\|''\):concepto/);
- assert.match(js,/if\(receiptSelectionScope!==nextSelectionScope\)selectedReceiptHouseId=null/);
+ assert.match(js,/if\(receiptSelectionScope!==nextSelectionScope\)\{\s*selectedReceiptHouseId=null/);
  assert.match(js,/receiptSelectionScope=nextSelectionScope/);
  assert.match(js,/if\(!selectionAvailable\|\|!visible\.some\(h=>Number\(h\.casaId\)===selectedReceiptHouseId\)\)selectedReceiptHouseId=null/);
 });
