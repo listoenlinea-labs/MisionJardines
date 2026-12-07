@@ -814,6 +814,8 @@
   </style>
   <script src="assets/js/date-display.js?v=20261019"></script>
 <link rel="stylesheet" href="assets/css/button-interaction.css?v=20261203-lov">
+  <link rel="stylesheet" href="assets/css/action-dialogs.css?v=20261206-v1">
+  <script src="assets/js/action-dialogs.js?v=20261206-v1"></script>
 </head>
 
 <body class="page-visitas-v2">
@@ -1417,7 +1419,7 @@
       }catch(error){toast(error.message);}
       finally{button.disabled=false;}
     }
-    async function changeStatus(id, action) { const messages = { entrada: '¿Registrar la entrada de esta visita?', salida: '¿Registrar su salida?', cancelar: '¿Cancelar esta autorización?' }; if (!confirm(messages[action])) return; try { await api(`${API_BASE_URL}/visitas/${id}/${action}`, { method: 'PATCH', headers: headers(true) }); notifyVisitsChanged(); await loadVisits(); toast('Registro actualizado correctamente.') } catch (error) { toast(error.message) } }
+    async function changeStatus(id, action) { const messages = { entrada: '¿Registrar la entrada de esta visita?', salida: '¿Registrar su salida?', cancelar: '¿Cancelar esta autorización?' }; if (!await window.MJDialogs.ask(({entrada:'entry',salida:'exit',cancelar:'cancelVisit'}[action]),messages[action])) return; try { await api(`${API_BASE_URL}/visitas/${id}/${action}`, { method: 'PATCH', headers: headers(true) }); notifyVisitsChanged(); await loadVisits(); toast('Registro actualizado correctamente.') } catch (error) { toast(error.message) } }
     document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => closeModal(button))); document.querySelectorAll('.modal-shell').forEach(modal => modal.addEventListener('click', event => { if (event.target === modal) closeModal(modal) }));
     $('rolePreview').value = actualRole === 'SEGURIDAD' ? 'SEGURIDAD' : actualRole === 'CONDOMINO' ? 'RESIDENTE' : 'ADMIN'; if (!actualIsAdmin) document.querySelector('.mj-role-preview').style.display = 'none'; $('rolePreview').addEventListener('change', applyRole); $('newVisitButton').addEventListener('click',()=>openVisit()); $('refreshButton').addEventListener('click', loadVisits); $('visitStreet').addEventListener('change', () => fillNumbers('visitStreet', 'visitNumber')); $('demoStreet').addEventListener('change', () => { fillNumbers('demoStreet', 'demoNumber'); render() }); $('demoNumber').addEventListener('change', render); $('visitForm').addEventListener('submit', saveVisit);['filterText', 'filterNumber'].forEach(id => $(id).addEventListener('input', render));['filterStreet', 'filterStatus', 'filterType'].forEach(id => $(id).addEventListener('change', render)); $('clearFilters').addEventListener('click', () => { ['filterText', 'filterNumber'].forEach(id => $(id).value = '');['filterStreet', 'filterStatus', 'filterType'].forEach(id => $(id).value = ''); render() }); $('copyInvitation').addEventListener('click', async () => { try { await navigator.clipboard.writeText(lastInvitation); toast('Invitación copiada.') } catch { toast('No fue posible copiar automáticamente.') } });
     async function saveResidentVisit(event){
@@ -1444,7 +1446,7 @@
     }
     async function deleteResidentVisit(id){
       if(actualRole!=='CONDOMINO'||!Number.isSafeInteger(id)||id<=0)return;
-      if(!confirm('¿Eliminar esta visita registrada? Se notificará la cancelación a caseta.'))return;
+      if(!await window.MJDialogs.ask("deleteVisit",'¿Eliminar esta visita registrada? Se notificará la cancelación a caseta.'))return;
       try{
         await api(API_BASE_URL+'/visitas/'+id,{method:'DELETE',headers:headers(true)});
         notifyVisitsChanged();

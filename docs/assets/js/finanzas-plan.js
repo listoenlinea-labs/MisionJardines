@@ -467,7 +467,7 @@
   e.preventDefault();
   e.dataTransfer.dropEffect='move';
  });
- expenses.addEventListener('drop',e=>{
+ expenses.addEventListener('drop',async e=>{
   const row=e.target.closest('[data-expense]');if(!row)return;
   e.preventDefault();
   const expenseId=Number(row.dataset.expense);
@@ -488,7 +488,7 @@
    if(assignments.some(x=>x.egresoId===childId)){
     msg('Quita antes las asignaciones del gasto que deseas incluir en otro.',true);return;
    }
-   if(!window.confirm('¿Confirmas que «'+child.nombre+'» YA ESTÁ incluido en el importe de «'+parent.nombre+
+   if(!await window.MJDialogs.ask("group",'¿Confirmas que «'+child.nombre+'» YA ESTÁ incluido en el importe de «'+parent.nombre+
     '»? Se guardará la relación y no se sumará dos veces en este plan. El egreso original no se elimina.'))return;
    if(!rememberChange('agrupar «'+child.nombre+'» dentro de «'+parent.nombre+'»'))return;
    agrupaciones.push({hijoId:childId,padreId:expenseId});
@@ -499,7 +499,7 @@
   chooseSource(e.dataTransfer.getData('text/plain'));
   chooseExpense(expenseId);
  });
- expenses.addEventListener('click',e=>{
+ expenses.addEventListener('click',async e=>{
   const ungroup=e.target.closest('[data-ungroup]');
   if(ungroup){
    const childId=Number(ungroup.dataset.ungroup);
@@ -520,7 +520,7 @@
    if(excluded.includes(id)){if(!rememberChange('restaurar egreso del plan'))return;excluded=excluded.filter(x=>x!==id);msg('Gasto restaurado; pulsa Guardar plan.');}
    else{
     const row=expenseRows(true).find(x=>x.id===id);
-    if(!row||!window.confirm('¿Borrar «'+row.nombre+'» del plan? Se excluirá del cálculo, pero el movimiento original y su comprobante se conservarán.'))return;
+    if(!row||!await window.MJDialogs.ask("exclude",'¿Borrar «'+row.nombre+'» del plan? Se excluirá del cálculo, pero el movimiento original y su comprobante se conservarán.'))return;
     if(!rememberChange('excluir egreso del plan'))return;
     assignments=assignments.filter(a=>a.egresoId!==id);excluded.push(id);
     if(selectedExpenseId===id)selectedExpenseId=null;

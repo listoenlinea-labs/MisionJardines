@@ -362,7 +362,7 @@
    const params=payload();
    const confirmText='¿Guardar recibo manual para '+params.nombre+' por $'+params.monto.toLocaleString('es-MX')+
     ' MXN? Este documento no registra un pago en Análisis de cuotas.';
-   if(!window.confirm(confirmText))return;
+   if(!await window.MJDialogs.ask("saveReceipt",confirmText))return;
    saving=true;$('manualReceiptSave').disabled=true;
    writeStatus('manualReceiptStatus','Guardando recibo manual en su historial independiente…');
    const result=await json('',params);
@@ -408,7 +408,7 @@
 
  async function deleteReceipt(row,button){
   if(saving||button.disabled)return;
-  if(!window.confirm(
+  if(!await window.MJDialogs.ask("deleteReceipt",
     '¿Eliminar permanentemente el recibo manual '+row.folio+' de '+row.calle+' '+row.numeroCasa+
     '? No se podrá recuperar desde este historial. Esta acción no modifica cuotas, saldos, gráficas ni TAGs.'
   ))return;

@@ -137,7 +137,7 @@
    // Adjuntar archivos por sí solo no modifica ingresos ni egresos.
    if(!source||changed){
     const ok=await ctx.load();
-    if(!ok)alert('Concepto guardado. Actualiza Análisis para consultar el nuevo resumen.');
+    if(!ok)await window.MJDialogs.notice("warning",'Concepto guardado. Actualiza Análisis para consultar el nuevo resumen.');
    }
   }catch(error){status(error.message||'No se pudo guardar el concepto.');}
   finally{setBusy(false);}
@@ -146,13 +146,13 @@
   if(!source||busy)return;
   const ctx=context();
   if(!ctx||ctx.activeConcept!=='CASA_CLUB')return;
-  if(!confirm('¿Eliminar el concepto «'+source.concepto+'» por '+ctx.fmt(source.monto)+
+  if(!await window.MJDialogs.ask("deleteExpense",'¿Eliminar el concepto «'+source.concepto+'» por '+ctx.fmt(source.monto)+
    '? Se eliminará también su comprobante, y se conservará una auditoría.'))return;
   setBusy(true);status('Eliminando concepto...');
   try{
    await ctx.request('/egresos/'+Number(source.id)+'/casa-club',{anterior:snapshot(source)},'DELETE');
    resetProof();dlg.close();
-   const ok=await ctx.load();if(!ok)alert('Concepto eliminado. Actualiza el análisis para consultar las cifras.');
+   const ok=await ctx.load();if(!ok)await window.MJDialogs.notice("warning",'Concepto eliminado. Actualiza el análisis para consultar las cifras.');
   }catch(error){status(error.message||'No se pudo eliminar el concepto.');}
   finally{setBusy(false);}
  });

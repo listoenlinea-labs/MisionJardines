@@ -308,6 +308,8 @@
   </style>
   <script src="assets/js/date-display.js?v=20261019"></script>
 <link rel="stylesheet" href="assets/css/button-interaction.css?v=20261203-lov">
+  <link rel="stylesheet" href="assets/css/action-dialogs.css?v=20261206-v1">
+  <script src="assets/js/action-dialogs.js?v=20261206-v1"></script>
 </head>
 
 <body class="page-calendario">
@@ -757,7 +759,7 @@
     }
 
     async function deleteEvent(id) {
-      if (!confirm("¿Seguro que deseas eliminar este evento?")) return;
+      if (!await window.MJDialogs.ask("deleteEvent","¿Seguro que deseas eliminar este evento?")) return;
       try {
         await eventRepository.remove(id);
         events = events.filter(event => event.id !== id);
