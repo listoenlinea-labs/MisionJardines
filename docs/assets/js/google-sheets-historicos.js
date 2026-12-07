@@ -30,7 +30,7 @@
  });
  stage.addEventListener('click',async()=>{
    if(validPreview!==tipo.value)return;
-   if(!confirm('¿Guardar las filas como históricos pendientes de revisión? NO se registrarán pagos ni egresos contables automáticamente.'))return;
+   if(!await window.MJDialogs.ask("importHistory",'¿Guardar las filas como históricos pendientes de revisión? NO se registrarán pagos ni egresos contables automáticamente.'))return;
    stage.disabled=true;note.textContent='Preparando históricos…';
    try{
      const d=await call('preparar-historico',{method:'POST',body:JSON.stringify({tipo:tipo.value,confirmar:'IMPORTAR_A_REVISION'})});

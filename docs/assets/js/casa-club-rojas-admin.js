@@ -80,7 +80,7 @@
  $('clubRojasManageCards').addEventListener('click',async e=>{
   const btn=e.target.closest('[data-roja-retirar]');
   if(!btn||busy)return;
-  const motivoRetiro=prompt('Explica por qué debe retirarse esta tarjeta (al menos 5 caracteres):');
+  const motivoRetiro=await window.MJDialogs.input("removalReason",'Explica por qué debe retirarse esta tarjeta (al menos 5 caracteres):');
   if(motivoRetiro===null)return;
   if(motivoRetiro.trim().length<5){$('clubRojasManageStatus').textContent='El motivo del retiro debe tener al menos 5 caracteres.';return}
   busy=true;btn.disabled=true;

@@ -222,7 +222,7 @@
   $('closeDetail').focus({preventScroll:true});
  }
  async function remove(id){
-  if(!admin||working||!confirm('¿Eliminar este aviso del tablón? Esta acción no se puede deshacer.'))return;
+  if(!admin||working||!await window.MJDialogs.ask("deleteNotice",'¿Eliminar este aviso del tablón? Esta acción no se puede deshacer.'))return;
   working=true;$('removeNotice').disabled=true;
   try{await request('/'+encodeURIComponent(id),{method:'DELETE'});closeDetailModal(false);await load();toast('Aviso eliminado correctamente.');}catch(e){toast(e.message);}
   finally{working=false;$('removeNotice').disabled=false;}

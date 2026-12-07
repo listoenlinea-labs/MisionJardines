@@ -1,0 +1,28 @@
+/* Diálogos de acción · Misión Jardines (naranja cálido, azul pizarra y estados suaves). */
+dialog.mj-action-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;height:fit-content;width:min(420px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);border:1px solid #e5e9ee;border-radius:22px;background:#fff;color:#1d2c40;box-shadow:0 24px 80px #18293b55;overflow:auto;z-index:2147483001;font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif;text-align:center}
+dialog.mj-action-dialog:not([open]){display:none!important}dialog.mj-action-dialog[open]{display:block}
+dialog.mj-action-dialog::backdrop,.mj-action-fallback-backdrop{background:#25384b66;backdrop-filter:blur(4px)}
+.mj-action-fallback-backdrop{position:fixed;inset:0;z-index:2147483000}.mj-action-fallback-backdrop[hidden]{display:none!important}
+.mj-action-dialog *{box-sizing:border-box}.mj-action-dialog [hidden]{display:none!important}
+.mj-action-dialog .mj-action-inner{position:relative;display:grid;justify-items:center;gap:13px;padding:28px 25px 24px;background:#fff}
+.mj-action-dialog button{font:inherit;text-transform:none;letter-spacing:normal;cursor:pointer}
+.mj-action-dialog .mj-action-close{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border:1px solid #edf0f4;border-radius:50%;background:#f5f7fa;color:#627186;font-size:22px;font-weight:400;line-height:1;box-shadow:none}
+.mj-action-dialog .mj-action-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;background:#fff0df;color:#b76a18}
+.mj-action-dialog[data-kind=warning] .mj-action-icon{background:#fff2df;color:#a6651b}
+.mj-action-dialog[data-kind=danger] .mj-action-icon{background:#fff0f3;color:#a4384c}
+.mj-action-dialog[data-kind=success] .mj-action-icon{background:#e8f7ee;color:#278052}
+.mj-action-dialog h2{font:650 23px/1.25 Inter,"Segoe UI",Arial,sans-serif;letter-spacing:-.025em;color:#1d2c40;margin:0;max-width:100%;overflow-wrap:anywhere}
+.mj-action-dialog p{margin:0;color:#64748b;font:400 14px/1.65 Inter,"Segoe UI",Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.mj-action-dialog .mj-action-form{width:100%;display:grid;gap:12px;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.mj-action-dialog .mj-action-field{display:grid;gap:6px;text-align:left;font-size:12px;font-weight:600;color:#46566a}
+.mj-action-dialog .mj-action-field input{width:100%;min-width:0;height:46px;padding:10px 13px;border:1px solid #dfe5ec;border-radius:12px;background:#f9fafc;color:#1d2c40;font:400 16px/1.35 Inter,"Segoe UI",Arial,sans-serif;box-shadow:none}
+.mj-action-dialog .mj-action-buttons{display:flex;gap:10px;margin-top:6px;width:100%}
+.mj-action-dialog .mj-action-buttons button{flex:1;min-width:0;min-height:44px;padding:11px 12px;border-radius:12px;white-space:normal;line-height:1.35;font-size:13px;font-weight:700;box-shadow:none}
+.mj-action-dialog .mj-action-cancel{background:#fff;border:1px solid #dfe5ec;color:#52647a}
+.mj-action-dialog .mj-action-accept{background:#b96216;border:1px solid #b96216;color:#fff}
+.mj-action-dialog[data-kind=danger] .mj-action-accept{background:#a4384c;border-color:#a4384c;color:#fff}
+.mj-action-dialog[data-kind=success] .mj-action-accept{background:#278052;border-color:#278052;color:#fff}
+.mj-action-dialog .mj-action-buttons button:hover,.mj-action-dialog .mj-action-close:hover{filter:brightness(.96)}
+.mj-action-dialog :is(button,input):focus-visible{outline:2px solid #b76a18!important;outline-offset:3px}
+@media(max-width:420px){.mj-action-dialog .mj-action-inner{padding:25px 17px 18px}.mj-action-dialog .mj-action-buttons{flex-wrap:wrap}.mj-action-dialog .mj-action-buttons button{flex:1 1 130px}}
+@media(prefers-reduced-motion:no-preference){.mj-action-dialog[open]{animation:mj-action-in .18s ease-out}@keyframes mj-action-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}}

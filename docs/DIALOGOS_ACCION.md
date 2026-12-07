@@ -1,0 +1,7 @@
+# Diálogos de acción Misión Jardines
+
+Se sustituyen las llamadas nativas de la aplicación (`alert`, `confirm`, `prompt`) por `window.MJDialogs`: ask devuelve true únicamente al aceptar, input devuelve string o null si se cancela, notice muestra información. Se mantienen los textos originales, títulos y botones por tipo de acción. La entrada de texto conserva valores iniciales, y las validaciones siguen en los llamadores (incluida la palabra ANULAR). No se interceptan APIs nativas del navegador para instalar PWA, permisos, impresión o diálogos de terceros.
+
+Las pantallas que usan el componente cargan CSS y JS versionados; el DOM se crea solo cuando se requiere. El diálogo funciona en las páginas directas y en el iframe del portal, admite modales anidados y fallback para navegadores sin showModal; cancela pendientes al salir de una sección. Escape, X y Cancelar nunca confirman. No se modifican consultas, permisos, API, MySQL ni lógica del servidor.
+
+Verificar en navegador: pagos y abonos, anulaciones y escritura ANULAR, egresos y drag & drop, recibos, importaciones, Casa Club y tarjetas rojas, avisos, cuentas (doble revocación), visitas, calendario, reportes, directorio, ZKTeco y vinculaciones. Probar en escritorio, móvil, navegación del portal y una confirmación encima de un modal abierto. Ejecutar `node --test backend/test/action-dialogs.test.js`.

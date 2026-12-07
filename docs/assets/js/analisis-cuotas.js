@@ -1112,7 +1112,7 @@ function renderHouses(){
    const confirmText='¿Confirmas que recibiste '+fmt(quote.importe)+' de '+house.calle+' '+house.numero+
      ' correspondiente a '+quote.nombreMes+' '+quote.anio+'?'+
      '\nLos adeudos anteriores continuarán pendientes y NO se actualizarán los TAGs.';
-   if(!window.confirm(confirmText))return;
+   if(!await window.MJDialogs.ask("contribution",confirmText))return;
    const button=$('houseAbonoAdeudoSave');
    button.disabled=true;
    $('houseAbonoAdeudoStatus').textContent='Registrando el abono…';
@@ -1304,7 +1304,7 @@ function renderHouses(){
    '\nLos pagos previos o en revisión impiden esta acción.'+
    '\nNo se modifican mantenimiento, TAGs ni otros proyectos.'+
    '\n\nPodrás asignarle una cuota nuevamente desde «Modificar cuota del proyecto».';
-  if(!window.confirm(question))return;
+  if(!await window.MJDialogs.ask("noFee",question))return;
   projectNoAplicaSaving=true;
   projectNoAplicaButton.disabled=true;
   projectNoAplicaStatus.hidden=false;
@@ -1379,7 +1379,7 @@ function renderHouses(){
     $('houseTariffStatus').textContent='El importe no puede ser menor a '+fmt(house.montoPagado)+' ya aportados.';
     return;
    }
-   if(!confirm('¿Actualizar la cuota extraordinaria de '+house.calle+' '+house.numero+' a '+fmt(cuota)+'? No se alterarán ni los pagos, ni el mantenimiento, ni los TAGs.'))return;
+   if(!await window.MJDialogs.ask("fee",'¿Actualizar la cuota extraordinaria de '+house.calle+' '+house.numero+' a '+fmt(cuota)+'? No se alterarán ni los pagos, ni el mantenimiento, ni los TAGs.'))return;
    const button=$('houseTariffSave');button.disabled=true;
    $('houseTariffStatus').textContent='Guardando cuota del proyecto…';
    const pid=Number(activeProyectoId);
@@ -1740,7 +1740,7 @@ function renderHouses(){
   const concept=activeConcept,projectId=concept==='EXTRAORDINARIO'?Number(activeProyectoId):null;
   const referencia=String(receiptDetails.referencia||'').trim();
   if(!referencia){receiptStatus('No se identificó la referencia del recibo. Reabre el historial.','error');return;}
-  if(!window.confirm('¿Enviar el recibo '+folio+' a '+correoDestino+
+  if(!await window.MJDialogs.ask("send",'¿Enviar el recibo '+folio+' a '+correoDestino+
    '?\n\nConfirma que esta dirección pertenece al destinatario correcto. El correo guardado de la vivienda no se modificará.'))return;
   receiptEmailSending=true;
   const button=$('houseReceiptEmailSend');button.disabled=true;
@@ -2160,13 +2160,13 @@ function renderHouses(){
    const path='/pagos-vivienda/'+Number(casaId)+'/anulacion';
    const preview=(await request(path+'?referencia='+encodeURIComponent(movimiento.referencia))).data;
    if(historyModal.hidden||currentHistoryHouseId!==casaId)return;
-   if(!window.confirm('¿Anular '+fmt(preview.importe)+' de '+preview.periodos.join(', ')+'? '+
+   if(!await window.MJDialogs.ask("annul",'¿Anular '+fmt(preview.importe)+' de '+preview.periodos.join(', ')+'? '+
    'Se guardará una auditoría del movimiento y se actualizarán las cuotas. '+
    (preview.tags?'Los TAGs requerirán verificar la fecha '+displayDate(preview.fechaObjetivo)+'.':
     'Esta vivienda no tiene TAGs para actualizar.'))) {
     status.textContent='Operación cancelada; no se modificó ningún dato.';return;
    }
-   if(window.prompt('Escribe ANULAR para confirmar que este pago es incorrecto:')!=='ANULAR'){
+   if(await window.MJDialogs.input("annulCode",'Escribe ANULAR para confirmar que este pago es incorrecto:')!=='ANULAR'){
     status.textContent='Operación cancelada; no se modificó ningún dato.';return;
    }
    status.textContent='Anulando el pago y programando la corrección de ZKTeco…';
@@ -2209,12 +2209,12 @@ function renderHouses(){
    const preview=(await request(route)).data;
    if(historyModal.hidden||currentHistoryHouseId!==casaId||
       Number(activeProyectoId)!==projectId||activeConcept!=='EXTRAORDINARIO')return;
-   if(!window.confirm('¿Anular la aportación de '+fmt(preview.monto)+' del proyecto «'+preview.proyecto+'»?'+
+   if(!await window.MJDialogs.ask("annul",'¿Anular la aportación de '+fmt(preview.monto)+' del proyecto «'+preview.proyecto+'»?'+
       '\nReferencia: '+preview.referencia+'\n\n'+preview.advertencia+
       '\nEl adeudo se recalculará sin alterar mantenimiento ni TAGs.\n'+preview.avisoRecibos)){
     status.textContent='Cancelado; ningún abono fue modificado.';return;
    }
-   if(window.prompt('Escribe ANULAR para confirmar que registraste este abono por error:')!=='ANULAR'){
+   if(await window.MJDialogs.input("annulCode",'Escribe ANULAR para confirmar que registraste este abono por error:')!=='ANULAR'){
     status.textContent='Cancelado; ningún abono fue modificado.';return;
    }
    status.textContent='Archivando el abono y actualizando el saldo…';
@@ -2432,7 +2432,7 @@ function renderHouses(){
       ?item.montoDisponible??item.monto:item.monto)*100)){
      $('housePaymentStatus').textContent='El abono no puede superar '+fmt(item.monto)+'.';return;
     }
-    if(!confirm('¿Confirmas que recibiste '+fmt(abono)+' de '+activePaymentHouse.calle+' '+activePaymentHouse.numero+' para '+item.concepto+'?'))return;
+    if(!await window.MJDialogs.ask("payment",'¿Confirmas que recibiste '+fmt(abono)+' de '+activePaymentHouse.calle+' '+activePaymentHouse.numero+' para '+item.concepto+'?'))return;
     $('housePaymentSubmit').disabled=true;
     try{
      const result=await request('/pagos-concepto',{casaId:Number(activePaymentHouse.casaId),tipoPago:type,conceptoId:Number(item.id),monto:abono,formaPago:$('housePaymentMethod').value});
@@ -2447,7 +2447,7 @@ function renderHouses(){
      formaPago:$('housePaymentMethod').value,pagoAnual:annualPaymentSelected,
      confirmarHistorico:$('housePaymentReview').checked,
      confirmarConciliacionTarifa:$('housePaymentTariffReconcile').checked};
-   if(!confirm('¿Confirmas que recibiste '+fmt(payload.montoTotal)+' de '+
+   if(!await window.MJDialogs.ask("payment",'¿Confirmas que recibiste '+fmt(payload.montoTotal)+' de '+
      activePaymentHouse.calle+' '+activePaymentHouse.numero+' para '+
      currentPaymentQuote.periodos.map(p=>p.mes+' '+p.anio).join(', ')+
      '?\n'+(payload.pagoAnual?'Se registrará el cierre anual '+payload.anio+'. ':'')+
@@ -2655,7 +2655,7 @@ function renderHouses(){
    form.closest('td').querySelector('.finance-expense-month-display').hidden=false;
    return;
   }
-  if(!window.confirm('¿Actualizar '+expenseLabel(selectedExpenseCategory)+' de '+
+  if(!await window.MJDialogs.ask("adjust",'¿Actualizar '+expenseLabel(selectedExpenseCategory)+' de '+
    current.mes+' '+current.anio+' de '+fmt(anterior)+' a '+fmt(nuevo)+
    '? Se creará un ajuste contable auditable, conservando los gastos originales.'))return;
   expenseMonthlySaving=true;
@@ -2739,13 +2739,13 @@ let historicalExtraId=null;
  async function editExpenseAmount(id,amount){
   if(expenseAmountSaving)return;
   const old=Number(amount);
-  const input=window.prompt('Nuevo importe del egreso en pesos enteros (antes: '+fmt(old)+')',String(Math.round(old)));
+  const input=await window.MJDialogs.input("amount",'Nuevo importe del egreso en pesos enteros (antes: '+fmt(old)+')',String(Math.round(old)));
   if(input===null)return;
   const next=Number(input.trim());
   if(!/^\d+$/.test(input.trim())||!Number.isSafeInteger(next)||next<0||next>100000000)
    return notice('Introduce un importe válido en pesos, sin centavos.');
   if(next===Math.round(old))return;
-  if(!window.confirm('¿Cambiar el egreso '+fmt(old)+' a '+fmt(next)+'? Se recalcularán los balances.'))return;
+  if(!await window.MJDialogs.ask("adjust",'¿Cambiar el egreso '+fmt(old)+' a '+fmt(next)+'? Se recalcularán los balances.'))return;
   expenseAmountSaving=true;
   try{
    await request('/egresos/'+Number(id)+'/monto',{monto:next,montoAnterior:Math.round(old)},'PATCH');
@@ -2914,7 +2914,7 @@ let historicalExtraId=null;
    '¿Cambiar «'+expense.concepto+'» de '+fmt(old)+' a '+fmt(amount)+'?':
    '¿Cambiar '+(kind==='total'?'costo total comprometido':'presupuesto base')+
    ' de '+fmt(old)+' a '+fmt(amount)+'? Las cuotas de las viviendas NO se modifican.';
-  if(!window.confirm(message))return;
+  if(!await window.MJDialogs.ask("save",message))return;
   projectBreakdownSaving=true;
   form.querySelectorAll('button,input').forEach(el=>el.disabled=true);
   const feedback=row.querySelector('.finance-expense-month-feedback');
@@ -2948,13 +2948,13 @@ let historicalExtraId=null;
  async function editMaintenanceTotal(){
   if(expenseAmountSaving)return;
   const old=Math.round(Number(data?.finanzasAmbitos?.MANTENIMIENTO?.egresos||0));
-  const input=window.prompt('Nuevo total de egresos de mantenimiento del período (ajuste auditado)',String(old));
+  const input=await window.MJDialogs.input("amount",'Nuevo total de egresos de mantenimiento del período (ajuste auditado)',String(old));
   if(input===null)return;
   const next=Number(input.trim());
   if(!/^\d+$/.test(input.trim())||!Number.isSafeInteger(next)||next<0||next>100000000)
    return notice('Introduce un total válido, sin decimales.');
   if(old===next)return;
-  if(!window.confirm('¿Ajustar el total de mantenimiento de '+fmt(old)+' a '+fmt(next)+
+  if(!await window.MJDialogs.ask("adjust",'¿Ajustar el total de mantenimiento de '+fmt(old)+' a '+fmt(next)+
    '? Se registrará un movimiento compensatorio; no se modificarán gastos individuales.'))return;
   expenseAmountSaving=true;
   try{
@@ -2980,7 +2980,7 @@ let historicalExtraId=null;
   const item=data?.egresos?.find(e=>Number(e.id)===Number(button.dataset.deleteMaintExpense));
   if(!item||item.ambito!=='MANTENIMIENTO'||item.proyectoId||item.esAjusteMensual||item.tieneCuota)
    return notice('Este egreso no puede eliminarse desde mantenimiento.');
-  if(!window.confirm('¿Eliminar definitivamente el concepto «'+item.concepto+'» por '+fmt(item.monto)+
+  if(!await window.MJDialogs.ask("deleteExpense",'¿Eliminar definitivamente el concepto «'+item.concepto+'» por '+fmt(item.monto)+
    '? Quedará constancia en auditoría. No se borrarán pagos de viviendas.'))return;
   button.disabled=true;
   try{
@@ -3023,7 +3023,7 @@ let historicalExtraId=null;
  $('historicalExtraForm').addEventListener('submit',async event=>{
   event.preventDefault();if(!historicalExtraId)return;
   const meses=Number($('historicalExtraMonths').value),fechaInicio=$('historicalExtraStart').value+'-01';
-  if(!confirm('¿Generar '+meses+' mensualidad(es) del proyecto entre 231 viviendas?'))return;
+  if(!await window.MJDialogs.ask("generate",'¿Generar '+meses+' mensualidad(es) del proyecto entre 231 viviendas?'))return;
   const button=event.target.querySelector('[type=submit]');button.disabled=true;
   try{await request('/egresos/'+Number(historicalExtraId)+'/activar-cuota',{meses,fechaInicio});$('historicalExtraModal').hidden=true;await load();notice('Se generaron los cargos mensuales sin alterar los TAGs.','success');}
   catch(e){$('historicalExtraStatus').textContent=e.message;}
@@ -3059,7 +3059,7 @@ let historicalExtraId=null;
  if(body.categoria==='PROYECTO'&&comprobantesGasto.length)
   return notice('Crea primero el proyecto. Después adjunta varios comprobantes a cada gasto concreto.');
  const project=body.categoria==='PROYECTO';
- if(!confirm('¿Confirmas '+(project?'crear el proyecto':'registrar este egreso')+
+ if(!await window.MJDialogs.ask("register",'¿Confirmas '+(project?'crear el proyecto':'registrar este egreso')+
   ' por '+fmt(body.monto)+' de '+body.concepto+'?'))return;
  $('saveExpense').disabled=true;
  try{
@@ -3354,7 +3354,7 @@ $('financeProjectProofUploadForm').addEventListener('submit',async event=>{
  const next=$('financeProjectProofPaid').checked;
  if(!Number.isSafeInteger(id)||id<1)return;
  if(next===old)return $('financeProjectProofStatus').textContent='El estado de pago no cambió.';
- if(!confirm('¿Marcar este concepto como '+(next?'PAGADO':'PENDIENTE DE PAGO')+
+ if(!await window.MJDialogs.ask("status",'¿Marcar este concepto como '+(next?'PAGADO':'PENDIENTE DE PAGO')+
   '? El presupuesto restante se recalculará.'))return;
  const button=$('financeProjectProofPaymentSave');
  projectProofStatusSaving=true;button.disabled=true;
@@ -3433,7 +3433,7 @@ $('financeProjectProofEditForm').addEventListener('submit',async event=>{
   projectProofEditing(false);
   return $('financeProjectProofStatus').textContent='No hay cambios por guardar.';
  }
- if(!confirm('¿Guardar los cambios del concepto «'+anterior.concepto+
+ if(!await window.MJDialogs.ask("save",'¿Guardar los cambios del concepto «'+anterior.concepto+
   '»? Se actualizarán los cálculos y se registrará la edición.'))return;
  projectProofMutationSaving=true;projectProofMutationControls(true);
  try{
@@ -3458,7 +3458,7 @@ $('financeProjectProofDelete').addEventListener('click',async()=>{
   fmt(anterior.monto)+' del proyecto «'+String(project?.nombre||'seleccionado')+'»?'+
   '\n\nSe eliminará también su comprobante adjunto, si existe. La acción quedará auditada y no se puede deshacer. '+
   'No se borrarán el presupuesto base ni los pagos de los residentes.';
- if(!confirm(aviso))return;
+ if(!await window.MJDialogs.ask("deleteExpense",aviso))return;
  projectProofMutationSaving=true;projectProofMutationControls(true);
  try{
   await request('/egresos/'+id+'/concepto',{proyectoId,anterior},'DELETE');
@@ -3535,7 +3535,7 @@ async function descargarComprobante(id){
   let selected=files[0];
   if(files.length>1){
    const options=files.map((f,i)=>(i+1)+'. '+(f.nombre||'Comprobante')).join('\n');
-   const choice=prompt('Selecciona el comprobante a descargar:\n'+options,'1');
+   const choice=await window.MJDialogs.input("proof",'Selecciona el comprobante a descargar:\n'+options,'1');
    if(choice===null)return;
    const index=Number(choice)-1;
    if(!Number.isSafeInteger(index)||index<0||index>=files.length)
@@ -3623,7 +3623,7 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
   incluidoPresupuesto:$('financeProjectExpenseIncluded').checked,
   pagado:$('financeProjectExpensePaid').checked};
  if(!Number.isInteger(body.monto)||body.monto<=0)return notice('El costo debe expresarse en pesos enteros.');
- if(!confirm('¿Registrar '+body.concepto+' por '+fmt(body.monto)+' en este proyecto?'))return;
+ if(!await window.MJDialogs.ask("register",'¿Registrar '+body.concepto+' por '+fmt(body.monto)+' en este proyecto?'))return;
  projectExpenseSaving=true;btn.disabled=true;
  try{
   const saved=await request('/egresos',body);
@@ -3833,7 +3833,7 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
   }
   const budget=projectPreview.totalCentavos/100,quota=Number($('financeRulesQuota').value),
    count=projectPreview.casasIncluidas,exceptions=[...projectExceptions].map(([casaId,monto])=>({casaId,monto:Number(monto)}));
-  if(!confirm('¿Crear «'+name+'» con meta de '+projectMoneyText(budget)+' para '+count+
+  if(!await window.MJDialogs.ask("create",'¿Crear «'+name+'» con meta de '+projectMoneyText(budget)+' para '+count+
    ' casas que pagan y '+projectPreview.noAplica+' No aplica? Se crearán 231 cargos, incluidos los $0.'))return;
   projectSaving=true;renderProjectModal();
   $('financeRulesStatus').textContent='Guardando proyecto y cuotas de las 231 viviendas…';
@@ -4030,7 +4030,7 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
    }
   }
   const projectId=bulkProjectId;
-  if(!confirm('¿Guardar las cuotas de las 231 viviendas de «'+bulkProjectName+'»? La nueva meta será '+
+  if(!await window.MJDialogs.ask("save",'¿Guardar las cuotas de las 231 viviendas de «'+bulkProjectName+'»? La nueva meta será '+
    fmt(computed.total/100)+'. Los abonos anteriores y las modificaciones individuales se conservan con auditoría.'))return;
   bulkSaving=true;bulkSummary();$('financeBulkStatus').textContent='Guardando cuotas y actualizando la meta del proyecto…';
   try{

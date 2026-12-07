@@ -48,8 +48,8 @@
       const button=textElement('button','Revocar acceso y credenciales','revoke-access');
       button.type='button';
       button.addEventListener('click',async()=>{
-        if(!confirm('¿Desactivar permanentemente el acceso de '+fullName(item.usuario)+'? Se cerrarán sus permisos y no podrá volver a iniciar sesión. Se conservarán sus pagos y reservas históricas.'))return;
-        if(!confirm('Confirma nuevamente: ¿revocar acceso de '+fullName(item.usuario)+'?'))return;
+        if(!await window.MJDialogs.ask("revoke",'¿Desactivar permanentemente el acceso de '+fullName(item.usuario)+'? Se cerrarán sus permisos y no podrá volver a iniciar sesión. Se conservarán sus pagos y reservas históricas.'))return;
+        if(!await window.MJDialogs.ask("revokeAgain",'Confirma nuevamente: ¿revocar acceso de '+fullName(item.usuario)+'?'))return;
         button.disabled=true;
         try{const response=await api('/'+Number(item.id)+'/revocar','PATCH',{});message('reviewMessage',response.message);await load();}
         catch(error){message('reviewMessage',error.message,true);button.disabled=false;}
@@ -143,12 +143,12 @@
       const requested = [active.calle, active.numeroCasa].filter(Boolean).join(' · ');
       const verified = normalize(selected);
       if (active.tipoCuenta === 'CONDOMINO' && requested && verified !== normalize(requested)) {
-        if (!confirm('La vivienda verificada (' + selected + ') es distinta a la declarada (' + requested +
+        if (!await window.MJDialogs.ask("verifyHouse",'La vivienda verificada (' + selected + ') es distinta a la declarada (' + requested +
           '). ¿Confirmas que comprobaste el padrón y deseas vincular la cuenta a esa vivienda?')) return;
       }
     }
-    if (action === 'RECHAZAR' && !confirm('¿Rechazar esta solicitud y mantener la cuenta sin acceso?')) return;
-    if (action === 'APROBAR' && $('assignedRole').value === 'ADMINISTRADOR' && !confirm('Esta cuenta podrá administrar el sistema y aprobar otras cuentas. ¿Confirmas el rol de administrador?')) return;
+    if (action === 'RECHAZAR' && !await window.MJDialogs.ask("rejectAccount",'¿Rechazar esta solicitud y mantener la cuenta sin acceso?')) return;
+    if (action === 'APROBAR' && $('assignedRole').value === 'ADMINISTRADOR' && !await window.MJDialogs.ask("adminRole",'Esta cuenta podrá administrar el sistema y aprobar otras cuentas. ¿Confirmas el rol de administrador?')) return;
     const body = { accion: action, rol: $('assignedRole').value, casaId: $('assignedRole').value === 'SEGURIDAD' ? null : ($('verifiedHouse').value || null),
       identidadVerificada: $('identityConfirmed').checked, comentario };
     saving = true;

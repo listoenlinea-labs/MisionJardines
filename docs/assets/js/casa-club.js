@@ -568,7 +568,7 @@
   }catch(e){notify(e.message,true);}
  }
  $('myReservations').addEventListener('click',async e=>{
-  const btn=e.target.closest('[data-cancel]');if(!btn||!confirm('¿Cancelar esta reserva? Si ya se pagó, Administración deberá revisar cualquier devolución.'))return;
+  const btn=e.target.closest('[data-cancel]');if(!btn||!await window.MJDialogs.ask("cancelBooking",'¿Cancelar esta reserva? Si ya se pagó, Administración deberá revisar cualquier devolución.'))return;
   btn.disabled=true;try{await api('/reservas/'+Number(btn.dataset.cancel)+'/cancelar','PATCH');notify('Reserva cancelada.');await Promise.all([mine(),calendar()]);}catch(err){mostrarError(err);btn.disabled=false;}
  });
  const reviewModal=$('clubReviewModal');
@@ -666,7 +666,7 @@
  async function review(action){
   const r=activeReview,approve=action==='APROBAR';
   if(!r||r.estatus!=='PENDIENTE'||reviewing||(approve&&$('clubApprove').disabled))return;
-  if(!confirm((approve?'Confirmar':'Rechazar')+' reservación de '+r.solicitante+' para '+fmt(r.fecha)+'?'))return;
+  if(!await window.MJDialogs.ask(approve?'approveBooking':'rejectBooking',(approve?'Confirmar':'Rechazar')+' reservación de '+r.solicitante+' para '+fmt(r.fecha)+'?'))return;
   const info={accion:action,notas:$('clubNotes').value,pagoVerificado:$('clubPaymentVerified').checked,folio:$('clubBankFolio').value.trim()};
   const error=$('clubReviewError');error.hidden=true;
   reviewing=true;syncReview();
@@ -688,10 +688,10 @@
  }
  async function liberarReserva(r){
   if(!admin||r.estatus!=='APROBADA')return;
-  const motivo=prompt('Motivo de cancelación (mínimo 8 caracteres). Se conserva el historial de pagos:', '');
+  const motivo=await window.MJDialogs.input("reason",'Motivo de cancelación (mínimo 8 caracteres). Se conserva el historial de pagos:', '');
   if(motivo===null)return;
   if(motivo.trim().length<8){mostrarError({codigo:'CAMPOS_INVALIDOS',message:'El motivo de cancelación debe tener por lo menos 8 caracteres.'});return;}
-  if(!confirm('¿Cancelar CC-'+r.id+' del '+fmt(r.fecha)+' y liberar ese día?'+
+  if(!await window.MJDialogs.ask("releaseBooking",'¿Cancelar CC-'+r.id+' del '+fmt(r.fecha)+' y liberar ese día?'+
     (r.pagado?' El pago permanecerá registrado y su devolución requerirá conciliación.':'')))return;
   try{
    const d=await api('/administracion/'+Number(r.id)+'/liberar','PATCH',{motivo:motivo.trim()});
@@ -993,7 +993,7 @@
   const eliminar=e.target.closest('[data-delete]');
   if(eliminar){
    const id=Number(eliminar.dataset.delete);
-   if(!Number.isSafeInteger(id)||id<1||!confirm('¿Eliminar el registro SIN pago y liberar su fecha? Si existe un depósito o comprobante, el sistema impedirá eliminarlo.'))return;
+   if(!Number.isSafeInteger(id)||id<1||!await window.MJDialogs.ask("deleteBooking",'¿Eliminar el registro SIN pago y liberar su fecha? Si existe un depósito o comprobante, el sistema impedirá eliminarlo.'))return;
    eliminar.disabled=true;
    try{
     const result=await api('/administracion/'+id,'DELETE');

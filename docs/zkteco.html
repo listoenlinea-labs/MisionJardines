@@ -136,6 +136,8 @@
     @media(max-width:390px){.remote-control-buttons{grid-template-columns:1fr}}
   </style>
 <link rel="stylesheet" href="assets/css/button-interaction.css?v=20261203-lov">
+  <link rel="stylesheet" href="assets/css/action-dialogs.css?v=20261206-v1">
+  <script src="assets/js/action-dialogs.js?v=20261206-v1"></script>
 </head>
 <body>
 <main class="wrap">
@@ -763,7 +765,7 @@ async function runAccessMutationWithRetry({path,blocked,scope='tag'}){
 }
 
 async function setHouse(id,blocked,button){
-  if(!confirm((blocked?'Bloquear':'Habilitar')+' todos los controles de esta vivienda en ZKTeco?'))return;
+  if(!await window.MJDialogs.ask(blocked?'block':'activate',(blocked?'Bloquear':'Habilitar')+' todos los controles de esta vivienda en ZKTeco?'))return;
   showBusy(
     blocked?'Bloqueando controles…':'Activando controles…',
     blocked
@@ -810,7 +812,7 @@ window.setTag=setTag;
 async function removeTag(id,button){
   const tag=currentRows.flatMap(row=>row.tarjetas||[]).find(item=>Number(item.id)===Number(id));
   const label=tag?.numeroTarjeta||'seleccionado';
-  const confirmed=confirm(
+  const confirmed=await window.MJDialogs.ask("deleteTag",
     '¿Eliminar definitivamente el TAG '+label+'?\n\n'+
     'Se eliminará del C3-200, de la vivienda y de la aplicación. Esta acción no es lo mismo que bloquearlo.'
   );
@@ -828,7 +830,7 @@ async function removeTag(id,button){
 }
 window.removeTag=removeTag;
 async function addTagToC3(id,button){
-  if(!confirm('¿Agregar este TAG físicamente al C3-200 y autorizarlo para entrada/salida?'))return;
+  if(!await window.MJDialogs.ask("addTag",'¿Agregar este TAG físicamente al C3-200 y autorizarlo para entrada/salida?'))return;
   showBusy('Agregando TAG al C3-200','Escribiendo usuario y permisos; después verificaremos el CardNo directamente en el controlador.');
   try{
     const r=await api('/zkteco/tarjetas/'+id+'/agregar-c3',{method:'POST',headers:headers(true)});
@@ -1115,7 +1117,7 @@ setInterval(async()=>{
 // la etiqueta de conexión; el autosync del servidor ya hace lectura periódica.
 setInterval(()=>{if(!pageRefreshInFlight)void loadStatus()},120000);
 </script>
-<script src="assets/js/zkteco-controles.js?v=20261110-v1"></script>
+<script src="assets/js/zkteco-controles.js?v=20261206-action-dialogs"></script>
 <script src="assets/js/zkteco-calles.js?v=20261009-buscador"></script>
 <script src="assets/js/site-sidebar.js?v=20261203-eventos"></script>
 </body>

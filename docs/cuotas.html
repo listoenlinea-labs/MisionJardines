@@ -316,6 +316,8 @@ body.page-cuotas .cuotas-shell{
 </style>
   <script src="assets/js/date-display.js?v=20261019"></script>
 <link rel="stylesheet" href="assets/css/button-interaction.css?v=20261203-lov">
+  <link rel="stylesheet" href="assets/css/action-dialogs.css?v=20261206-v1">
+  <script src="assets/js/action-dialogs.js?v=20261206-v1"></script>
 </head>
 
 <body class="page-cuotas">
@@ -1412,7 +1414,7 @@ body.page-cuotas .cuotas-shell{
     async function enviarRecibosSeleccionados() {
       const ids = obtenerIdsRecibosSeleccionados();
       if (!ids.length || enviandoRecibos) return;
-      const confirmacion = window.confirm(
+      const confirmacion = await window.MJDialogs.ask("sendMany",
         `Se enviarán ${ids.length} recibo(s) por correo. Los comprobantes se regenerarán con su mismo folio. ¿Deseas continuar?`
       );
       if (!confirmacion) return;
@@ -1454,7 +1456,7 @@ body.page-cuotas .cuotas-shell{
             .filter(item => !item.enviado)
             .map(item => `Cuota ${item.id}: ${item.motivo}`)
             .slice(0, 10);
-          window.alert(`Algunos recibos requieren atención:\n\n${errores.join('\n')}`);
+          await window.MJDialogs.notice("warning",`Algunos recibos requieren atención:\n\n${errores.join('\n')}`);
         }
       } catch (error) {
         progreso.textContent = `El envío se detuvo: ${error.message}`;
@@ -1751,7 +1753,7 @@ body.page-cuotas .cuotas-shell{
         return;
       }
       const casa = cuota.numeroCasaSnapshot || cuota.casa?.numero || '';
-      const confirmacion = window.confirm(
+      const confirmacion = await window.MJDialogs.ask("deleteFee",
         `¿Seguro que deseas eliminar la cuota de la casa ${casa}, correspondiente a ${cuota.mes} de ${cuota.anio}?`
       );
       if (!confirmacion) return;
@@ -1779,13 +1781,13 @@ body.page-cuotas .cuotas-shell{
       }
       const cuota = cuotas.find(item => Number(item.id) === Number(cuotaId));
       if (!cuota) return;
-      const montoIngresado = prompt('Monto pagado:', Number(cuota.montoPagado || cuota.montoCuota || 0));
+      const montoIngresado = await window.MJDialogs.input("amount",'Monto pagado:', Number(cuota.montoPagado || cuota.montoCuota || 0));
       if (montoIngresado === null) { renderHouses(); return; }
       const montoPagado = Number(montoIngresado);
       if (!Number.isFinite(montoPagado) || montoPagado <= 0) {
         showToast('Ingresa un monto válido.'); renderHouses(); return;
       }
-      const formaPago = prompt(
+      const formaPago = await window.MJDialogs.input("method",
         'Forma de pago: EFECTIVO, TRANSFERENCIA, DEPOSITO, TARJETA, CHEQUE u OTRO',
         cuota.formaPago || 'EFECTIVO'
       );
@@ -1795,7 +1797,7 @@ body.page-cuotas .cuotas-shell{
       if (!formasPermitidas.includes(formaNormalizada)) {
         showToast('La forma de pago no es válida.'); renderHouses(); return;
       }
-      const referencia = prompt('Referencia del pago:', cuota.referencia || '');
+      const referencia = await window.MJDialogs.input("reference",'Referencia del pago:', cuota.referencia || '');
       if (referencia === null) { renderHouses(); return; }
       try {
         showToast('Confirmando pago y generando recibo...');
@@ -1829,7 +1831,7 @@ body.page-cuotas .cuotas-shell{
         showToast('La vivienda no tiene un correo registrado. Agrégalo antes de enviar.');
         return;
       }
-      const confirmacion = window.confirm(
+      const confirmacion = await window.MJDialogs.ask("send",
         `Se enviará el recibo de la casa ${cuota.numeroCasaSnapshot || cuota.casa?.numero || ''} a ${correo}. ¿Deseas continuar?`
       );
       if (!confirmacion) return;
@@ -2489,7 +2491,7 @@ body.page-cuotas .cuotas-shell{
           defval: '', raw: false
         }).filter(fila => Object.values(fila).some(valor => String(valor).trim() !== ''));
         if (!filas.length) throw new Error('El archivo no contiene registros para importar.');
-        const confirmar = window.confirm(`Se intentarán importar ${filas.length} cuota(s). ¿Deseas continuar?`);
+        const confirmar = await window.MJDialogs.ask("import",`Se intentarán importar ${filas.length} cuota(s). ¿Deseas continuar?`);
         if (!confirmar) return;
         let creadas = 0;
         const errores = [];
@@ -2518,7 +2520,7 @@ body.page-cuotas .cuotas-shell{
         showToast(resumen);
         if (errores.length) {
           console.warn('Errores de importación de cuotas:', errores);
-          window.alert(`${resumen}\n\n${errores.slice(0, 8).join('\n')}${errores.length > 8 ? '\n…' : ''}`);
+          await window.MJDialogs.notice("warning",`${resumen}\n\n${errores.slice(0, 8).join('\n')}${errores.length > 8 ? '\n…' : ''}`);
         }
       } catch (error) {
         showToast(`No fue posible importar el Excel: ${error.message}`);

@@ -167,7 +167,7 @@
   }
   async function deletePreregistration(id) {
     const row = rows.find(u => String(u.id) === id);
-    if (busy || !row || !window.confirm('¿Borrar el prerregistro de ' + name(row) + ' (condómino #' + row.condominoId + ')? Se eliminarán la invitación y los reportes del prerregistro. El condómino y sus viviendas se conservan.')) return;
+    if (busy || !row || !await window.MJDialogs.ask("deletePre",'¿Borrar el prerregistro de ' + name(row) + ' (condómino #' + row.condominoId + ')? Se eliminarán la invitación y los reportes del prerregistro. El condómino y sus viviendas se conservan.')) return;
     const status = $('preregistrationStatus');
     setBusy(true);
     status.textContent = 'Borrando prerregistro…';

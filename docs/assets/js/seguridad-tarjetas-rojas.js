@@ -66,7 +66,7 @@
  });
  $('segRedCards').addEventListener('click',async e=>{
   const button=e.target.closest('[data-quitar-roja]');if(!button||busy||!seleccion)return;
-  const motivoRetiro=prompt('Motivo para retirar la tarjeta (mínimo 5 caracteres):');
+  const motivoRetiro=await window.MJDialogs.input("removalReason",'Motivo para retirar la tarjeta (mínimo 5 caracteres):');
   if(motivoRetiro===null)return;
   if(motivoRetiro.trim().length<5){$('segRedStatus').textContent='Escribe por qué se retira la tarjeta.';return}
   const id=seleccion.casaId;busy=true;

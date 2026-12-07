@@ -103,17 +103,17 @@ async function save(){
 function getControl(id){return allControls().find(c=>Number(c.id)===Number(id))}
 async function toggleOne(id){
  const c=getControl(id);if(!c)return;const blocked=!!c.activo;
- if(!confirm((blocked?'Bloquear':'Activar')+' '+c.codigo+' SOLO en inventario?\\nEsto NO desactiva ni activa el PO1000.'))return;
+ if(!await window.MJDialogs.ask(blocked?'block':'activate',(blocked?'Bloquear':'Activar')+' '+c.codigo+' SOLO en inventario?\\nEsto NO desactiva ni activa el PO1000.'))return;
  try{const r=await request('/controles/'+id+'/bloqueo',{method:'PATCH',body:JSON.stringify({bloqueado:blocked})});await reload();notify(r.message)}catch(e){notify(e.message)}
 }
 async function toggleHouse(id){
  const casa=rows.find(c=>Number(c.id)===Number(id));if(!casa)return;
  const blocked=!(casa.controles||[]).every(c=>!c.activo);
- if(!confirm((blocked?'Bloquear':'Activar')+' los controles de '+label(casa)+' SOLO en inventario?\\nNO modifica el PO1000.'))return;
+ if(!await window.MJDialogs.ask(blocked?'block':'activate',(blocked?'Bloquear':'Activar')+' los controles de '+label(casa)+' SOLO en inventario?\\nNO modifica el PO1000.'))return;
  try{const r=await request('/viviendas/'+id+'/bloqueo',{method:'PATCH',body:JSON.stringify({bloqueado:blocked})});await reload();notify(r.message)}catch(e){notify(e.message)}
 }
 async function remove(id){
- const c=getControl(id);if(!c||!confirm('Eliminar registro '+c.codigo+'?\\nEl control seguirá en la memoria del PO1000.'))return;
+ const c=getControl(id);if(!c||!await window.MJDialogs.ask("deleteControl",'Eliminar registro '+c.codigo+'?\\nEl control seguirá en la memoria del PO1000.'))return;
  try{const r=await request('/controles/'+id,{method:'DELETE'});await reload();notify(r.message)}catch(e){notify(e.message)}
 }
 function validity(id){
