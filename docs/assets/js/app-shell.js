@@ -183,7 +183,7 @@
     return [...doc.querySelectorAll(childModalSelector)].some(modal => {
       // Hay diálogos renderizados permanentemente dentro de overlays ocultos:
       // no cuentan hasta que todo su árbol esté visible.
-      if (modal.tagName === 'DIALOG' && !modal.open) return false;
+      if (modal.tagName === 'DIALOG' && !modal.hasAttribute('open')) return false;
       if (modal.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
       const computed = doc.defaultView.getComputedStyle(modal);
       return computed.display !== 'none' && computed.visibility !== 'hidden' && modal.getClientRects().length > 0;

@@ -67,7 +67,7 @@
   if(ui)return ui;
   const dlg=document.createElement('dialog');dlg.id='mjActionDialog';dlg.className='mj-action-dialog';dlg.setAttribute('aria-labelledby','mjActionTitle');dlg.setAttribute('aria-describedby','mjActionMessage');dlg.setAttribute('aria-modal','true');dlg.setAttribute('role','dialog');
   // Solo estructura constante: títulos, datos de residentes y mensajes se asignan con textContent.
-  dlg.innerHTML='<div class="mj-action-inner"><button type="button" class="mj-action-close" data-mj-unified-modal-close="1" aria-label="Cerrar confirmación">×</button><span class="mj-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path class="mj-action-symbol" d="M12 8v4m0 4h.01"/></svg></span><h2 id="mjActionTitle"></h2><p id="mjActionMessage"></p><form class="mj-action-form"><label class="mj-action-field" hidden><span></span><input type="text" autocomplete="off" maxlength="500" /></label><div class="mj-action-buttons"><button type="button" class="mj-action-cancel">Cancelar</button><button type="submit" class="mj-action-accept"></button></div></form></div>';
+  dlg.innerHTML='<div class="mj-action-inner"><button type="button" class="mj-action-close" data-mj-unified-modal-close="1" aria-label="Cerrar confirmación">×</button><span class="mj-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path class="mj-action-symbol" d="M12 8v4m0 4h.01"/></svg></span><h2 id="mjActionTitle"></h2><p id="mjActionMessage"></p><form class="mj-action-form"><label class="mj-action-field" hidden><span></span><input type="text" autocomplete="off" /></label><div class="mj-action-buttons"><button type="button" class="mj-action-cancel">Cancelar</button><button type="submit" class="mj-action-accept"></button></div></form></div>';
   const backdrop=document.createElement('div');backdrop.className='mj-action-fallback-backdrop';backdrop.hidden=true;backdrop.setAttribute('aria-hidden','true');
   document.body.append(backdrop,dlg);
   const $=s=>dlg.querySelector(s);
@@ -82,7 +82,7 @@
   if(!pending)return;
   const p=pending;pending=null;
   const {dlg,backdrop,input}=ui;
-  if(dlg.open){if(p.native)dlg.close();else dlg.removeAttribute('open');}
+  if(dlg.hasAttribute('open')){if(p.native&&dlg.open)dlg.close();else dlg.removeAttribute('open');}
   backdrop.hidden=true;dlg.classList.remove('mj-action-fallback');
   for(const node of p.inerted||[])node.inert=false;
   input.value='';ui.message.textContent='';ui.title.textContent='';
@@ -92,7 +92,7 @@
  function cancel(){if(pending)finish(resultForCancel(pending.mode));}
  function show(mode,key,message,initial=''){
   // Ignore competing actions; never silently approve a second mutation.
-  if(pending||!document.body)return Promise.resolve(resultForCancel(mode));
+  if(pending||!document.body||window.MJSectionActive===false)return Promise.resolve(resultForCancel(mode));
   const u=make(),cfg=mode==='input'?(inputs[key]||['Completar datos','Valor','Continuar','info']):mode==='notice'?(notices[key]||notices.info):(actions[key]||['¿Confirmar acción?','Confirmar','info']);
   const title=cfg[0],action=mode==='input'?cfg[2]:mode==='notice'?'Entendido':cfg[1],kind=mode==='input'?cfg[3]:mode==='notice'?cfg[1]:cfg[2];
   u.title.textContent=title;u.message.textContent=String(message??'').replace(/\\n/g,'\n');u.dlg.dataset.kind=kind;
@@ -125,5 +125,6 @@
   }
  },true);
  window.addEventListener('pagehide',cancel);
+ window.addEventListener('mj:shell-deactivated',cancel);
  window.MJDialogs=Object.freeze({ask:(key,message)=>show('ask',key,message),input:(key,message,initial)=>show('input',key,message,initial),notice:(key,message)=>show('notice',key,message)});
 })();

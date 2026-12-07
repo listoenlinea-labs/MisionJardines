@@ -1,5 +1,5 @@
 /* Diálogos de acción · Misión Jardines (naranja cálido, azul pizarra y estados suaves). */
-dialog.mj-action-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;width:min(420px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);border:1px solid #e5e9ee;border-radius:22px;background:#fff;color:#1d2c40;box-shadow:0 24px 80px #18293b55;overflow:auto;z-index:2147483001;font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif;text-align:center}
+dialog.mj-action-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;height:fit-content;width:min(420px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);border:1px solid #e5e9ee;border-radius:22px;background:#fff;color:#1d2c40;box-shadow:0 24px 80px #18293b55;overflow:auto;z-index:2147483001;font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif;text-align:center}
 dialog.mj-action-dialog:not([open]){display:none!important}dialog.mj-action-dialog[open]{display:block}
 dialog.mj-action-dialog::backdrop,.mj-action-fallback-backdrop{background:#25384b66;backdrop-filter:blur(4px)}
 .mj-action-fallback-backdrop{position:fixed;inset:0;z-index:2147483000}.mj-action-fallback-backdrop[hidden]{display:none!important}

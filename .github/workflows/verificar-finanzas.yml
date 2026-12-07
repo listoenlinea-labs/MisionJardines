@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Diálogos de acción compartidos
+        run: node --test backend/test/action-dialogs.test.js
       - name: Sintaxis JS frontend y backend
         run: |
           node --check docs/assets/js/pagos.js
