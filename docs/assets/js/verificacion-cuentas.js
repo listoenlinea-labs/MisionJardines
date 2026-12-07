@@ -48,11 +48,15 @@
       const button=textElement('button','Revocar acceso y credenciales','revoke-access');
       button.type='button';
       button.addEventListener('click',async()=>{
+        if(button.disabled)return;
+        button.disabled=true;
+        try{
         if(!await window.MJDialogs.ask("revoke",'¿Desactivar permanentemente el acceso de '+fullName(item.usuario)+'? Se cerrarán sus permisos y no podrá volver a iniciar sesión. Se conservarán sus pagos y reservas históricas.'))return;
         if(!await window.MJDialogs.ask("revokeAgain",'Confirma nuevamente: ¿revocar acceso de '+fullName(item.usuario)+'?'))return;
-        button.disabled=true;
-        try{const response=await api('/'+Number(item.id)+'/revocar','PATCH',{});message('reviewMessage',response.message);await load();}
-        catch(error){message('reviewMessage',error.message,true);button.disabled=false;}
+        if(!button.isConnected||window.MJSectionActive===false){message('reviewMessage','La lista cambió. Verifica nuevamente la cuenta antes de revocar.',true);return;}
+        const response=await api('/'+Number(item.id)+'/revocar','PATCH',{});message('reviewMessage',response.message);await load();}
+        catch(error){message('reviewMessage',error.message,true);}
+        finally{if(button.isConnected)button.disabled=false;}
       });
       node.append(button);
     }else if(item.estatus==='REVOCADA'){
@@ -101,11 +105,12 @@
     $('identityConfirmed').checked = false;
   }
   async function searchHouses() {
+    if (saving || !active) return;
     const version = ++houseVersion, item = active;
     $('searchHouse').disabled = true;
     try {
       const data = await api('/viviendas?q=' + encodeURIComponent($('houseQuery').value.trim()));
-      if (version !== houseVersion || active !== item || !$('reviewDialog').open) return;
+      if (saving || version !== houseVersion || active !== item || !$('reviewDialog').open) return;
       const previous = $('verifiedHouse').value;
       $('verifiedHouse').replaceChildren(new Option(data.viviendas.length ? 'Selecciona una vivienda…' : 'Sin coincidencias. Prueba otra búsqueda.', ''));
       for (const house of [...data.viviendas].sort((a,b)=>String(a?.calleCorrecta||a?.calle||'').localeCompare(String(b?.calleCorrecta||b?.calle||''),'es-MX',{numeric:true,sensitivity:'base'})||String(a?.numero||'').localeCompare(String(b?.numero||''),'es-MX',{numeric:true}))) $('verifiedHouse').append(new Option((house.calleCorrecta||house.calle) + ' · ' + house.numero, house.id));
@@ -129,7 +134,10 @@
   }
   async function review(action) {
     if (saving || !active) return;
-    const comentario = $('reviewComment').value.trim();
+    const item = active;
+    const readReview = () => ({ accion: action, rol: $('assignedRole').value, casaId: $('assignedRole').value === 'SEGURIDAD' ? null : ($('verifiedHouse').value || null), identidadVerificada: $('identityConfirmed').checked, comentario: $('reviewComment').value.trim() });
+    const body = Object.freeze(readReview());
+    const comentario = body.comentario;
     if (action === 'RECHAZAR' && !comentario) { message('dialogMessage', 'Indica el motivo del rechazo.', true); $('reviewComment').focus(); return; }
     if (action === 'APROBAR' && !$('identityConfirmed').checked) { message('dialogMessage', 'Confirma que verificaste la identidad antes de dar acceso.', true); return; }
     if (action === 'APROBAR' && $('verifiedHouse').required && !$('verifiedHouse').value) {
@@ -138,23 +146,32 @@
       return;
     }
     if (action === 'APROBAR' && !$('approvalForm').reportValidity()) return;
+    if (action === 'APROBAR' && $('searchHouse').disabled) { message('dialogMessage', 'Espera a que termine la consulta de viviendas y confirma nuevamente la identidad.', true); return; }
+    const stillValid = () => active === item && $('reviewDialog').open && window.MJSectionActive !== false && JSON.stringify(readReview()) === JSON.stringify(body);
+    const verify = () => {
+      if (stillValid()) return true;
+      if ($('reviewDialog').open) message('dialogMessage', 'Los datos de la solicitud cambiaron. Revisa la vivienda, el rol y la identidad antes de confirmar nuevamente.', true);
+      return false;
+    };
+    saving = true;
+    ++houseVersion;
+    for (const id of ['approveAccount', 'rejectAccount', 'closeReview', 'searchHouse']) $(id).disabled = true;
+    try {
     if (action === 'APROBAR' && $('assignedRole').value !== 'SEGURIDAD' && $('verifiedHouse').value) {
       const selected = $('verifiedHouse').selectedOptions[0]?.textContent || '';
-      const requested = [active.calle, active.numeroCasa].filter(Boolean).join(' · ');
+      const requested = [item.calle, item.numeroCasa].filter(Boolean).join(' · ');
       const verified = normalize(selected);
-      if (active.tipoCuenta === 'CONDOMINO' && requested && verified !== normalize(requested)) {
+      if (item.tipoCuenta === 'CONDOMINO' && requested && verified !== normalize(requested)) {
         if (!await window.MJDialogs.ask("verifyHouse",'La vivienda verificada (' + selected + ') es distinta a la declarada (' + requested +
           '). ¿Confirmas que comprobaste el padrón y deseas vincular la cuenta a esa vivienda?')) return;
+        if (!verify()) return;
       }
     }
     if (action === 'RECHAZAR' && !await window.MJDialogs.ask("rejectAccount",'¿Rechazar esta solicitud y mantener la cuenta sin acceso?')) return;
-    if (action === 'APROBAR' && $('assignedRole').value === 'ADMINISTRADOR' && !await window.MJDialogs.ask("adminRole",'Esta cuenta podrá administrar el sistema y aprobar otras cuentas. ¿Confirmas el rol de administrador?')) return;
-    const body = { accion: action, rol: $('assignedRole').value, casaId: $('assignedRole').value === 'SEGURIDAD' ? null : ($('verifiedHouse').value || null),
-      identidadVerificada: $('identityConfirmed').checked, comentario };
-    saving = true;
-    for (const id of ['approveAccount', 'rejectAccount', 'closeReview', 'searchHouse']) $(id).disabled = true;
-    try {
-      const data = await api('/' + active.id, 'PATCH', body);
+    if (!verify()) return;
+    if (action === 'APROBAR' && body.rol === 'ADMINISTRADOR' && !await window.MJDialogs.ask("adminRole",'Esta cuenta podrá administrar el sistema y aprobar otras cuentas. ¿Confirmas el rol de administrador?')) return;
+      if (!verify()) return;
+      const data = await api('/' + item.id, 'PATCH', body);
       $('reviewDialog').close(); active = null; page = 1;
       message('reviewMessage', data.message); await load();
     } catch (error) { message('dialogMessage', error.message, true); }
