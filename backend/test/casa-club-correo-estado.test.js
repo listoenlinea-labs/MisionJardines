@@ -2,8 +2,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {asunto,encolar,vigente,mensaje,crearEntrega}=require('../src/services/casa-club-correo-estado.service');
 const row={id:16,fecha:'2027-01-31',fechaBloqueada:'2027-01-31',fechaLimitePago:'2026-12-05',fechaPago:'2026-12-04',correo:'residente@example.test',solicitante:'<Vecina>',estatus:'APROBADA',pagado:true,cuotaRecuperacion:1000,depositoGarantia:700,limpieza:300,...encolar('CONFIRMADA')};
-test('asuntos exactos con vivienda dinámica y prefijo solicitado',()=>{
- for(const estado of ['PENDIENTE','ALERTA','CONFIRMADA'])assert.equal(asunto(estado,'LIRIOS 32'),'Fwd: Misión Jardines | '+estado+' - Su reservación de Casa Club – Lirios 32');
+test('asuntos exactos con vivienda dinámica y sin prefijo de reenvío',()=>{
+ for(const estado of ['PENDIENTE','ALERTA','CONFIRMADA'])assert.equal(asunto(estado,'LIRIOS 32'),'Misión Jardines | '+estado+' - Su reservación de Casa Club – Lirios 32');
  assert.match(asunto('ALERTA','ROSAS 5'),/Rosas 5$/);
 });
 test('confirmación no pide otro pago ni publica cuenta; alerta ofrece nueva solicitud con cuenta y motivo',()=>{
