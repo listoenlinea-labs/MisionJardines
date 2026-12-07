@@ -110,8 +110,9 @@ test('El acceso de recibos manuales está bajo el router de administradores',()=
  assert.match(routes,/router\.post\('\/recibos-manuales'/);
  assert.match(routes,/router\.get\('\/recibos-manuales\/:id\/pdf'/);
  assert.match(routes,/router\.delete\('\/recibos-manuales\/:id',recibosManuales\.eliminar\)/);
- assert.match(read('backend/src/services/recibos-manuales-pdf.service.js'),
-  /Sin movimiento contable automático/);
+ // La leyenda se quitó del PDF por diseño; la independencia contable permanece.
+ assert.match(read('docs/analisis-cuotas.html'),/Este recibo será independiente de la contabilidad\. No equivale a registrar un pago en Análisis de cuotas\./);
+ assert.match(read('backend/src/services/recibos-manuales-pdf.service.js'),/NO representa una actualización del estado de cuenta/);
 });
 test('La consulta de Rosas 18 exige referencia, origen y monto exactos y termina con ROLLBACK',()=>{
  const sql=read('backend/sql/2026-11-09-revertir-abono-rosas18-SOLO-PRUEBA.sql');
@@ -162,8 +163,8 @@ test('La interfaz ofrece Eliminar con confirmación y ya no exige que el sello d
  assert.doesNotMatch(html,/Escribe o selecciona una vivienda de las sugerencias/);
  assert.doesNotMatch(js,/El sello debe empezar con PAGADO/);
  assert.match(js,/className='manual-receipt-delete'/);
- assert.match(js,/window\.confirm\(/);
+ assert.match(js,/await window\.MJDialogs\.ask\("deleteReceipt",/);
  assert.match(js,/method:'DELETE'/);
  assert.match(js,/JSON\.stringify\(\{folio:row\.folio\}\)/);
- assert.match(html,/@media\(max-width:640px\)/);
+ assert.match(html,/@media\(max-width:670px\)\{#manualReceiptsModal/);
 });

@@ -29,12 +29,7 @@ function stub(t,pago,ext=extraido){
    assert.equal(image,img);
    return 'Monto transferido\\n$10.00\\nReferencia 0910260';
  });
- t.mock.method(lector,'validarCamposExtraidos',()=>{});
- t.mock.method(parser,'verifyDestination',()=>({ok:true}));
  t.mock.method(parser,'extract',()=>ext);
- t.mock.method(ids,'almacenarVerificados',()=>({
-   version:1,origen:'OCR_SERVIDOR',tipo:'referencia',referencia:'910260'
- }));
  t.mock.method(bankWorker,'programarRevision',()=>{});
  return changes;
 }
@@ -52,11 +47,12 @@ test('relee el original mediante OCR y después activa Titan sin acreditar',asyn
  assert.equal(changes[0].data.monto,undefined);
  assert.equal(changes[0].data.folioOperacion,undefined);
 });
-test('si la nueva lectura altera el importe, rechaza sin actualizar datos ni consultar Titan',async t=>{
+test('si la nueva lectura altera el importe, conserva pendiente sin actualizar datos ni consultar Titan',async t=>{
  const changes=stub(t,base(),{...extraido,amount:'20.00'});
  const result=await releerComprobante(32);
- assert.equal(result.etapa,'REINTENTO_OCR_FALLIDO');
- assert.equal(changes[0].data.estatus,'RECHAZADO');
+ assert.equal(result.etapa,'DATOS_INCOMPLETOS');
+ assert.equal(changes[0].data.estatus,undefined);
+ assert.equal(changes[0].data.identificadoresVerificados.revisionManual,true);
  assert.equal(changes[0].data.textoOcr,undefined);
  assert.equal(bankWorker.programarRevision.mock.callCount(),0);
 });
@@ -76,4 +72,9 @@ test('el modal expone etapas del OCR, banco, errores inline y sondeo automático
  assert.match(js,/receiptDetailsPolling/);
  assert.match(html,/receipt-retry-spinner/);
  assert.match(bank,/if\(datosReintento\(pago\.verificacionBancaria\)\.etapa==='REINTENTO_OCR'\)continue/);
+});
+
+test('no exige nombre ni cuenta de destino de la imagen para relectura cuando los datos se comprueban',async t=>{
+ const changes=stub(t,base());
+ const result=await releerComprobante(32);assert.equal(result.etapa,'REINTENTO_TITAN');assert.equal(changes[0].data.identificadoresVerificados.revisionManual,undefined);
 });

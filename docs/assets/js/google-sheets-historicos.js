@@ -29,11 +29,13 @@
    }catch(e){note.textContent=e.message;}finally{view.disabled=false;}
  });
  stage.addEventListener('click',async()=>{
-   if(validPreview!==tipo.value)return;
+   if(validPreview!==tipo.value||stage.disabled)return;
+   const selected=tipo.value,previewRequest=requestId;
    if(!await window.MJDialogs.ask("importHistory",'¿Guardar las filas como históricos pendientes de revisión? NO se registrarán pagos ni egresos contables automáticamente.'))return;
+   if(selected!==tipo.value||selected!==validPreview||previewRequest!==requestId||stage.disabled||window.MJSectionActive===false){note.textContent='La vista previa cambió. Consulta nuevamente antes de importar.';return;}
    stage.disabled=true;note.textContent='Preparando históricos…';
    try{
-     const d=await call('preparar-historico',{method:'POST',body:JSON.stringify({tipo:tipo.value,confirmar:'IMPORTAR_A_REVISION'})});
+     const d=await call('preparar-historico',{method:'POST',body:JSON.stringify({tipo:selected,confirmar:'IMPORTAR_A_REVISION'})});
      note.textContent=d.message+' Nuevos: '+d.nuevos+'. Existentes: '+d.existentes+'. Cambiados para revisar manualmente: '+d.conflictos+'.';
    }catch(e){note.textContent=e.message;}finally{reset();}
  });

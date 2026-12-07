@@ -15,7 +15,7 @@ function setup(native=true){
  }
  const opener=node();doc.activeElement=opener;doc.body=node();doc.body.children=[opener];doc.body.append=(...nodes)=>doc.body.children.push(...nodes);
  doc.createElement=()=>node();const window={addEventListener(k,f){listeners[k]=f;}};
- vm.runInNewContext(source,{window,document:doc});return {api:window.MJDialogs,window,doc,els,opener,listeners,dialog:()=>doc.body.children[2],backdrop:()=>doc.body.children[1]};
+ const timers=[];vm.runInNewContext(source,{window,document:doc,setTimeout:fn=>timers.push(fn)});return {api:window.MJDialogs,window,doc,els,opener,listeners,timers,dialog:()=>doc.body.children[2],backdrop:()=>doc.body.children[1]};
 }
 test('confirma solo al aceptar; cancelar, X, Escape y navegación no ejecutan mutaciones',async()=>{
  const {api,window,doc,els,opener,listeners,dialog}=setup();
@@ -43,12 +43,37 @@ test('fallback sin showModal elimina capa, restaura inert y cancela correctament
 });
 test('no quedan alertas, confirmaciones ni prompts nativos en HTML y JS propios',()=>{
  const native=/(?:^|[^\w$.])(?:window\s*\.\s*)?(?:alert|confirm|prompt)\s*\(/m;
- function walk(dir){for(const f of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,f.name);if(f.isDirectory())walk(p);else if(/\.(?:html|js)$/.test(f.name)){const code=fs.readFileSync(p,'utf8');assert.doesNotMatch(code,native,p);}}}
+ function walk(dir){for(const f of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,f.name);if(f.isDirectory()){if(f.name!=='vendor')walk(p);}else if(/\.(?:html|js)$/.test(f.name)){const code=fs.readFileSync(p,'utf8');assert.doesNotMatch(code,native,p);}}}
  walk(path.join(root,'docs'));walk(path.join(root,'backend/public'));
 });
 test('código de anulación y segunda confirmación de revocación se conservan',()=>{
  const analysis=read('docs/assets/js/analisis-cuotas.js'),accounts=read('docs/assets/js/verificacion-cuentas.js');
- assert.equal((analysis.match(/await window\.MJDialogs\.input\("annulCode",/g)||[]).length,2);
+ assert.equal((analysis.match(/await financeInput\("annulCode",/g)||[]).length,2);
  assert.equal((analysis.match(/!==\s*'ANULAR'/g)||[]).length>=2,true);
  assert.match(accounts,/MJDialogs\.ask\("revoke",/);assert.match(accounts,/MJDialogs\.ask\("revokeAgain",/);
+});
+
+test('aviso simultáneo espera su turno; no confirma acciones ni pierde mensajes',async()=>{
+ const {api,els,timers}=setup();
+ const first=api.ask('payment','Pago');const warn=api.notice('warning','Aviso 1'),error=api.notice('error','Error 2');
+ assert.equal(els['#mjActionMessage'].textContent,'Pago');assert.equal(await api.ask('delete','Competidor'),false);
+ els['.mj-action-cancel'].fire('click');assert.equal(await first,false);
+ assert.equal(timers.length,1);
+ const next=api.input('annulCode','Escribe ANULAR');
+ timers.shift()();assert.equal(els['#mjActionMessage'].textContent,'Escribe ANULAR');
+ els['.mj-action-close'].fire('click');assert.equal(await next,null);
+ timers.shift()();assert.equal(els['#mjActionMessage'].textContent,'Aviso 1');
+ els['.mj-action-form'].fire('submit');assert.equal(await warn,true);
+ timers.shift()();assert.equal(els['#mjActionMessage'].textContent,'Error 2');
+ els['.mj-action-form'].fire('submit');assert.equal(await error,true);assert.equal(api.isOpen(),false);
+});
+test('un aviso abierto se conserva al navegar y reaparece al volver',async()=>{
+ const {api,els,timers,listeners,window}=setup();
+ const first=api.notice('error','Error pendiente');
+ window.MJSectionActive=false;listeners['mj:shell-deactivated']();
+ assert.equal(api.isOpen(),false);
+ const second=api.notice('warning','Otro aviso');
+ window.MJSectionActive=true;listeners['mj:shell-activated']();timers.shift()();
+ assert.equal(els['#mjActionMessage'].textContent,'Error pendiente');els['.mj-action-form'].fire('submit');assert.equal(await first,true);
+ timers.shift()();assert.equal(els['#mjActionMessage'].textContent,'Otro aviso');els['.mj-action-form'].fire('submit');assert.equal(await second,true);
 });

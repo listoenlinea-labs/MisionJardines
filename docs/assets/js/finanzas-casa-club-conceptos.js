@@ -146,11 +146,13 @@
   if(!source||busy)return;
   const ctx=context();
   if(!ctx||ctx.activeConcept!=='CASA_CLUB')return;
+  const item=source,id=Number(item.id),anterior=snapshot(item);
   if(!await window.MJDialogs.ask("deleteExpense",'¿Eliminar el concepto «'+source.concepto+'» por '+ctx.fmt(source.monto)+
    '? Se eliminará también su comprobante, y se conservará una auditoría.'))return;
+  if(busy||!dlg.open||source!==item||context()?.activeConcept!=='CASA_CLUB'||context()?.data!==ctx.data||window.MJSectionActive===false||JSON.stringify(snapshot(source))!==JSON.stringify(anterior)){status('El concepto cambió. Revisa nuevamente antes de eliminar.');return;}
   setBusy(true);status('Eliminando concepto...');
   try{
-   await ctx.request('/egresos/'+Number(source.id)+'/casa-club',{anterior:snapshot(source)},'DELETE');
+   await ctx.request('/egresos/'+id+'/casa-club',{anterior},'DELETE');
    resetProof();dlg.close();
    const ok=await ctx.load();if(!ok)await window.MJDialogs.notice("warning",'Concepto eliminado. Actualiza el análisis para consultar las cifras.');
   }catch(error){status(error.message||'No se pudo eliminar el concepto.');}

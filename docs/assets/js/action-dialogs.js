@@ -61,7 +61,8 @@
   reference:['Referencia del pago','Referencia','Continuar','info']
  };
  const notices={info:['Información','info'],warning:['Revisa esta información','warning'],error:['No se pudo completar la operación','danger'],success:['Operación completada','success']};
- let ui=null,pending=null;
+ let ui=null,pending=null,paused=false,drainScheduled=false;
+ const noticeQueue=[];
  const resultForCancel=mode=>mode==='input'?null:false;
  function make(){
   if(ui)return ui;
@@ -75,7 +76,7 @@
   ui.form.addEventListener('submit',e=>{e.preventDefault();if(!pending)return;finish(pending.mode==='input'?ui.input.value:true);});
   ui.cancel.addEventListener('click',cancel);ui.close.addEventListener('click',cancel);
   dlg.addEventListener('cancel',e=>{e.preventDefault();cancel();});
-  dlg.addEventListener('close',()=>{if(pending&&!dlg.open)cancel();});
+  dlg.addEventListener('close',()=>{if(pending&&!dlg.hasAttribute('open'))cancel();});
   return ui;
  }
  function finish(value){
@@ -88,11 +89,26 @@
   input.value='';ui.message.textContent='';ui.title.textContent='';
   if(p.opener?.isConnected&&!p.opener.disabled)try{p.opener.focus({preventScroll:true});}catch{}
   p.resolve(value);
+  scheduleNotices();
+ }
+ function scheduleNotices(){
+  if(drainScheduled||paused||pending||!noticeQueue.length||window.MJSectionActive===false)return;
+  drainScheduled=true;
+  setTimeout(()=>{
+   drainScheduled=false;
+   if(paused||pending||!noticeQueue.length||window.MJSectionActive===false)return;
+   const item=noticeQueue.shift();
+   show('notice',item.key,item.message).then(item.resolve);
+  },0);
+ }
+ function enqueueNotice(key,message){
+  if(!document.body)return Promise.resolve(false);
+  return new Promise(resolve=>{noticeQueue.push({key,message:String(message??''),resolve});scheduleNotices();});
  }
  function cancel(){if(pending)finish(resultForCancel(pending.mode));}
  function show(mode,key,message,initial=''){
   // Ignore competing actions; never silently approve a second mutation.
-  if(pending||!document.body||window.MJSectionActive===false)return Promise.resolve(resultForCancel(mode));
+  if(pending||paused||!document.body||window.MJSectionActive===false)return Promise.resolve(resultForCancel(mode));
   const u=make(),cfg=mode==='input'?(inputs[key]||['Completar datos','Valor','Continuar','info']):mode==='notice'?(notices[key]||notices.info):(actions[key]||['¿Confirmar acción?','Confirmar','info']);
   const title=cfg[0],action=mode==='input'?cfg[2]:mode==='notice'?'Entendido':cfg[1],kind=mode==='input'?cfg[3]:mode==='notice'?cfg[1]:cfg[2];
   u.title.textContent=title;u.message.textContent=String(message??'').replace(/\\n/g,'\n');u.dlg.dataset.kind=kind;
@@ -101,7 +117,7 @@
   u.input.inputMode=key==='amount'||key==='proof'?'decimal':'text';u.label.textContent=mode==='input'?cfg[1]:'';
   u.cancel.hidden=mode==='notice';u.accept.textContent=action;
   return new Promise(resolve=>{
-   pending={mode,resolve,opener:document.activeElement,native:false,inerted:[]};
+   pending={mode,key,message,resolve,opener:document.activeElement,native:false,inerted:[]};
    try{
     if(typeof u.dlg.showModal==='function'){u.dlg.showModal();pending.native=true;}
     else{
@@ -124,7 +140,22 @@
    else if(!e.shiftKey&&(document.activeElement===last||!ui.dlg.contains(document.activeElement))){e.preventDefault();first?.focus();}
   }
  },true);
- window.addEventListener('pagehide',cancel);
- window.addEventListener('mj:shell-deactivated',cancel);
- window.MJDialogs=Object.freeze({ask:(key,message)=>show('ask',key,message),input:(key,message,initial)=>show('input',key,message,initial),notice:(key,message)=>show('notice',key,message)});
+ window.addEventListener('pagehide',()=>{paused=true;cancel();while(noticeQueue.length)noticeQueue.shift().resolve(false);});
+ window.addEventListener('pageshow',()=>{paused=false;scheduleNotices();});
+ window.addEventListener('mj:shell-deactivated',()=>{
+  paused=true;
+  if(pending?.mode==='notice'){
+   const old=pending;
+   noticeQueue.unshift({key:old.key,message:old.message,resolve:old.resolve});
+   old.resolve=()=>{};
+  }
+  cancel();
+ });
+ window.addEventListener('mj:shell-activated',()=>{paused=false;scheduleNotices();});
+ window.MJDialogs=Object.freeze({
+  ask:(key,message)=>show('ask',key,message),
+  input:(key,message,initial)=>show('input',key,message,initial),
+  notice:(key,message)=>pending||paused||noticeQueue.length||window.MJSectionActive===false?enqueueNotice(key,message):show('notice',key,message),
+  isOpen:()=>Boolean(pending)
+ });
 })();

@@ -82,7 +82,7 @@ test('correo oficial editable solo para un envío administrativo',()=>{
  assert.match(email,/const correo=override===null\?registrado:override/);
  assert.match(email,/!validEmail\(correo\)/);
  assert.match(ui,/Recibo enviado correctamente/);
- assert.match(ui,/correoDestino\n   \}/);
+ assert.match(ui,/correoDestino,destinatarioEsperado\n   \}/);
  assert.doesNotMatch(html,/id="houseReceiptEmailInput"[^>]*readonly/);
  assert.match(html,/id="houseReceiptEmailSend"/);
 });
@@ -91,7 +91,8 @@ test('sincronización con JWT de firma, sin consultas MySQL cada 20 segundos',()
  assert.match(app,/require\('jsonwebtoken'\)\.verify/);
  assert.match(signal,/let revision=1/);
  assert.doesNotMatch(signal,/findAll|findOne|findByPk|sequelize\.query/);
- assert.match(ui,/setInterval\(\(\)=>\{void refreshWhenChanged\(\);\},20000\)/);
+ assert.match(ui,/setInterval\(\(\)=>\{if\(window\.MJSectionActive!==false\)void refreshWhenChanged\(\);\},20000\)/);
+ assert.match(ui,/window\.MJDialogs\?\.isOpen\?\.\(\)/);
  assert.match(ui,/10\*60\*1000/);
  assert.match(ui,/document\.visibilityState==='hidden'/);
  assert.match(ui,/mj_analisis_return_v1/);

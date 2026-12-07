@@ -34,6 +34,7 @@ function coincidenciasCompletas(pago,autenticados=[]){
 }
 function evaluar(pago,avisos,autenticados){
  const base={avisosConsultados:avisos.length,avisosAutenticados:autenticados.length};
+ if(pago?.identificadoresVerificados?.revisionManual===true)return resultado('DATOS_INCOMPLETOS','El comprobante está guardado. La lectura requiere revisión; no se acreditará automáticamente hasta comprobar los datos.',base);
  if(!avisos.length)return resultado('BUZON_SIN_AVISOS',
   'Se consultó Titan, pero todavía no hay notificaciones bancarias recientes para cotejar este comprobante.',base);
  if(!autenticados.length)return resultado('SIN_AUTENTICACION',

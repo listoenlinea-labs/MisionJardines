@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 process.env.DB_HOST ||= '127.0.0.1';
+process.env.DB_PORT ||= '3306';
 process.env.DB_NAME ||= 'mision_test_ci';
 process.env.DB_USER ||= 'ci_test';
 process.env.DB_PASSWORD ||= 'ci_only_no_connection';

@@ -21,7 +21,7 @@ test('los botones visibles tienen controladores y el modal respeta hidden',()=>{
  assert.match(source,/\/recibos-masivos\/zip/);
  assert.match(source,/\/drive\/respaldo/);
  assert.match(source,/\/anulacion/);
- assert.match(html,/analisis-cuotas\.js\?v=20261102-botones-funcionales/);
+ assert.match(html,/analisis-cuotas\.js\?v=\d{8}-[a-z0-9-]+/);
  assert.match(css,/#financeBackupModal \[hidden\]\{display:none!important\}/);
  assert.doesNotThrow(()=>new Function(source));
 });
@@ -37,7 +37,7 @@ test('clics reales de la UI abren ZIP, descargan PDF, autorizan Drive y anulan c
    const listeners={};
    const x={
     id,hidden:true,disabled:false,value:'',innerHTML:'',textContent:'',dataset:{},
-    parentElement:{hidden:false},focus(){},contains(){return true},
+    parentElement:{hidden:false},focus(){},contains(){return true},removeAttribute(){},
     addEventListener(type,cb){(listeners[type]??=[]).push(cb);},
     async fire(type,extra={}){for(const cb of listeners[type]||[])await cb({target:x,...extra});},
     remove(){},click(){downloads.push(id);}
@@ -46,14 +46,16 @@ test('clics reales de la UI abren ZIP, descargan PDF, autorizan Drive y anulan c
   }
   return objects.get(id);
  }
+ element('financeYear').value='2026';element('financeMonth').value='10';
  const historyModal=element('houseHistoryModal');
  historyModal.hidden=false;
  const fakeDocument={
   addEventListener(){},createElement(){return element('download')},
   body:{appendChild(){}}
  };
+ let confirmResult=true,inputResult='ANULAR';
  const window={
-  confirm(){return true;},prompt(){return 'ANULAR';},
+  setInterval(){},MJDialogs:{async ask(){return confirmResult;},async input(){return inputResult;}},
   open(){return {closed:false,opener:{},location:{replace(u){requests.push([u]);}},close(){}};},
   MJFinanceExport:{async descargarReporte(){return new Uint8Array([80,75,3,4]).buffer;}},
   ExcelJS:{},JSZip:{}
@@ -64,13 +66,16 @@ test('clics reales de la UI abren ZIP, descargan PDF, autorizan Drive y anulan c
   if(url.includes('/anulacion?'))return {data:{importe:600,periodos:['NOVIEMBRE 2026','DICIEMBRE 2026'],fechaObjetivo:'2026-11-10'}};
   if(url.endsWith('/anulacion'))return {data:{periodosRestaurados:2,restauracionC3:{estado:'PENDIENTE'}}};
   if(url==='/drive/conectar')return {data:{url:'https://accounts.google.com/o/oauth2/v2/auth'}};
-  if(url==='/drive/status')return {data:{connected:true}};
-  if(url==='/drive/respaldo')return {data:{cantidad:1,meses:1}};
+  if(url==='/drive/status')return {data:{connected:true,folderConfigured:true}};
+  if(url==='/drive/respaldos-iniciar')return {data:{id:'job-test'}};
+  if(url==='/drive/respaldos-estado/job-test')return {data:{estado:'COMPLETADO',verificados:1,excelGuardado:true}};
   throw Error('Ruta inesperada '+url);
  }
  const ctx={
   $:element,document:fakeDocument,window,historyModal,
-  activeConcept:'MANTENIMIENTO',currentHistoryHouseId:10,
+  financeAsk:(...args)=>window.MJDialogs.ask(...args),financeInput:(...args)=>window.MJDialogs.input(...args),
+  activeConcept:'MANTENIMIENTO',activeProyectoId:null,currentHistoryHouseId:10,
+  driveIntegration:null,driveIntegrationAt:0,updateFinanceConnections(){},
   historyMovements:[{referencia:'MJMAN:2027-01-10:11111111-1111-4111-8111-111111111111'}],
   data:{anio:2026,mes:10},request,API:'https://example.invalid/api',token:'JWT',
   fmt:n=>'$'+n,displayDate:d=>d,notice(){},async load(){},async openHouseHistory(){},
@@ -92,9 +97,11 @@ test('clics reales de la UI abren ZIP, descargan PDF, autorizan Drive y anulan c
  await element('financeDriveBackup').fire('click');
  for(let i=0;i<5;i++)await Promise.resolve();
  await element('financeBackupConfirm').fire('click');
- assert.ok(requests.some(r=>r[0]==='/drive/respaldo'),'se invoca respaldo de Drive');
+ assert.ok(requests.some(r=>r[0]==='/drive/respaldos-iniciar'),'se inicia respaldo de Drive');
  const button={disabled:false,dataset:{historyDelete:'0'},closest(){return button;}};
- await historyModal.fire('click',{target:button,preventDefault(){}});
- assert.ok(requests.some(r=>r[0]==='/pagos-vivienda/10/anulacion'&&r[1]?.confirmacion==='ANULAR'));
+ const mutation=()=>requests.filter(r=>r[0]==='/pagos-vivienda/10/anulacion'&&r[1]?.confirmacion==='ANULAR');
+ confirmResult=false;await historyModal.fire('click',{target:button,preventDefault(){}});assert.equal(mutation().length,0);
+ confirmResult=true;inputResult='NO';await historyModal.fire('click',{target:button,preventDefault(){}});assert.equal(mutation().length,0);
+ inputResult='ANULAR';await historyModal.fire('click',{target:button,preventDefault(){}});assert.equal(mutation().length,1);
  assert.match(element('houseHistoryDeleteStatus').textContent,/Verifica el TAG/);
 });

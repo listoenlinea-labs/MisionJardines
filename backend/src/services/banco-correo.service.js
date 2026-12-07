@@ -210,7 +210,13 @@ function coincideHoraOperacion(pago,noticia){
   capturada.slice(0,5)===visible);
 }
 function corresponde(pago,noticia,config=process.env){
+ const meta=pago?.identificadoresVerificados;
+ if(meta?.revisionManual===true)return false;
  if(!coincideDatosBancarios(pago,noticia,config))return false;
+ if(meta?.horaNoVerificada===true){
+  const typed=idsBanco.identificadoresPago(pago),aviso=idsBanco.identificadoresAviso(noticia);
+  return String(pago.fechaOperacion||'').slice(0,10)===noticia.fecha&&['claveRastreo','referencia','folio'].some(tipo=>typed[tipo]&&typed[tipo]===aviso[tipo]);
+ }
  if(idsBanco.coinciden(pago,noticia))return true;
  const capturado=idsBanco.identificadoresPago(pago);
  const aviso=idsBanco.identificadoresAviso(noticia);

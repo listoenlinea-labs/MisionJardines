@@ -49,7 +49,7 @@ async function solicitarReintento({pagoId,casaId,usuarioId,reservaCasaClubId=nul
     await pago.update({
       estatus:'PENDIENTE_VALIDACION',
       verificacionBancaria:{
-        version:1,etapa:'REINTENTO_OCR',
+        version:1,etapa:'REINTENTO_OCR',horaNoInformada:anterior.horaNoInformada===true||pago.identificadoresVerificados?.horaNoInformada===true,
         detalle:'Releyendo la imagen original mediante OCR antes de consultar el buzón bancario.',
         fechaRevision:null,avisosConsultados:0,avisosAutenticados:0,coincidencias:0,
         reintentos:numero+1,ultimoReintentoEn:ahora.toISOString(),
@@ -77,7 +77,7 @@ async function solicitarActualizacionPendiente({pagoId,casaId,usuarioId,ahora=ne
  const data=await sequelize.transaction({isolationLevel:'READ COMMITTED'},async transaction=>{
   const pago=await PagoReportado.findOne({
    where:{id:pagoId,...require('./pagos-reparto.service').condicionLectura(casaId,usuarioId)},
-   attributes:['id','estatus','verificacionBancaria','correoBancarioHash','fechaValidacion'],
+   attributes:['id','estatus','verificacionBancaria','identificadoresVerificados','correoBancarioHash','fechaValidacion'],
    transaction,lock:transaction.LOCK.UPDATE
   });
   if(!pago)throw fail(404,'Comprobante no encontrado.');
@@ -93,18 +93,19 @@ async function solicitarActualizacionPendiente({pagoId,casaId,usuarioId,ahora=ne
   if(Number.isFinite(ultima)&&ahora.getTime()-ultima<ESPERA_CONSULTA_MANUAL_MS)
    return {id:pago.id,estatus:pago.estatus,programada:false,
     mensaje:'Ya se solicitó una consulta recientemente. El seguimiento se actualizará automáticamente.'};
+  const releer=pago.identificadoresVerificados?.revisionManual===true;
   await pago.update({
    verificacionBancaria:{
-    ...previo,version:1,etapa:'REINTENTO_TITAN',
-    detalle:'Se conservan las verificaciones previas. Reintentando exclusivamente el cotejo bancario pendiente con Titan.',
+    ...previo,version:1,etapa:releer?'REINTENTO_OCR':'REINTENTO_TITAN',
+    detalle:releer?'Releyendo la imagen original sin volver a registrar el pago.':'Se conservan las verificaciones previas. Reintentando exclusivamente el cotejo bancario pendiente con Titan.',
     fasePendiente:'COMPARACION_BANCARIA',
     ultimaConsultaManualEn:ahora.toISOString()
    },
    actualizadoEn:ahora
   },{transaction});
-  return {id:pago.id,estatus:pago.estatus,programada:true};
+  return {id:pago.id,estatus:pago.estatus,programada:true,releer};
  });
- if(data.programada)require('./banco-correo-worker.service').programarRevision();
+ if(data.programada){if(data.releer)require('./pagos-relectura-ocr.service').programarRelectura(pagoId);else require('./banco-correo-worker.service').programarRevision();}
  return data;
 }
 
