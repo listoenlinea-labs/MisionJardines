@@ -135,7 +135,7 @@ jobs:
           node --check backend/src/services/email.service.js
           node --test backend/test/mj-gmail-smtp-aislado.test.js
       - name: Regresiones de confirmación de egresos y recibos manuales
-        run: node --test backend/test/finanzas-conceptos-editar-eliminar-20261115.test.js backend/test/recibos-manuales-aislados-20261109.test.js
+        run: node --test backend/test/finanzas-conceptos-editar-eliminar-20261115.test.js backend/test/recibos-manuales-aislados-20261109.test.js backend/test/finanzas-botones-respaldos.test.js
       - name: Saldo cero en proyectos, tarjetas largas y correo editable
         run: |
           node --test backend/test/proyectos-pendientes-correo-editable.test.js

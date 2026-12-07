@@ -21,7 +21,7 @@ test('los botones visibles tienen controladores y el modal respeta hidden',()=>{
  assert.match(source,/\/recibos-masivos\/zip/);
  assert.match(source,/\/drive\/respaldo/);
  assert.match(source,/\/anulacion/);
- assert.match(html,/analisis-cuotas\.js\?v=20261102-botones-funcionales/);
+ assert.match(html,/analisis-cuotas\.js\?v=\d{8}-[a-z0-9-]+/);
  assert.match(css,/#financeBackupModal \[hidden\]\{display:none!important\}/);
  assert.doesNotThrow(()=>new Function(source));
 });
@@ -53,7 +53,7 @@ test('clics reales de la UI abren ZIP, descargan PDF, autorizan Drive y anulan c
   body:{appendChild(){}}
  };
  const window={
-  confirm(){return true;},prompt(){return 'ANULAR';},
+  MJDialogs:{async ask(){return true;},async input(){return 'ANULAR';}},
   open(){return {closed:false,opener:{},location:{replace(u){requests.push([u]);}},close(){}};},
   MJFinanceExport:{async descargarReporte(){return new Uint8Array([80,75,3,4]).buffer;}},
   ExcelJS:{},JSZip:{}
@@ -70,6 +70,7 @@ test('clics reales de la UI abren ZIP, descargan PDF, autorizan Drive y anulan c
  }
  const ctx={
   $:element,document:fakeDocument,window,historyModal,
+  financeAsk:(...args)=>window.MJDialogs.ask(...args),financeInput:(...args)=>window.MJDialogs.input(...args),
   activeConcept:'MANTENIMIENTO',currentHistoryHouseId:10,
   historyMovements:[{referencia:'MJMAN:2027-01-10:11111111-1111-4111-8111-111111111111'}],
   data:{anio:2026,mes:10},request,API:'https://example.invalid/api',token:'JWT',
