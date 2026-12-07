@@ -21,7 +21,7 @@ function fechaVisible(fecha){
  const [a,m,d]=fecha.split('-');
  return d+'/'+m+'/'+a;
 }
-function mensaje(row,limite){
+function mensaje(row,limite,vivienda){
  const evento=fechaVisible(row.fecha),vence=fechaVisible(limite),folio='CC-'+row.id;
  const texto=[
   'Hola.',
@@ -37,10 +37,10 @@ function mensaje(row,limite){
   'Atentamente,',
   'Administración de Misión Jardines'
  ].join('\n');
- return {destinatario:row.correo,asunto:'Casa Club | Tu apartado vence hoy | '+folio,texto};
+ return {destinatario:row.correo,asunto:require('./casa-club-correo-estado.service').asunto('PENDIENTE',vivienda),texto};
 }
 // Se inyectan dependencias para probar sin MySQL ni SMTP real.
-function crearProcesador({Reserva,db,Op,plazoEfectivo,emailValido,enviar,ahora=()=>new Date(),avisar=()=>{}}){
+function crearProcesador({Reserva,db,Op,plazoEfectivo,emailValido,enviar,vivienda=async()=>'',ahora=()=>new Date(),avisar=()=>{}}){
  let ocupado=false;
  async function ejecutar(){
   if(ocupado||!ventana(ahora()))return;
@@ -60,7 +60,9 @@ function crearProcesador({Reserva,db,Op,plazoEfectivo,emailValido,enviar,ahora=(
       const row=await Reserva.findByPk(item.id,{transaction,lock:transaction.LOCK.UPDATE});
       const instante=ahora();
       if(!elegible(row,instante,plazoEfectivo,emailValido))return;
-      const resultado=await enviar(mensaje(row,plazoEfectivo(row)));
+      const domicilio=await vivienda(row,transaction);
+      if(!elegible(row,ahora(),plazoEfectivo,emailValido))return;
+      const resultado=await enviar(mensaje(row,plazoEfectivo(row),domicilio));
       if(resultado===false)throw Error('SMTP no aceptó el aviso');
       await row.update({recordatorioPagoEnviadoEn:ahora()},{transaction});
      });
@@ -83,6 +85,7 @@ function start(){
  const ejecutar=crearProcesador({Reserva:require('../models/ReservaCasaClub'),
   db:require('../config/database'),Op,plazoEfectivo,emailValido,
   enviar:require('./email.service').enviarAvisoCasaClub,
+  vivienda:require('./casa-club-correo-estado.service').vivienda,
   avisar:id=>console.warn('[Casa Club] Recordatorio pendiente de reintento CC-'+id)});
  const revisar=()=>ejecutar().catch(()=>console.warn('[Casa Club] No fue posible revisar recordatorios; se reintentará.'));
  timer=setInterval(revisar,INTERVALO);

@@ -354,7 +354,7 @@ async function registrarPagoConcepto(req,res){
    if(importe!==cents(total))throw fail(409,'Para Casa Club el importe debe ser $'+total.toFixed(2));
    await PagoManualConcepto.create({casaId,tipoPago:tipo,cargoExtraordinarioId:null,reservaCasaClubId:id,
     monto,formaPago,referencia,registradoPor:req.usuario.usuarioId},{transaction});
-   await reserva.update({pagado:true,fechaPago:new Date().toISOString().slice(0,10),folio:referencia,actualizadoEn:new Date()},{transaction});
+   await reserva.update({pagado:true,fechaPago:new Date().toISOString().slice(0,10),folio:referencia,...require('../services/casa-club-correo-estado.service').encolar('CONFIRMADA'),actualizadoEn:new Date()},{transaction});
    return {casaId,tipoPago:tipo,monto,referencia};
   });
   return res.status(201).json({ok:true,data,message:'Pago registrado sin modificar vigencias de TAGs ni C3'});

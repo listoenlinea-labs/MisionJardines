@@ -8,6 +8,7 @@ const {randomUUID}=require('crypto');
 const accesoPublico=require('../services/casa-club-acceso-publico.service');
 const {consultarSoloMantenimiento}=require('../services/adeudos-comunidad.service');
 const avisos=require('../services/casa-club-avisos.service');
+const correoEstado=require('../services/casa-club-correo-estado.service');
 const googleCasaClub=require('../services/casa-club-google-sync.service');
 const tarifas=require('../services/casa-club-tarifas.service');
 const tarjetasRojas=require('../services/casa-club-tarjetas-rojas.service');
@@ -23,7 +24,7 @@ const limitePagoReserva=fecha=>{
 };
 const error=(status,message,extra={})=>Object.assign(new Error(message),{status,...extra});
 // Nunca incluir el hash del enlace de subida en respuestas de la API.
-const reservaSegura=row=>{const data=row.toJSON();delete data.tokenPagoPublicoHash;return data;};
+const reservaSegura=row=>{const data=row.toJSON();delete data.tokenPagoPublicoHash;delete data.avisoEstadoPendiente;delete data.avisoEstadoMotivo;delete data.avisoEstadoEnviadoEn;return data;};
 const hoy=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const texto=(v,n=160)=>String(v||'').trim().slice(0,n);
 const fechaValida=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))&&!Number.isNaN(Date.parse(String(v)+'T12:00:00Z'))&&new Date(String(v)+'T12:00:00Z').toISOString().slice(0,10)===v;
@@ -66,7 +67,7 @@ async function expirarReservas(rango){
    // La recepción de una imagen no acredita dinero. Si al finalizar el día
    // límite nadie ha confirmado el pago, el apartado se cancela y libera
    // aunque exista un comprobante con estatus PENDIENTE_VALIDACION.
-   await row.update({estatus:'CANCELADA',fechaBloqueada:null,notas:(texto(row.notas,400)+' | Cancelación automática: depósito no confirmado al vencimiento').trim(),actualizadoEn:new Date()},{transaction});
+   await row.update({estatus:'CANCELADA',fechaBloqueada:null,...correoEstado.encolar('ALERTA','Venció el plazo sin confirmación del pago.'),notas:(texto(row.notas,400)+' | Cancelación automática: depósito no confirmado al vencimiento').trim(),actualizadoEn:new Date()},{transaction});
   });
  }
 }
@@ -262,7 +263,7 @@ async function cancelar(req,res){
     row.pagado?'Cancelación: revisar devolución bancaria':'',
     enRevision?'Cancelación administrativa con comprobante todavía en revisión: conciliar abono y eventual devolución':''
    ].filter(Boolean).join(' | ').slice(0,600);
-   await row.update({estatus:'CANCELADA',fechaBloqueada:null,actualizadoEn:new Date(),notas:nota},{transaction});
+   await row.update({estatus:'CANCELADA',fechaBloqueada:null,...correoEstado.encolar('ALERTA','La solicitud fue cancelada.'),actualizadoEn:new Date(),notas:nota},{transaction});
   });
   return res.json({ok:true,message:'Reserva cancelada. Si había pagos, Administración debe revisar cualquier devolución.'});
  }catch(e){return manejar(res,e);}
@@ -342,7 +343,7 @@ async function revisar(req,res){
       estatus:'PENDIENTE_VALIDACION'},transaction});
      const nota=[texto(req.body.notas,350),enRevision?
       'Rechazo con comprobante en revisión: conciliar depósito y posible devolución':''].filter(Boolean).join(' | ').slice(0,600);
-     await row.update({estatus:'RECHAZADA',fechaBloqueada:null,notas:nota,
+     await row.update({estatus:'RECHAZADA',fechaBloqueada:null,...correoEstado.encolar('ALERTA','Administración rechazó la solicitud.'),notas:nota,
       revisadoPor:req.usuario.usuarioId,actualizadoEn:new Date()},{transaction});
      return;
     }
@@ -364,6 +365,7 @@ async function revisar(req,res){
     // Si se paga después, solo Titan puede marcarlo validado automáticamente.
     await row.update({estatus:'APROBADA',fechaBloqueada:row.fecha,pagado:pagoManual,
      fechaPago:pagoManual?hoy():null,folio:pagoManual?folio:null,...cargos,
+     ...(pagoManual?correoEstado.encolar('CONFIRMADA'):{}),
      notas:texto(req.body.notas,600),revisadoPor:req.usuario.usuarioId,actualizadoEn:new Date()},{transaction});
    } else {
     if(row.estatus!=='APROBADA')throw error(409,'Solo se registran movimientos de reservas aprobadas');
@@ -375,7 +377,7 @@ async function revisar(req,res){
      const referencia='MJCLUB:'+randomUUID();
      await PagoManualConcepto.create({casaId:row.casaId,tipoPago:'CASA_CLUB',reservaCasaClubId:row.id,
        monto:Number(row.cuotaRecuperacion)+Number(row.depositoGarantia)+Number(row.limpieza),formaPago:'TRANSFERENCIA',referencia,registradoPor:req.usuario.usuarioId},{transaction});
-     await row.update({pagado:true,fechaPago:hoy(),folio:texto(req.body.folio,60)||referencia,actualizadoEn:new Date()},{transaction});
+     await row.update({pagado:true,fechaPago:hoy(),folio:texto(req.body.folio,60)||referencia,...correoEstado.encolar('CONFIRMADA'),actualizadoEn:new Date()},{transaction});
     }
     else await row.update({garantiaDevuelta:req.body.garantiaDevuelta===true,actualizadoEn:new Date()},{transaction});
    }
@@ -412,16 +414,11 @@ async function liberar(req,res){
     texto(row.notas,290),'Liberó Administración (ID '+req.usuario.usuarioId+'): '+motivo,
     enRevision?'Había comprobante en revisión: revisar si ingresó dinero y corresponde devolución':''
    ].filter(Boolean).join(' | ').slice(0,600);
-   await row.update({estatus:'CANCELADA',fechaBloqueada:null,notas:nota,
+   await row.update({estatus:'CANCELADA',fechaBloqueada:null,...correoEstado.encolar('ALERTA','Administración liberó la fecha: '+motivo),notas:nota,
     revisadoPor:req.usuario.usuarioId,actualizadoEn:new Date()},{transaction});
    return {id:row.id,correo:row.correo,fecha:row.fecha,pago,enRevision:Boolean(enRevision)};
   });
-  let avisoCorreo=false;
-  try{await require('../services/email.service').enviarAvisoCasaClub({
-   destinatario:data.correo,asunto:'Casa Club · Reserva CC-'+data.id+' cancelada',
-   texto:'Administración canceló tu reserva para el '+data.fecha+'.\nMotivo: '+motivo+
-    (data.pago||data.enRevision?'\nSi realizaste un pago, contacta a Administración para conciliar el depósito y una posible devolución.':'')
-  });avisoCorreo=true;}catch(e){console.warn('[casa-club] Reserva cancelada; correo no confirmado:',e.message);}
+  const avisoCorreo=await correoEstado.intentar(data.id);
   return res.json({ok:true,fechaLiberada:true,pagoPendienteDeRevision:data.pago||data.enRevision,avisoCorreo,
    message:'Reserva cancelada y día liberado. Pagos y comprobantes conservados para auditoría; si hubo depósito o comprobante en revisión, Administración deberá conciliarlo.'});
  }catch(e){return manejar(res,e);}

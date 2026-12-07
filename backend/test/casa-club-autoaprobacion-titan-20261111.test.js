@@ -66,11 +66,13 @@ test('El correo automático se envía al residente y Administración después de
  process.env.CASA_CLUB_ADMIN_CORREO='admin@example.test';
  t.after(()=>{if(old===undefined)delete process.env.CASA_CLUB_ADMIN_CORREO;else process.env.CASA_CLUB_ADMIN_CORREO=old;});
  const destinatarios=[];
+ const estado=require('../src/services/casa-club-correo-estado.service');
+ t.mock.method(estado,'intentar',async id=>{assert.equal(id,81);return true;});
  t.mock.method(email,'enviarAvisoCasaClub',async data=>{destinatarios.push(data);});
  const result=await avisos.notificarConfirmacionBancaria({...booking(),monto:2000,
   folioReporte:'MJ-2026-0097',fechaPago:hoy()});
  assert.equal(result.aceptados,2);
- assert.deepEqual(destinatarios.map(d=>d.destinatario).sort(),['admin@example.test','vecino@example.test']);
+ assert.deepEqual(destinatarios.map(d=>d.destinatario),['admin@example.test']);
  assert.ok(destinatarios.every(x=>x.texto.includes('confirmada automáticamente')));
 });
 test('Sólo el worker con aviso completo puede confirmar: OCR y la captura no aprueban',()=>{

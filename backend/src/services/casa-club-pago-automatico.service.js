@@ -30,7 +30,7 @@ async function aplicarConfirmacion({pago,transaction}){
  validarReserva(reserva,pago);
  await reserva.update({
   estatus:'APROBADA',pagado:true,fechaBloqueada:reserva.fecha,
-  fechaPago:pago.fechaOperacion,folio:pago.folioOperacion,actualizadoEn:new Date()
+  fechaPago:pago.fechaOperacion,folio:pago.folioOperacion,...require('./casa-club-correo-estado.service').encolar('CONFIRMADA'),actualizadoEn:new Date()
  },{transaction});
  // La bitácora bancaria ya permanece en PagoReportado (folio, OCR, hash, PDF).
  // El administrador no tiene que intervenir para aprobar una operación conciliada.

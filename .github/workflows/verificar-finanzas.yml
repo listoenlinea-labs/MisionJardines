@@ -36,6 +36,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Correos de estado de Casa Club
+        run: |
+          node --check backend/src/services/casa-club-correo-estado.service.js
+          node --test backend/test/casa-club-correo-estado.test.js
       - name: Recordatorio de vencimiento de Casa Club
         run: |
           node --check backend/src/services/casa-club-recordatorio-pago.service.js
