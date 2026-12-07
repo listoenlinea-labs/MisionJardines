@@ -21,6 +21,7 @@ const { centavos } = require('../services/vigencia-calculo');
 const cuotasMantenimiento = require('../services/cuotas-mantenimiento.service');
 const { comprobarDestino } = require('../services/comprobante-lector.service');
 const idsBanco = require('../services/identificadores-bancarios.service');
+const admision=require('../services/pagos-admision-comprobante.service');
 const { verificarPosibilidad } = require('../services/verificar-comprobante-identificadores.service');
 const repartoService=require('../services/pagos-reparto.service');
 const BASE_MANTENIMIENTO = 300;
@@ -74,6 +75,8 @@ function pagoSeguro(req, pago) {
     delete data.textoOcr;
     delete data.reciboPdfData;
     delete data.correoBancarioHash;
+    if(data.identificadoresVerificados?.horaNoInformada||data.verificacionBancaria?.horaNoInformada)data.horaOperacion=null;
+    delete data.identificadoresVerificados;
     data.reparto = repartoService.resumen(data.aplicacionCuotas);
     data.tieneComprobante = true;
     data.tieneReciboPdf = Boolean(pago.reciboPdfData || data.reciboPdfNombre);
@@ -251,9 +254,10 @@ async function reportarPago(req, res) {
 
         const conReparto = req.body.reparto !== undefined;
         if(conReparto && tipoPago !== 'MANTENIMIENTO')throw Object.assign(new Error('El reparto solo está disponible para mantenimiento.'),{status:400});
-        const folioOperacion = limpiarTexto(req.body.folioOperacion, 180);
+        let folioOperacion = limpiarTexto(req.body.folioOperacion, 180);
         const fechaOperacion = limpiarTexto(req.body.fechaOperacion, 10);
-        const horaOperacion = limpiarTexto(req.body.horaOperacion, 8);
+        const horaDeclarada = limpiarTexto(req.body.horaOperacion, 8);
+        const horaOperacion = horaDeclarada || '00:00:00'; // TIME NOT NULL; marcado como no informado.
         const monto = centavos(req.body.monto) / 100;
         const comprobanteData = String(req.body.comprobanteData || '');
         // El texto OCR enviado por el navegador no constituye una verificación bancaria.
@@ -262,10 +266,10 @@ async function reportarPago(req, res) {
         const comprobanteNombre = limpiarTexto(req.body.comprobanteNombre, 255);
         const comprobanteMime = limpiarTexto(req.body.comprobanteMime, 100);
 
-        if (!folioOperacion || !fechaOperacion || !horaOperacion) {
+        if (!fechaOperacion || (publicoCasaClub && (!folioOperacion || !horaDeclarada))) {
             return res.status(400).json({
                 ok: false,
-                message: 'Folio, fecha y hora de operación son obligatorios'
+                message: 'Indica la fecha del depósito; el flujo público requiere también folio y hora.'
             });
         }
 
@@ -285,7 +289,7 @@ async function reportarPago(req, res) {
             validarOperacion(fechaCalculoMantenimiento, hoy);
         }
 
-        if (!/^\d{2}:\d{2}(:\d{2})?$/.test(horaOperacion)) {
+        if (!admision.horaValida(horaOperacion)) {
             return res.status(400).json({
                 ok: false,
                 message: 'La hora de operación no es válida'
@@ -306,17 +310,17 @@ async function reportarPago(req, res) {
             });
         }
 
-        const comprobado = await comprobarDestino({
-            comprobanteData, folioOperacion, fechaOperacion, horaOperacion, monto,
-            exigirCampos: conReparto || !['SUPER_ADMIN', 'ADMINISTRADOR'].includes(req.usuario.rol)
-        });
-        textoOcr = comprobado.texto;
-        // Conservar lo que leyó y validó el OCR DEL SERVIDOR en el momento
-        // del reporte. No depender de volver a interpretar el texto meses
-        // después, cuando las expresiones regulares puedan haber cambiado.
-        const identificadoresVerificados = idsBanco.almacenarVerificados(
-            comprobado.extraido, folioOperacion, textoOcr
-        );
+        // El flujo público de Casa Club conserva su validación original.
+        let comprobado,identificadoresVerificados;
+        if(publicoCasaClub){
+          comprobado=await comprobarDestino({comprobanteData,folioOperacion,fechaOperacion,horaOperacion,monto,exigirCampos:true});
+          identificadoresVerificados=idsBanco.almacenarVerificados(comprobado.extraido,folioOperacion,comprobado.texto);
+        }else{
+          comprobado=await admision.prepararReporte({comprobanteData,folioOperacion,fechaOperacion,horaOperacion:horaDeclarada,monto});
+          folioOperacion=comprobado.folioOperacion;
+          identificadoresVerificados=comprobado.meta;
+        }
+        textoOcr=comprobado.texto;
 
         const existente = await PagoReportado.findOne({
             where: { folioOperacion }
@@ -395,7 +399,7 @@ async function reportarPago(req, res) {
             // no se activan TAGs físicos.
             transaction = await sequelize.transaction({ isolationLevel: 'READ COMMITTED' });
             if(conReparto){
-                const plan=await repartoService.cotizar(usuarioId,req.body.reparto,comprobado.extraido.amount,fechaCalculoMantenimiento,transaction);
+                const plan=await repartoService.cotizar(usuarioId,req.body.reparto,monto,fechaCalculoMantenimiento,transaction);
                 aplicacionCuotas=plan;
                 casaId=plan.distribuciones[0].casaId;
                 casa=await Casa.findByPk(casaId,{transaction});
@@ -486,7 +490,7 @@ async function reportarPago(req, res) {
             textoOcr: textoOcr || null,
             identificadoresVerificados,
             estatus: 'PENDIENTE_VALIDACION',
-            verificacionBancaria: {version:1,etapa:'RECIBIDO',detalle:'Comprobante recibido. Se extrajeron los datos bancarios y se programó su conciliación con Titan.',fechaRevision:null,avisosConsultados:0,avisosAutenticados:0,coincidencias:0},
+            verificacionBancaria: {version:1,horaNoInformada:!horaDeclarada,etapa:admision.revisionManual(identificadoresVerificados)?'DATOS_INCOMPLETOS':'RECIBIDO',detalle:admision.revisionManual(identificadoresVerificados)?'Comprobante recibido. La lectura no es concluyente; el depósito continúa en revisión sin acreditación.':'Comprobante recibido. Se programó su conciliación con Titan.',fechaRevision:null,avisosConsultados:0,avisosAutenticados:0,coincidencias:0},
             reciboFolio: folioRecibo,
             fechaEmisionRecibo: now
         }, { transaction });
@@ -704,6 +708,7 @@ async function confirmarPagoDesdeBanco(pagoId, correoHash) {
     return sequelize.transaction({ isolationLevel: 'READ COMMITTED' }, async transaction => {
             const pago = await PagoReportado.findByPk(pagoId, { transaction, lock: transaction.LOCK.UPDATE });
             if (!pago) throw Object.assign(new Error('Pago no encontrado'), { status: 404 });
+            if (admision.revisionManual(pago.identificadoresVerificados))throw Object.assign(new Error('La lectura del comprobante aún requiere revisión.'),{status:409});
             if (pago.estatus !== 'PENDIENTE_VALIDACION')
                 throw Object.assign(new Error('El pago ya no está pendiente de validación bancaria'), { status: 409 });
             // El recargo calculado al reportar el pago queda protegido.

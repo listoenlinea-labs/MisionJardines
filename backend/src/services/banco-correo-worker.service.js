@@ -53,6 +53,7 @@ function registrarImporteRelacionado(pago,autenticados){
 async function rescatarRastreoOcr(pago,autenticados,revision){
  const info=revision?.cotejoAvisos||{};
  const previo=datosReintento(pago.verificacionBancaria);
+ if(pago?.identificadoresVerificados?.revisionManual===true||pago?.identificadoresVerificados?.horaNoVerificada===true)return false;
  if(revision?.etapa!=='SIN_COINCIDENCIA'||info.filtroBloqueante!=='IDENTIFICADOR'||
     !info.avisosRastreoCpo)return false;
  if(previo.rescateOcrRenglonIntentado && previo.etapa!=='REINTENTO_TITAN')return false;
@@ -112,6 +113,7 @@ async function persistir(pago,revision,fallido=false){
  const anterior=datosReintento(pago.verificacionBancaria);
  const cambios={verificacionBancaria:{
    ...revision,
+   horaNoInformada:anterior.horaNoInformada===true||pago.identificadoresVerificados?.horaNoInformada===true,
    reintentos:Math.max(0,Number(anterior.reintentos)||0),
    ultimaConsultaManualEn:anterior.ultimaConsultaManualEn||null,
    ultimoRescateOcrEn:anterior.ultimoRescateOcrEn||null,
@@ -158,8 +160,9 @@ async function ejecutarRevision(){
     if(revision.cotejoAvisos?.filtroBloqueante==='IMPORTE')
       registrarImporteRelacionado(pago,autenticados);
     if(revision.etapa==='FALLIDO'){
-     await persistir(pago,revision,true);
-     console.warn('[Bancos] Conciliación fallida con evidencia bancaria incompatible; pago ID='+pago.id);
+     // Las diferencias de lectura no acreditan ni prueban por sí solas un pago inválido.
+     await persistir(pago,{...revision,etapa:'DATOS_INCOMPLETOS',detalle:revision.detalle+' El depósito continúa en revisión; no se ha acreditado.'});
+     console.warn('[Bancos] Discrepancia bancaria pendiente de revisión; pago ID='+pago.id);
      continue;
     }
     if(revision.etapa!=='COINCIDENCIA_VERIFICADA'){

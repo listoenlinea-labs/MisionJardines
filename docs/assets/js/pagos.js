@@ -573,9 +573,10 @@
       const revision = ++quoteRevision;
       quote = null;
       const date = $('operationDate').value;
+      if(proofConfirmed)ocrAmount=$('amount').value;
       void repartoUI.actualizar(paymentType,proofConfirmed,ocrAmount,date,normalizeTime($('operationTime').value));
       if(repartoUI.activo(paymentType)){
-        $('amount').readOnly=true;
+        $('amount').readOnly=!proofConfirmed;
         if(ocrAmount)$('amount').value=ocrAmount;
         $('lateRow').hidden=true;
         $('summaryBase').textContent='Reparto por vivienda';
@@ -585,14 +586,14 @@
         $('paymentPreview').textContent='Los recargos y meses se calculan por separado para cada vivienda. El depósito completo sigue sujeto a validación bancaria.';
         return;
       }
-      $('amount').readOnly=!['SUPER_ADMIN','ADMINISTRADOR'].includes(role());
+      $('amount').readOnly=!proofConfirmed;
       $('amount').removeAttribute('max');
 
       if (paymentType === 'EXTRAORDINARIO') {
         const available=Number(selectedExtra?.montoDisponible??selectedExtra?.monto??0);
         // El residente decide el tamaño y la fecha de cada abono; el OCR y el
         // backend contrastan que el importe coincida con el depósito real.
-        $('amount').readOnly=false;
+        $('amount').readOnly=!proofConfirmed;
         $('amount').min='0.01';
         $('amount').max=String(Math.max(0,available));
         const proyecto=proyectosExtraordinarios().find(p=>p.id===Number(selectedExtra?.cuotaExtraordinariaId));
@@ -721,7 +722,7 @@
       $('previewBox').classList.remove('show');
       $('ocrBar').style.width = '0%';
       $('ocrState').textContent = 'Esperando archivo…';
-      for (const id of ['operationFolio', 'amount', 'operationDate', 'operationTime']) $(id).value = '';
+      for (const id of ['operationFolio', 'amount', 'operationDate', 'operationTime']) {$(id).value = '';$(id).readOnly=true;}
       $('submitPayment').disabled = true;
       setDestinationStatus('');
       updatePaymentSummary();
@@ -747,10 +748,20 @@
       if (event.target === $('missingProofModal')) $('missingProofModal').close();
     });
 
+    function habilitarDatosComprobante(incompleto){
+      proofConfirmed=Boolean(proofData);
+      for(const id of ['operationFolio','amount','operationDate','operationTime'])$(id).readOnly=false;
+      $('submitPayment').disabled=!proofConfirmed;
+      $('ocrBar').style.width='100%';
+      $('ocrState').textContent=incompleto?'Imagen recibida. Completa o corrige los datos que faltan.':'Lectura completada. Revisa los datos antes de reportar.';
+      setDestinationStatus(incompleto?'No se pudieron leer todos los campos. Puedes reportar el comprobante con monto y fecha; si no conoces la hora o referencia, déjalas vacías. El banco se verificará por separado.':'Comprueba los datos. Si hay algún error puedes corregirlos. La acreditación sigue pendiente de Titan.',incompleto?'':'ok');
+      updatePaymentSummary();
+    }
     async function runOcr() {
       if (!proofData) return toast('Primero adjunta un comprobante.');
       const revision = ++scanRevision;
       proofConfirmed = false;
+      for(const id of ['operationFolio','amount','operationDate','operationTime'])$(id).readOnly=true;
       $('submitPayment').disabled = true;
       const retry = $('retryOcr');
       retry.disabled = true;
@@ -827,7 +838,7 @@
         const extracted = MJComprobante.extract(ocrText);
         const candidatos = MJComprobante.candidatosOperacion(ocrText);
         const identificador = extracted.claveRastreo || extracted.referencia || extracted.folio || candidatos[0] ||
-          ('SINREF-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,12).toUpperCase());
+          '';
         // Un código sin etiqueta NO es una aprobación; Titan coteja los códigos
         // explícitos antes de acreditar. La selección se valida en el servidor.
         $('operationFolio').value = identificador;
@@ -841,27 +852,10 @@
           ...(!extracted.time ? ['Hora de operación'] : []),
           ...(!extracted.amount ? ['Monto depositado'] : [])
         ];
-        if (missing && !['SUPER_ADMIN', 'ADMINISTRADOR'].includes(role())) {
-          $('ocrState').textContent = 'Lectura incompleta. Vuelve a leer o adjunta un comprobante más claro.';
-          setDestinationStatus('No se pudieron leer todos los datos bancarios. Vuelve a leer el comprobante o solicita ayuda a Administración.', 'invalid');
-          mostrarCamposFaltantes({message:'No se pudieron leer todos los datos necesarios. Adjunta el detalle del movimiento donde aparezcan los campos indicados.',
-            camposFaltantes});
-          return;
-        }
-        proofConfirmed = true;
-        $('submitPayment').disabled = false;
-        $('ocrBar').style.width = '100%';
-        $('ocrState').textContent = 'Lectura completada. Revisa los campos detectados.';
-        setDestinationStatus('Imagen legible: monto, fecha y hora identificados. No se exige nombre del beneficiario ni número de referencia. La acreditación sigue pendiente de Titan.', 'ok');
-        updatePaymentSummary();
-        if (missing) toast('Comprobante aceptado; revisa y completa los campos que el OCR no pudo leer.');
+        habilitarDatosComprobante(missing);
       } catch (error) {
         if (scanRevision !== revision) return;
-        proofConfirmed = false;
-        $('ocrBar').style.width = '0%';
-        $('ocrState').textContent = 'No se pudo leer el comprobante.';
-        setDestinationStatus('La lectura no pudo comprobar el destino: ' + error.message + '. Vuelve a leer o adjunta otra imagen.', 'invalid');
-        toast('No se pudo validar el comprobante.');
+        habilitarDatosComprobante(true);
       } finally {
         retry.disabled = false;
       }
@@ -901,6 +895,7 @@
     }
     $('retryOcr').addEventListener('click', runOcr);
     $('operationDate').addEventListener('change', updatePaymentSummary);
+    $('operationTime').addEventListener('change', updatePaymentSummary);
     $('amount').addEventListener('input', updatePaymentSummary);
     document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
     $('extraProjectSelect').addEventListener('change',e=>elegirProyectoExtraordinario(e.target.value));
@@ -912,7 +907,7 @@
 
     $('adminExtraBox').hidden=true;
 
-    $('paymentForm').addEventListener('submit', async e => { e.preventDefault(); if(reportBusy)return; if(repartoUI.activo(paymentType)&&!repartoUI.valido())return toast('La suma debe coincidir con el depósito y el reparto debe estar cotizado.'); if (!proofData || !proofConfirmed) return toast('Primero adjunta un comprobante cuyo Destino y cuenta hayan sido comprobados por OCR.'); if (paymentType === 'EXTRAORDINARIO' && (!selectedExtra||!selectedExtra.id||selectedExtra.estado==='PAGADO'||selectedExtra.estado==='SIN_CARGO'||Number(selectedExtra.montoDisponible??selectedExtra.monto)<=0))
+    $('paymentForm').addEventListener('submit', async e => { e.preventDefault(); if(reportBusy)return; if(repartoUI.activo(paymentType)&&!repartoUI.valido())return toast('La suma debe coincidir con el depósito y el reparto debe estar cotizado.'); if (!proofData || !proofConfirmed) return toast('Primero adjunta una imagen de tu comprobante.'); if (paymentType === 'EXTRAORDINARIO' && (!selectedExtra||!selectedExtra.id||selectedExtra.estado==='PAGADO'||selectedExtra.estado==='SIN_CARGO'||Number(selectedExtra.montoDisponible??selectedExtra.monto)<=0))
        return toast('Selecciona un proyecto que todavía permita nuevas aportaciones.'); if(paymentType==='CASA_CLUB'&&(!selectedClub||selectedClub.estado==='EN_REVISION'))return toast('Selecciona una reserva activa y sin comprobante en revisión.'); const amount = Number($('amount').value), required = Number(String($('summaryTotal').textContent).replace(/[^0-9.]/g, '')); if (!Number.isFinite(amount) || amount <= 0 || (paymentType === 'CASA_CLUB' && Math.abs(amount - required) > .009) ||
        (paymentType === 'EXTRAORDINARIO' && Math.round(amount*100)>Math.round(required*100))) return toast(paymentType==='EXTRAORDINARIO'
         ?'Puedes aportar cualquier cantidad desde $1 hasta '+money(required)+' en este momento.'
@@ -929,7 +924,8 @@
         return toast('Para esta cuenta de prueba el comprobante debe ser de $10 exactos.');
       if (Math.round(amount * 100) < Math.round(quote.minimoReporte * 100))
         return toast('El abono debe ser de al menos $1.');
-    } const payload = { ...(repartoUI.activo(paymentType)?{reparto:repartoUI.datos()}:{}), tipoPago: paymentType, cuotaExtraordinariaId: selectedExtra?.cuotaExtraordinariaId || null, cargoExtraordinarioId:selectedExtra?.id||null,reservaCasaClubId:selectedClub?.id||null, folioOperacion: $('operationFolio').value.trim(), fechaOperacion: $('operationDate').value, horaOperacion: normalizeTime($('operationTime').value), monto: amount, comprobanteData: proofData, comprobanteNombre: proofMeta.name, comprobanteMime: proofMeta.mime, textoOcr: ocrText }; const btn = $('submitPayment'); reportBusy=true; btn.disabled = true; btn.textContent = 'Generando recibo…'; try {
+    } if($('operationTime').value.trim()&&!normalizeTime($('operationTime').value))return toast('Indica una hora válida o deja el campo vacío.');
+    const payload = { ...(repartoUI.activo(paymentType)?{reparto:repartoUI.datos()}:{}), tipoPago: paymentType, cuotaExtraordinariaId: selectedExtra?.cuotaExtraordinariaId || null, cargoExtraordinarioId:selectedExtra?.id||null,reservaCasaClubId:selectedClub?.id||null, folioOperacion: $('operationFolio').value.trim(), fechaOperacion: $('operationDate').value, horaOperacion: normalizeTime($('operationTime').value), monto: amount, comprobanteData: proofData, comprobanteNombre: proofMeta.name, comprobanteMime: proofMeta.mime, textoOcr: ocrText }; const btn = $('submitPayment'); reportBusy=true; btn.disabled = true; btn.textContent = 'Generando recibo…'; try {
       const d=await api('/pagos',{method:'POST',headers:headers(true),body:JSON.stringify(payload)});
       // La subida fue recibida; NO implica que Titan haya acreditado el depósito.
       const aviso=mostrarConfirmacionReporte();
@@ -998,9 +994,7 @@
     }));
 
     async function init() {
-      const canEditProof = ['SUPER_ADMIN', 'ADMINISTRADOR'].includes(role());
-      for (const id of ['operationFolio', 'amount', 'operationDate', 'operationTime']) $(id).readOnly = !canEditProof;
-      if (canEditProof) $('proofFieldHelp').textContent = 'Revisa los datos leídos del comprobante. Administración puede completar o corregir la lectura.';
+      for (const id of ['operationFolio', 'amount', 'operationDate', 'operationTime']) $(id).readOnly = true;
       $('adminExtraBox').hidden = true; // Los proyectos nacen con su egreso, no aquí.
 
       // Mostrar el domicilio desde la sesión incluso antes de consultar el API.
