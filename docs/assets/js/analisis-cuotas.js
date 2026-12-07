@@ -74,12 +74,16 @@ $('expenseCategory').addEventListener('change',syncExtraExpense);syncExtraExpens
    historicalExtraId,bulkProjectId,bulkOriginalSnapshot,projectPreview,
    $('housePaymentMethod').value,$('houseAbonoAdeudoMethod').value,
    $('houseReceiptEmailInput').value,JSON.stringify([...bulkExceptions]),JSON.stringify([...projectExceptions]),
+   $('housePaymentType').value,$('houseConceptSelect').value,$('housePaymentAmount').value,$('housePaymentYear').value,$('housePaymentMonth').value,
+   $('housePaymentReview').checked,$('housePaymentTariffReconcile').checked,$('houseAbonoAdeudoConfirm').checked,
+   $('financeBulkBase').value,$('houseTariffInput').value,$('historicalExtraMonths').value,$('historicalExtraStart').value,
    ...[...document.querySelectorAll('dialog[open],.finance-pay-overlay:not([hidden])')].filter(el=>el.id!=='mjActionDialog')];
  }
  function financeStateUnchanged(before){
   const after=financeDialogState();
   if(window.MJSectionActive!==false&&before.length===after.length&&before.every((value,i)=>Object.is(value,after[i])))return true;
   notice('Los datos cambiaron mientras confirmabas. Revisa los importes y vuelve a iniciar la operación.');
+  void window.MJDialogs.notice('warning','Los datos cambiaron mientras confirmabas. No se registró la operación; revisa los importes y vuelve a intentarlo.');
   return false;
  }
  async function financeAsk(key,message){
@@ -96,14 +100,14 @@ $('expenseCategory').addEventListener('change',syncExtraExpense);syncExtraExpens
  window.MJFinanceSelectedProject=()=>activeProyectoId;
  let lastSuccessfulFinanceLoad=Date.now(),lastRevisionSeen=null,revisionBusy=false;
  async function refreshWhenChanged(onResume=false){
-  if(revisionBusy||window.MJDialogs?.isOpen()||window.MJSectionActive===false||document.visibilityState==='hidden'||!data||
+  if(revisionBusy||window.MJDialogs?.isOpen?.()||window.MJSectionActive===false||document.visibilityState==='hidden'||!data||
    document.querySelector('.finance-pay-overlay:not([hidden])')||
    document.querySelector('#financeProjectRulesModal:not([hidden])')||
-   document.querySelector('#financeBulkModal:not([hidden])'))return;
+   document.querySelector('#financeProjectBulkModal:not([hidden])'))return;
   revisionBusy=true;
   try{
    const response=await request('/revision');
-   if(window.MJDialogs?.isOpen()||window.MJSectionActive===false)return;
+   if(window.MJDialogs?.isOpen?.()||window.MJSectionActive===false)return;
    const version=Number(response.data?.revision);
    if(!Number.isSafeInteger(version))return;
    if(lastRevisionSeen===null){
@@ -2459,6 +2463,7 @@ function renderHouses(){
       ?item.montoDisponible??item.monto:item.monto)*100)){
      $('housePaymentStatus').textContent='El abono no puede superar '+fmt(item.monto)+'.';return;
     }
+    const payload={casaId:Number(activePaymentHouse.casaId),tipoPago:type,conceptoId:Number(item.id),monto:abono,formaPago:$('housePaymentMethod').value};
     if(!await financeAsk("payment",'¿Confirmas que recibiste '+fmt(abono)+' de '+activePaymentHouse.calle+' '+activePaymentHouse.numero+' para '+item.concepto+'?'))return;
     $('housePaymentSubmit').disabled=true;
     try{

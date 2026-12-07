@@ -72,7 +72,7 @@
   try{
    await request('/casas/'+seleccion.casaId,'POST',{motivo});
    $('clubRojasReason').value='';
-   await abrirCasa(seleccion.casaId);
+   await abrirCasa(item.casaId);
    await Promise.all([actualizarCasas(),actualizarHistorial()]);
   }catch(error){$('clubRojasManageStatus').textContent=error.message}
   finally{busy=false}
@@ -80,9 +80,11 @@
  $('clubRojasManageCards').addEventListener('click',async e=>{
   const btn=e.target.closest('[data-roja-retirar]');
   if(!btn||busy)return;
+  const item=seleccion;
   const motivoRetiro=await window.MJDialogs.input("removalReason",'Explica por qué debe retirarse esta tarjeta (al menos 5 caracteres):');
   if(motivoRetiro===null)return;
   if(motivoRetiro.trim().length<5){$('clubRojasManageStatus').textContent='El motivo del retiro debe tener al menos 5 caracteres.';return}
+  if(busy||!item||seleccion!==item||!dialog.open||window.MJSectionActive===false)return;
   busy=true;btn.disabled=true;
   try{
    await request('/'+btn.dataset.rojaRetirar+'/retirar','PATCH',{motivoRetiro:motivoRetiro.trim()});

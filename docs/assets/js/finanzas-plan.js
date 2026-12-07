@@ -23,6 +23,13 @@
    :'Sin cambios pendientes para deshacer';
   button.setAttribute('aria-label',button.title);
  }
+ const planState=()=>JSON.stringify([period,version,requestIndex,assignments,excluded,agrupaciones,planReady,loading,saving]);
+ async function confirmPlan(key,message){
+  const before=planState();
+  if(!await window.MJDialogs.ask(key,message))return false;
+  if(dialog.open&&window.MJSectionActive!==false&&before===planState())return true;
+  msg('El plan cambió mientras confirmabas. Revisa el borrador y vuelve a intentarlo.',true);return false;
+ }
  function rememberChange(label){
   if(!planReady||loading||saving)return false;
   undoHistory.push({label,period,assignments:assignments.map(x=>({...x})),
@@ -488,7 +495,7 @@
    if(assignments.some(x=>x.egresoId===childId)){
     msg('Quita antes las asignaciones del gasto que deseas incluir en otro.',true);return;
    }
-   if(!await window.MJDialogs.ask("group",'¿Confirmas que «'+child.nombre+'» YA ESTÁ incluido en el importe de «'+parent.nombre+
+   if(!await confirmPlan("group",'¿Confirmas que «'+child.nombre+'» YA ESTÁ incluido en el importe de «'+parent.nombre+
     '»? Se guardará la relación y no se sumará dos veces en este plan. El egreso original no se elimina.'))return;
    if(!rememberChange('agrupar «'+child.nombre+'» dentro de «'+parent.nombre+'»'))return;
    agrupaciones.push({hijoId:childId,padreId:expenseId});
@@ -520,7 +527,7 @@
    if(excluded.includes(id)){if(!rememberChange('restaurar egreso del plan'))return;excluded=excluded.filter(x=>x!==id);msg('Gasto restaurado; pulsa Guardar plan.');}
    else{
     const row=expenseRows(true).find(x=>x.id===id);
-    if(!row||!await window.MJDialogs.ask("exclude",'¿Borrar «'+row.nombre+'» del plan? Se excluirá del cálculo, pero el movimiento original y su comprobante se conservarán.'))return;
+    if(!row||!await confirmPlan("exclude",'¿Borrar «'+row.nombre+'» del plan? Se excluirá del cálculo, pero el movimiento original y su comprobante se conservarán.'))return;
     if(!rememberChange('excluir egreso del plan'))return;
     assignments=assignments.filter(a=>a.egresoId!==id);excluded.push(id);
     if(selectedExpenseId===id)selectedExpenseId=null;

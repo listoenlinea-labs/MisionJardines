@@ -118,6 +118,6 @@ test('la ruta de administración conserva middleware; no se abre un relay públi
  assert.doesNotMatch(html,/id="houseReceiptHelp"/);
  assert.doesNotMatch(js,/\$\('houseReceiptHelp'\)/);
  assert.match(js,/correoDestino/);
- assert.match(js,/window\.confirm\('¿Enviar el recibo '/);
+ assert.match(js,/await financeAsk\("send",'¿Enviar el recibo '/);
  assert.doesNotThrow(()=>new Function(js));
 });

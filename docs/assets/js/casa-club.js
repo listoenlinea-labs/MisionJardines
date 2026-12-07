@@ -666,8 +666,12 @@
  async function review(action){
   const r=activeReview,approve=action==='APROBAR';
   if(!r||r.estatus!=='PENDIENTE'||reviewing||(approve&&$('clubApprove').disabled))return;
+  const readInfo=()=>({accion:action,notas:$('clubNotes').value,pagoVerificado:$('clubPaymentVerified').checked,folio:$('clubBankFolio').value.trim()});
+  const info=readInfo();
   if(!await window.MJDialogs.ask(approve?'approveBooking':'rejectBooking',(approve?'Confirmar':'Rechazar')+' reservación de '+r.solicitante+' para '+fmt(r.fecha)+'?'))return;
-  const info={accion:action,notas:$('clubNotes').value,pagoVerificado:$('clubPaymentVerified').checked,folio:$('clubBankFolio').value.trim()};
+  if(activeReview!==r||!reviewModal.open||reviewing||JSON.stringify(info)!==JSON.stringify(readInfo())||window.MJSectionActive===false||(approve&&$('clubApprove').disabled)){
+   notify('La reservación cambió. Revisa sus datos antes de confirmar nuevamente.',true);return;
+  }
   const error=$('clubReviewError');error.hidden=true;
   reviewing=true;syncReview();
   try{

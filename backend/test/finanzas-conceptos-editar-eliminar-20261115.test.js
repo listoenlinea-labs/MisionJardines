@@ -73,11 +73,11 @@ test('interfaz integra editar, eliminar, confirmación, recarga y uso móvil',()
  assert.match(ui,/financeProjectProofEditForm'\)\.addEventListener\('submit'/);
  assert.match(ui,/\/egresos\/'\+id\+'\/concepto'.*'DELETE'/);
  assert.match(ui,/\/egresos\/'\+id\+'\/concepto'.*'PATCH'/);
- assert.match(ui,/confirm\(aviso\)/);
+ assert.match(ui,/await financeAsk\("deleteExpense",aviso\)/);
  assert.match(ui,/const ok=await load\(\)/);
  assert.match(css,/finance-project-proof-edit-form/);
  assert.match(css,/@media\(max-width:700px\)/);
- assert.match(html,/analisis-cuotas\.js\?v=20261115-editar-eliminar-concepto-v1/);
+ assert.match(html,/analisis-cuotas\.js\?v=[^"']+/);
 });
 test('eliminar un concepto cambia solo el proyecto seleccionado y su saldo',()=>{
  const p={presupuestoBase:138600,recaudado:62700,gastosConceptos:[

@@ -162,7 +162,7 @@ test('La interfaz ofrece Eliminar con confirmación y ya no exige que el sello d
  assert.doesNotMatch(html,/Escribe o selecciona una vivienda de las sugerencias/);
  assert.doesNotMatch(js,/El sello debe empezar con PAGADO/);
  assert.match(js,/className='manual-receipt-delete'/);
- assert.match(js,/window\.confirm\(/);
+ assert.match(js,/await window\.MJDialogs\.ask\("deleteReceipt",/);
  assert.match(js,/method:'DELETE'/);
  assert.match(js,/JSON\.stringify\(\{folio:row\.folio\}\)/);
  assert.match(html,/@media\(max-width:640px\)/);

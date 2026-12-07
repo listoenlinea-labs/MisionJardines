@@ -8,7 +8,17 @@ on:
       - "docs/assets/css/analisis-cuotas.css"
       - "docs/pagos.html"
       - "docs/assets/js/pagos.js"
+      - "docs/assets/js/action-dialogs.js"
+      - "docs/assets/js/verificacion-cuentas.js"
+      - "docs/assets/js/finanzas-*.js"
+      - "docs/assets/js/casa-club*.js"
       - ".github/workflows/verificar-finanzas.yml"
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'docs/**'
+      - '.github/workflows/verificar-finanzas.yml'
   workflow_dispatch:
 
 jobs:
@@ -20,7 +30,10 @@ jobs:
         with:
           node-version: '22'
       - name: Diálogos de acción compartidos
-        run: node --test backend/test/action-dialogs.test.js
+        run: node --test backend/test/action-dialogs.test.js backend/test/action-dialogs-concurrency.test.js
+      - name: Sintaxis de módulos de confirmación
+        run: |
+          for file in docs/assets/js/{action-dialogs,analisis-cuotas,verificacion-cuentas,finanzas-plan,finanzas-casa-club-conceptos,casa-club,casa-club-rojas-admin,seguridad-tarjetas-rojas,google-sheets-historicos}.js; do node --check "$file" || exit 1; done
       - name: Sintaxis JS frontend y backend
         run: |
           node --check docs/assets/js/pagos.js
@@ -37,7 +50,7 @@ jobs:
       - name: Instalar dependencias del backend sin ejecutar scripts de despliegue
         working-directory: backend
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Banco: relación parcial no bloquea coincidencia completa; ZKTeco TCP
+      - name: "Banco: relación parcial no bloquea coincidencia completa; ZKTeco TCP"
         run: |
           node --check backend/src/services/banco-diagnostico.service.js
           node --check backend/src/services/banco-correo-worker.service.js
@@ -121,13 +134,15 @@ jobs:
         run: |
           node --check backend/src/services/email.service.js
           node --test backend/test/mj-gmail-smtp-aislado.test.js
+      - name: Regresiones de confirmación de egresos y recibos manuales
+        run: node --test backend/test/finanzas-conceptos-editar-eliminar-20261115.test.js backend/test/recibos-manuales-aislados-20261109.test.js
       - name: Saldo cero en proyectos, tarjetas largas y correo editable
         run: |
           node --test backend/test/proyectos-pendientes-correo-editable.test.js
           node --test backend/test/finanzas-proyectos-correo-live.test.js
-      - name: Correo de mantenimiento y proyectos: proyectoId definido
+      - name: "Correo de mantenimiento y proyectos: proyectoId definido"
         run: node --test backend/test/recibos-correo-proyecto-id.test.js
-      - name: Rosas 10: intento C3 anulado no bloquea cobro de noviembre
+      - name: "Rosas 10: intento C3 anulado no bloquea cobro de noviembre"
         run: node --test backend/test/pagos-c3-anulados-no-bloquean.test.js
       - name: Contactos de recibos guardados y mensaje central de email
         run: |
