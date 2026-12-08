@@ -10,3 +10,6 @@ Inspirado en Casa Club: calendario lunes a domingo, verde suave para recolecció
 
 ## Validación
 `node --test backend/test/calendario-comunidad.test.js backend/test/permissions.test.js` (simulaciones sin MySQL). `node --test backend/test/auth-permissions.test.js` con dependencias instaladas. Comprobar navegador de escritorio/iPhone y ambas sesiones después de desplegar frontend/backend juntos. Comprobaciones aisladas de calendario y reglas aprobadas, CI y validación real pendientes. Los fallos heredados de finanzas constan en ESTADO_PROYECTO.md.
+
+## Corrección visual posterior al PR #525
+La hoja global aplica `header { position: fixed !important; ... }` a todos los encabezados; el título y el encabezado del diálogo heredaban dimensiones de la barra lateral. Se sustituyen por section/div con clases propias, se acota tipografía, tamaño y grid de una columna, se compactan celdas y se adapta el modal a móvil. Caché de hoja y shell renovada. No se modifica el motor de eventos, permisos, datos, Casa Club ni lógica backend.
