@@ -87,67 +87,113 @@ function createEngine(){
 const engine=createEngine();
 export const respond=engine.respond;
 export const address=engine.address;
-export function mount({backdrop,input,results,links,role,close,onSearchMode,onAssistantMode}){
-  const panel=backdrop.querySelector('.mj-search-panel'), head=panel.querySelector('.mj-search-head'), foot=panel.querySelector('.mj-search-foot');
+export function mount({backdrop,input,inputWrap,results,links,role,close,icon,mobile,onSearchMode,onAssistantMode}){
+  const panel=backdrop.querySelector('.mj-search-panel'),head=panel.querySelector('.mj-search-head'),foot=panel.querySelector('.mj-search-foot');
   const style=document.createElement('style');
   style.textContent=`
-  .mj-assistant-tabs{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid #e9edf2}
-  .mj-assistant-tabs button,.mj-assistant-chips button{font:inherit;color:#655b51;background:#fff;border:1px solid #e5e7eb;border-radius:11px;padding:9px 12px;cursor:pointer}
-  .mj-assistant-tabs button[aria-pressed=true]{background:#fff1e2;border-color:#f5c38e;color:#9b4807;font-weight:700}
-  .mj-assistant{min-height:0;display:flex;flex-direction:column;gap:12px;padding:16px;overflow:hidden}
-  .mj-assistant[hidden],.mj-search-panel [hidden]{display:none!important}
-  .mj-assistant-intro{display:flex;align-items:center;gap:10px;color:#253347}
-  .mj-assistant-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#fff0df;color:#c26713;font-size:23px;flex:none}
-  .mj-assistant-intro small{display:block;color:#68778e;margin-top:3px}
-  .mj-assistant-log{overflow:auto;min-height:110px;max-height:43vh;display:flex;flex-direction:column;gap:10px;padding:3px;overscroll-behavior:contain}
-  .mj-assistant-msg{max-width:92%;padding:11px 13px;background:#f3f6f9;border-radius:15px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
-  .mj-assistant-msg.user{align-self:flex-end;background:#fff0de;color:#633b15}
-  .mj-assistant-action{display:block;margin-top:9px;padding:10px 13px;border:1px solid #f0bc89;border-radius:10px;background:white;color:#9b4807;font-weight:700;text-decoration:none}
-  .mj-assistant-chips{display:flex;flex-wrap:wrap;gap:7px}
-  .mj-assistant-form{display:flex;align-items:flex-end;gap:8px}
-  .mj-assistant-form textarea{flex:1;min-width:0;resize:vertical;max-height:100px;border:1px solid #dce4ec;border-radius:13px;padding:12px;font:16px system-ui,sans-serif;color:#172033;background:white}
-  .mj-assistant-form button{border:0;background:#b65a08;color:white;border-radius:12px;min-height:44px;padding:0 15px;font:600 14px system-ui;cursor:pointer}
-  .mj-assistant-hint{color:#68778e;font-size:11px;margin:0}
-  @media(max-width:820px){.mj-search-panel{max-height:86vh;max-height:86dvh}.mj-assistant{padding:12px}.mj-assistant-log{max-height:38vh}.mj-assistant-chips button{font-size:12px}}
+  #mjGlobalSearchDialog .mj-assistant-tabs{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0 20px 9px;padding:4px;background:#f1f2f4;border:1px solid #e9eaed;border-radius:14px}
+  #mjGlobalSearchDialog .mj-assistant-tabs button{position:static;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:36px;padding:6px 3px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:#647286;font:600 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+  #mjGlobalSearchDialog .mj-assistant-tabs button svg{width:15px;height:15px}
+  #mjGlobalSearchDialog .mj-assistant-tabs button[aria-pressed=true]{background:#fff;color:#a44d09;box-shadow:0 2px 6px #26334712}
+  #mjGlobalSearchDialog .mj-assistant{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  #mjGlobalSearchDialog .mj-assistant-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 20px 18px}
+  #mjGlobalSearchDialog .mj-assistant-welcome{padding:17px;border:1px solid #f3dfc9;border-radius:19px;background:linear-gradient(135deg,#fff4e5,#fffdf9);margin-bottom:17px}
+  #mjGlobalSearchDialog .mj-assistant-welcome small{color:#975012;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+  #mjGlobalSearchDialog .mj-assistant-welcome strong{display:block;margin:5px 0;font-size:21px;letter-spacing:-.04em;line-height:1.2}
+  #mjGlobalSearchDialog .mj-assistant-welcome p{margin:6px 0 0;color:#647286;font-size:13px}
+  #mjGlobalSearchDialog .mj-assistant-label{margin:0 0 9px;color:#657386;font-size:12px;font-weight:650}
+  #mjGlobalSearchDialog .mj-assistant-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #mjGlobalSearchDialog .mj-assistant-chips button{position:static;display:flex;align-items:center;gap:8px;text-align:left;min-width:0;min-height:54px;padding:8px;border:1px solid #e8e9ed;border-radius:13px;background:#fff;color:#253347;box-shadow:none;font:600 12px/1.35 system-ui,sans-serif;cursor:pointer}
+  #mjGlobalSearchDialog .mj-assistant-chips button:hover{border-color:#edc6a1;background:#fff8ef}
+  #mjGlobalSearchDialog .mj-assistant-chip-icon{display:grid;place-items:center;width:31px;height:31px;flex:none;border-radius:10px;background:#fff0df;color:#a9510b}
+  #mjGlobalSearchDialog .mj-assistant-chip-icon svg{width:17px;height:17px}
+  #mjGlobalSearchDialog .mj-assistant-chip-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+  #mjGlobalSearchDialog .mj-assistant-chip-copy small{display:block;font:400 10px/1.3 system-ui,sans-serif;color:#657386;margin-top:3px}
+  #mjGlobalSearchDialog .mj-assistant-log{display:flex;flex-direction:column;gap:12px}
+  #mjGlobalSearchDialog .mj-assistant-msg{align-self:flex-start;max-width:93%;min-width:0;padding:12px 14px;background:#f1f4f7;color:#273649;border-radius:5px 17px 17px 17px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+  #mjGlobalSearchDialog .mj-assistant-msg.user{align-self:flex-end;background:#ffedd9;color:#60360e;border-radius:17px 5px 17px 17px}
+  #mjGlobalSearchDialog .mj-assistant-author{display:block;font-size:10px;font-weight:700;color:#657386;margin-bottom:5px;letter-spacing:.025em}
+  #mjGlobalSearchDialog .mj-assistant-action{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:12px;border:1px solid #f0c79e;border-radius:12px;background:#fff;color:#96480c;font-weight:700;text-decoration:none}
+  #mjGlobalSearchDialog .mj-assistant-action svg{width:17px;height:17px}
+  #mjGlobalSearchDialog .mj-assistant-composer{flex:none;padding:11px 20px 13px;background:#fffdfb;border-top:1px solid #eeebe7}
+  #mjGlobalSearchDialog .mj-assistant-form{display:flex;align-items:flex-end;gap:8px;padding:6px;border:1px solid #dfe3e8;border-radius:17px;background:#fff}
+  #mjGlobalSearchDialog .mj-assistant-form:focus-within{border-color:#e2a05c;box-shadow:0 0 0 3px #f7e4d0}
+  #mjGlobalSearchDialog .mj-assistant-form textarea{flex:1;min-width:0;width:100%;height:44px;min-height:44px;max-height:80px;resize:none;overflow:auto;border:0!important;outline:0!important;box-shadow:none!important;padding:10px 6px;font:16px/1.4 system-ui,sans-serif;color:#172033;background:transparent}
+  #mjGlobalSearchDialog .mj-assistant-form button{position:static;display:grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:13px;background:#b75a0a;color:white;box-shadow:none;cursor:pointer}
+  #mjGlobalSearchDialog .mj-assistant-form button:disabled{opacity:.45;cursor:default}
+  #mjGlobalSearchDialog .mj-assistant-hint{color:#657386;font-size:10px;text-align:center;margin:8px 0 0}
+  #mjGlobalSearchDialog .mj-assistant-quick{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 20px 20px}
+  #mjGlobalSearchDialog .mj-assistant-quick .mj-assistant-chips{grid-template-columns:1fr}
+  @media(max-width:820px){#mjGlobalSearchDialog .mj-assistant-tabs{margin:0 12px 6px}#mjGlobalSearchDialog .mj-assistant-tabs button{font-size:11px}#mjGlobalSearchDialog .mj-assistant-scroll,#mjGlobalSearchDialog .mj-assistant-quick{padding:9px 12px 14px}#mjGlobalSearchDialog .mj-assistant-composer{padding:9px 12px 10px}#mjGlobalSearchDialog .mj-assistant-welcome{padding:14px}#mjGlobalSearchDialog .mj-assistant-welcome strong{font-size:19px}}
+  #mjGlobalSearchDialog.mj-search-compact .mj-assistant-tabs{margin-bottom:3px}#mjGlobalSearchDialog.mj-search-compact .mj-assistant-tabs button{min-height:29px}#mjGlobalSearchDialog.mj-search-compact .mj-assistant-welcome{padding:9px;margin-bottom:8px}#mjGlobalSearchDialog.mj-search-compact .mj-assistant-welcome p,#mjGlobalSearchDialog.mj-search-compact .mj-assistant-hint{display:none}#mjGlobalSearchDialog.mj-search-compact .mj-assistant-composer{padding:6px 10px}#mjGlobalSearchDialog.mj-search-compact .mj-assistant-scroll{padding:5px 10px}
+  @media(max-width:350px){#mjGlobalSearchDialog .mj-assistant-tabs button svg{display:none}#mjGlobalSearchDialog .mj-assistant-chips{grid-template-columns:1fr}}
   `;
   document.head.appendChild(style);
-  const tabs=document.createElement('div');tabs.className='mj-assistant-tabs';
-  tabs.innerHTML='<button type="button" aria-pressed="true">Asistente</button><button type="button" aria-pressed="false">Buscar registros</button>';
+  const tabs=document.createElement('div');tabs.className='mj-assistant-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Modo de navegación');
+  tabs.innerHTML='<button type="button" aria-pressed="true">'+icon('spark')+'Asistente</button><button type="button" aria-pressed="false">'+icon('search')+'Buscar</button><button type="button" aria-pressed="false">'+icon('arrow')+'Acciones rápidas</button>';
   const section=document.createElement('div');section.className='mj-assistant';
-  section.innerHTML='<div class="mj-assistant-intro"><span class="mj-assistant-mark" aria-hidden="true">✦</span><div><strong>Listo · Asistente virtual</strong><small>Te ayudo a encontrar lo que necesitas.</small></div></div><div class="mj-assistant-log" role="log" aria-live="polite" aria-relevant="additions"></div><div class="mj-assistant-chips"></div><form class="mj-assistant-form"><textarea rows="2" maxlength="500" aria-label="Escribe tu solicitud" placeholder="¿Qué necesitas hacer?" required></textarea><button type="submit">Enviar</button></form><p class="mj-assistant-hint">Navegación guiada por texto. No guarda cambios automáticamente.</p>';
-  head.after(tabs,section);
-  const [assistantTab,searchTab]=tabs.querySelectorAll('button'),log=section.querySelector('.mj-assistant-log'),chips=section.querySelector('.mj-assistant-chips'),field=section.querySelector('textarea'),form=section.querySelector('form');
-  let state={},assistantMode=true;
+  section.innerHTML='<div class="mj-assistant-scroll"><div class="mj-assistant-start"><div class="mj-assistant-welcome"><small>Tu guía en Misión Jardines</small><strong>¿Qué necesitas hacer hoy?</strong><p>Escribe lo que buscas y te llevo a la sección correcta.</p></div><p class="mj-assistant-label">Sugerencias para comenzar</p><div class="mj-assistant-chips"></div></div><div class="mj-assistant-log" role="log" aria-live="polite" aria-relevant="additions"></div></div><div class="mj-assistant-composer"><form class="mj-assistant-form"><textarea rows="1" maxlength="500" aria-label="Escribe tu solicitud" placeholder="¿Qué necesitas hacer?" enterkeyhint="send" required></textarea><button type="submit" aria-label="Enviar mensaje" disabled>'+icon('arrow')+'</button></form><p class="mj-assistant-hint">Navegación guiada · Tú confirmas los cambios.</p></div>';
+  const quick=document.createElement('div');quick.className='mj-assistant-quick';quick.hidden=true;
+  quick.innerHTML='<p class="mj-assistant-label">Elige una acción para comenzar</p><div class="mj-assistant-chips"></div>';
+  head.after(tabs,section,quick);
+  const [assistantTab,searchTab,quickTab]=tabs.querySelectorAll('button'),log=section.querySelector('.mj-assistant-log'),scroll=section.querySelector('.mj-assistant-scroll'),start=section.querySelector('.mj-assistant-start'),chips=start.querySelector('.mj-assistant-chips'),quickChips=quick.querySelector('.mj-assistant-chips'),field=section.querySelector('textarea'),form=section.querySelector('form'),sendButton=form.querySelector('button');
+  let state={},activeMode='assistant';
+  function syncComposer(){sendButton.disabled=!field.value.trim();field.style.height='44px';field.style.height=Math.min(80,Math.max(44,field.scrollHeight))+'px';}
   function append(message,user=false,actions=[]){
-    const bubble=document.createElement('div');bubble.className='mj-assistant-msg'+(user?' user':'');bubble.textContent=message;
+    const bubble=document.createElement('div');bubble.className='mj-assistant-msg'+(user?' user':'');
+    if(!user){const author=document.createElement('span');author.className='mj-assistant-author';author.textContent='Asistente Listo';bubble.append(author);}
+    const copy=document.createElement('div');copy.textContent=message;bubble.append(copy);
     for(const action of actions){
-      const link=document.createElement('a');link.className='mj-assistant-action';link.href=action.target;link.textContent=action.label+' →';
+      const link=document.createElement('a');link.className='mj-assistant-action';link.href=action.target;
+      const title=document.createElement('span');title.textContent=action.label;link.append(title);link.insertAdjacentHTML('beforeend',icon('arrow'));
       link.addEventListener('click',()=>close());bubble.appendChild(link);
     }
     log.appendChild(bubble);
     while(log.children.length>30)log.firstElementChild.remove();
-    log.scrollTop=log.scrollHeight;
+    scroll.scrollTop=scroll.scrollHeight;
   }
   function send(value){
     const q=String(value).trim().slice(0,500);if(!q)return;
-    field.value='';chips.hidden=true;append(q,true);
+    field.value='';syncComposer();start.hidden=true;append(q,true);
     const response=engine.respond(q,state,links().map(l=>l.href),role());state=response.state;append(response.message,false,response.actions);
-    field.focus();
+    if(mobile()&&document.activeElement===field)field.blur();
+    if(!mobile())field.focus({preventScroll:true});
   }
   form.addEventListener('submit',e=>{e.preventDefault();send(field.value);});
+  field.addEventListener('input',syncComposer);
   field.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send(field.value);}});
-  function mode(next){
-    assistantMode=next;assistantTab.setAttribute('aria-pressed',String(next));searchTab.setAttribute('aria-pressed',String(!next));
-    section.hidden=!next;input.hidden=next;results.hidden=next;foot.hidden=next;
-    if(next){onAssistantMode();field.focus();}else{onSearchMode();input.focus();}
+  function mode(next,focus=true){
+    activeMode=next;assistantTab.setAttribute('aria-pressed',String(next==='assistant'));searchTab.setAttribute('aria-pressed',String(next==='search'));quickTab.setAttribute('aria-pressed',String(next==='quick'));
+    section.hidden=next!=='assistant';quick.hidden=next!=='quick';inputWrap.hidden=next!=='search';results.hidden=next!=='search';foot.hidden=next!=='search';
+    if(next==='search'){onSearchMode();if(focus&&!mobile())input.focus({preventScroll:true});}
+    else{onAssistantMode();if(next==='assistant'&&focus&&!mobile())field.focus({preventScroll:true});}
   }
-  assistantTab.onclick=()=>mode(true);searchTab.onclick=()=>mode(false);
+  assistantTab.onclick=()=>mode('assistant');searchTab.onclick=()=>mode('search');quickTab.onclick=()=>mode('quick');
+  const examples=[
+    ['bases_datos.html','Cambiar propietario','Editar datos de una vivienda','people',true],
+    ['pagos.html','Registrar pago','Depósitos y comprobantes','wallet'],
+    ['analisis-cuotas.html','Consultar adeudos','Cuotas pendientes','chart'],
+    ['casa-club.html','Reservar Casa Club','Fechas disponibles','calendar'],
+    ['visitas.html','Registrar visita','Control de visitantes','people'],
+    ['zkteco.html','Bloquear TAG','Gestión de acceso','shield',true],
+    ['conmutador.html','Abrir conmutador','Contactos y llamadas','phone'],
+    ['anuncios.html','Publicar aviso','Comunicación vecinal','notice',true]
+  ];
+  function fill(target,visible){
+    target.replaceChildren();
+    for(const [page,example,detail,symbol,admin] of examples){
+      if(!visible.includes(page)||admin&&!['ADMINISTRADOR','SUPER_ADMIN'].includes(role()))continue;
+      const b=document.createElement('button');b.type='button';
+      const mark=document.createElement('span');mark.className='mj-assistant-chip-icon';mark.innerHTML=icon(symbol);
+      const copy=document.createElement('span');copy.className='mj-assistant-chip-copy';copy.textContent=example;
+      const sub=document.createElement('small');sub.textContent=detail;copy.append(sub);b.append(mark,copy);
+      b.onclick=()=>{state={};mode('assistant',false);send(example);};target.appendChild(b);
+    }
+  }
   function reset(value=''){
-    state={};log.replaceChildren();chips.replaceChildren();chips.hidden=false;field.value=value;
-    append('¡Hola! Dime qué necesitas hacer en Misión Jardines. Puedo guiarte a la sección correcta.');
-    const visible=links().map(l=>l.href),examples=[['bases_datos.html','Cambiar propietario'],['pagos.html','Registrar pago'],['analisis-cuotas.html','Consultar adeudos'],['casa-club.html','Reservar Casa Club'],['visitas.html','Ver visitas'],['conmutador.html','Abrir conmutador']];
-    for(const [page,example] of examples){if(!visible.includes(page)||page==='bases_datos.html'&&!['ADMINISTRADOR','SUPER_ADMIN'].includes(role()))continue;const b=document.createElement('button');b.type='button';b.textContent=example;b.onclick=()=>send(example);chips.appendChild(b);}
-    mode(true);
+    state={};log.replaceChildren();start.hidden=false;field.value=value;
+    const visible=links().map(l=>l.href);fill(chips,visible);fill(quickChips,visible);
+    syncComposer();mode('assistant',false);scroll.scrollTop=0;
   }
-  return {reset,focus:()=>assistantMode?field.focus():input.focus(),clear:()=>{state={};log.replaceChildren();field.value='';}};
+  return {reset,focus:()=>{if(activeMode==='assistant')field.focus({preventScroll:true});else if(activeMode==='search')input.focus({preventScroll:true});else quickTab.focus();},clear:()=>{state={};log.replaceChildren();field.value='';syncComposer();}};
 }
