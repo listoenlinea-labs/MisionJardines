@@ -55,7 +55,24 @@ function go(p) { const total = Math.max(1, Math.ceil(filteredResidents.length / 
 function clearFilters() { filterText.value = ''; filterStreet.value = ''; filterNumber.value = ''; filterContact.value = ''; element('filterRental').value=''; applyFilters() }
 async function exportResidents(){try{await window.MJPadronExcel.exportar(canManage?fichas:residents.map(x=>({id:x.houseId,calle:x.street,numero:x.number,propietario:x.name,telefono:x.phone,correo:x.email,enRenta:x.rental,inquilino:x.tenantName,telefonoInquilino:x.tenantPhone,correoInquilino:x.tenantEmail,destinatarioRecibo:x.recipient|| (x.rental?'INQUILINO':'PROPIETARIO'),fechaRegistro:x.date,activo:x.active,version:''})));}catch(e){toast(e.message);}}
 async function validate() { try { const d = await api('/auth/perfil'), role = d.usuario?.rol?.nombre || d.usuario?.rol; canManage = ['SUPER_ADMIN', 'ADMINISTRADOR'].includes(role); document.querySelectorAll('[data-admin]').forEach(el => { el.hidden = !canManage; }); const allowed = ['SUPER_ADMIN', 'ADMINISTRADOR', 'MESA_DIRECTIVA']; if (!allowed.includes(role)) { toast('Tu perfil no tiene acceso al padrón completo.'); setTimeout(() => location.replace('index.html'), 1000); return false } return true } catch (e) { console.error(e); return false } }
-async function loadResidents(manual = false) { connection('Consultando padrón…'); try { if (!(await validate())) return; const d = await api('/casas'); houses = d.casas || []; fichas=canManage?(await api('/casas/padron/fichas')).data:[]; residents = canManage?fichas.map(fromFicha):flatten(houses); fillStreets(); const params = new URLSearchParams(location.search); if (!manual) { filterText.value = params.get('buscar') || ''; filterStreet.value = params.get('calle') || ''; filterNumber.value = params.get('numero') || ''; } metrics(); applyFilters(); connection('Conectado al padrón'); if (manual) toast('Padrón actualizado.') } catch (e) { console.error(e); residents = []; filteredResidents = []; fichas=[];houses=[]; metrics(); render(); connection('No se pudo cargar el padrón', true); toast(e.message || 'No fue posible cargar residentes.') } }
+async function loadResidents(manual = false) { connection('Consultando padrón…'); try { if (!(await validate())) return; const d = await api('/casas'); houses = d.casas || []; fichas=canManage?(await api('/casas/padron/fichas')).data:[]; residents = canManage?fichas.map(fromFicha):flatten(houses); fillStreets(); const params = new URLSearchParams(location.search); if (!manual) { filterText.value = params.get('buscar') || ''; filterStreet.value = params.get('calle') || ''; filterNumber.value = params.get('numero') || ''; } metrics(); applyFilters(); connection('Conectado al padrón'); if(!manual) openAssistantResident(params); if (manual) toast('Padrón actualizado.') } catch (e) { console.error(e); residents = []; filteredResidents = []; fichas=[];houses=[]; metrics(); render(); connection('No se pudo cargar el padrón', true); toast(e.message || 'No fue posible cargar residentes.') } }
+
+function openAssistantResident(params) {
+  const field=params.get('asistente');
+  if(!['propietario','inquilino','contacto'].includes(field))return;
+  if(!canManage)return;
+  const street=value=>norm(value).replace(/^(?:av|avenida)\.?\s+/,'').replace(/\s+/g,' ');
+  const requestedStreet=street(params.get('calle')),requestedNumber=norm(params.get('numero'));
+  if(!requestedStreet||!requestedNumber)return;
+  const matches=fichas.filter(row=>street(row.calle)===requestedStreet&&norm(row.numero)===requestedNumber);
+  if(matches.length!==1){toast('No se encontró una vivienda única. Verifica la calle y el número.');return;}
+  const row=matches[0];
+  filterText.value='';filterStreet.value=row.calle;filterNumber.value=String(row.numero);
+  applyFilters();
+  window.MJPadronExcel?.editar(row);
+  const id=field==='propietario'?'peOwner':field==='inquilino'?(row.enRenta?'peTenant':'peRental'):'pePhone';
+  document.getElementById(id)?.focus();
+}
 
 const element = id => document.getElementById(id);
 const dialog = element('residentDialog');

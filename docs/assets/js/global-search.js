@@ -31,7 +31,7 @@
   backdrop.id = 'mjGlobalSearchDialog';
   backdrop.className = 'mj-search-backdrop';
   backdrop.hidden = true;
-  backdrop.innerHTML = `<section class="mj-search-panel" role="dialog" aria-modal="true" aria-label="Búsqueda global"><div class="mj-search-head"><span aria-hidden="true">⌕</span><input type="search" aria-label="Buscar en Misión Jardines" placeholder="Busca páginas, domicilios, residentes, pagos, visitas…" autocomplete="off"><button type="button" aria-label="Cerrar búsqueda">Esc</button></div><div class="mj-search-results" role="listbox"></div><div class="mj-search-foot">Escribe para buscar · ↑ ↓ para elegir · Enter para abrir</div></section>`;
+  backdrop.innerHTML = `<section class="mj-search-panel" role="dialog" aria-modal="true" aria-label="Asistente y búsqueda global"><div class="mj-search-head"><span aria-hidden="true">⌕</span><input type="search" aria-label="Buscar en Misión Jardines" placeholder="Busca páginas, domicilios, residentes, pagos, visitas…" autocomplete="off"><button type="button" aria-label="Cerrar búsqueda">×</button></div><div class="mj-search-results" role="listbox"></div><div class="mj-search-foot">Escribe para buscar · ↑ ↓ para elegir · Enter para abrir</div></section>`;
   document.body.appendChild(backdrop);
   const input = backdrop.querySelector('input');
   const results = backdrop.querySelector('.mj-search-results');
@@ -39,7 +39,7 @@
   if (!headerInput) {
     const launcher = document.createElement('button');
     launcher.type = 'button'; launcher.className = 'mj-search-launch';
-    launcher.textContent = '⌕  Buscar en Misión Jardines…    Ctrl K';
+    launcher.textContent = '⌕  Buscar en Misión Jardines…';
     launcher.addEventListener('click', () => open());
     const tools = document.createElement('div');
     tools.className = 'mj-top-tools';
@@ -51,6 +51,9 @@
     document.body.appendChild(tools);
   }
   let timeout, controller, serial = 0, selected = 0, previous = null;
+  let assistant, assistantLoad, assistantMode = false, openSerial = 0;
+  const currentRole = () => { if(window.MJVerifiedRole)return window.MJVerifiedRole;try{const u=JSON.parse(localStorage.getItem('misionJardinesUsuario')||sessionStorage.getItem('misionJardinesUsuario')||'{}');return u.rol?.nombre||u.rol||'';}catch(_){return '';} };
+  function stopSearch(){++serial;controller?.abort();clearTimeout(timeout);}
   const rows = () => [...results.querySelectorAll('.mj-search-result')];
   const choose = index => { const links = rows(); if (!links.length) return; selected = (index + links.length) % links.length; links.forEach((x, n) => x.classList.toggle('mj-active', n === selected)); links[selected].scrollIntoView({ block: 'nearest' }); };
   const entry = (href, name, detail) => `<a class="mj-search-result" href="${escape(href)}" role="option"><span><strong>${escape(name)}</strong><small>${escape(detail)}</small></span><span aria-hidden="true">↗</span></a>`;
@@ -71,6 +74,7 @@
     selected = 0; rows()[0]?.classList.add('mj-active');
   }
   async function search() {
+    if(backdrop.hidden || assistantMode)return;
     const q = input.value.trim();
     const request = ++serial;
     controller?.abort();
@@ -90,17 +94,38 @@
       if (error.name !== 'AbortError' && request === serial) { render(q, {}); results.insertAdjacentHTML('beforeend', `<p class="mj-search-empty">${escape(error.message)}. Puedes abrir una sección desde la lista.</p>`); }
     }
   }
-  function open(value = '') { previous = document.activeElement; backdrop.hidden = false; input.value = value; render(value, {}); input.focus(); if (value.trim().length >= 2) search(); }
-  function close() { backdrop.hidden = true; ++serial; controller?.abort(); clearTimeout(timeout); input.blur(); if (previous && previous !== headerInput) previous.focus?.(); }
-  input.addEventListener('input', () => { clearTimeout(timeout); render(input.value.trim(), {}); timeout = setTimeout(search, 250); });
+  async function open(value = '') {
+    if(!backdrop.hidden){assistant?.focus();return;}
+    previous = document.activeElement; backdrop.hidden = false; input.value = value;
+    const visit=++openSerial; assistantMode=true; stopSearch();
+    if(assistant){assistant.reset(value);return;}
+    input.hidden=true;results.hidden=false;results.textContent='Cargando asistente…';
+    try {
+      assistantLoad ||= import('./assistant-navigation.js?v=20261208-v1');
+      const module=await assistantLoad;
+      if(visit!==openSerial||backdrop.hidden)return;
+      assistant=module.mount({backdrop,input,results,links:allowedLinks,role:currentRole,close,
+        onSearchMode:()=>{assistantMode=false;render(input.value.trim(),{});if(input.value.trim().length>=2)search();},
+        onAssistantMode:()=>{assistantMode=true;stopSearch();}});
+      assistant.reset(value);
+    } catch (_) {
+      assistantLoad=null;
+      if(visit!==openSerial||backdrop.hidden)return;
+      assistantMode=false;input.hidden=false;render(value,{});input.focus();
+      results.insertAdjacentHTML('beforeend','<p class="mj-search-empty">El asistente no está disponible. Puedes usar la búsqueda habitual.</p>');
+    }
+  }
+  function close() { backdrop.hidden = true; ++openSerial; stopSearch(); assistant?.clear(); input.blur(); if (previous && previous !== headerInput) previous.focus?.(); }
+  input.addEventListener('input', () => { if(assistantMode||backdrop.hidden)return;clearTimeout(timeout); render(input.value.trim(), {}); timeout = setTimeout(search, 250); });
   input.addEventListener('keydown', event => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); choose(selected + (event.key === 'ArrowDown' ? 1 : -1)); }
     if (event.key === 'Enter') { event.preventDefault(); rows()[selected]?.click(); }
   });
-  backdrop.querySelector('button').addEventListener('click', close);
+  backdrop.querySelector('.mj-search-head button').addEventListener('click', close);
+  results.addEventListener('click',event=>{if(event.target.closest('.mj-search-result'))close();});
   backdrop.addEventListener('click', event => { if (event.target === backdrop) close(); });
   document.addEventListener('keydown', event => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); if (backdrop.hidden) open(); else input.focus(); }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); if (backdrop.hidden) open(); else if(assistant)assistant.focus(); else input.focus(); }
     if (event.key === 'Escape' && !backdrop.hidden) { event.stopPropagation(); close(); }
   });
   document.getElementById('searchForm')?.addEventListener('submit', event => { event.preventDefault(); open(headerInput?.value || ''); });
