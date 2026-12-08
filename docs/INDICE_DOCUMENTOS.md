@@ -127,3 +127,5 @@ concluir por sí solos que el controlador de producción tenga ese comportamient
 Pendiente diagnosticarlos antes de declarar esa parte de la suite aprobada.
 
 - [Piloto de comprobantes por WhatsApp](../backend/docs/WHATSAPP_COMPROBANTES.md)
+
+- [Calendario comunitario](CALENDARIO_COMUNIDAD.md): horario de recolección, permisos de consulta/escritura y edición por fecha.

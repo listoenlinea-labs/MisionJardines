@@ -28,6 +28,26 @@ function separarFechaHora(fecha) {
     };
 }
 
+function fechaValida(date) {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const d = new Date(date + 'T12:00:00Z');
+    return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10) === date;
+}
+function diaRecoleccion(date) {
+    return fechaValida(date) && [1,3,5].includes(new Date(date+'T12:00:00Z').getUTCDay());
+}
+function validarEvento(body) {
+    const { title, date, time = '', type, location, description = '' } = body || {};
+    if (typeof title !== 'string' || !title.trim() || title.trim().length > 200 ||
+        typeof location !== 'string' || !location.trim() || location.trim().length > 250 ||
+        typeof description !== 'string' || description.length > 5000 || !fechaValida(date) ||
+        typeof time !== 'string' || (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) ||
+        !Object.hasOwn(TIPOS_FRONTEND_A_DB,type)) return null;
+    if (type === 'basura' && !diaRecoleccion(date)) return null;
+    const { inicio, fin, todoElDia } = construirRango(date,time);
+    return { titulo:title.trim(), descripcion:description.trim()||null, tipoEvento:TIPOS_FRONTEND_A_DB[type], ubicacion:location.trim(), fechaInicio:inicio, fechaFin:fin, todoElDia };
+}
+
 function construirRango(date, time) {
     const todoElDia = !time;
     const inicio = new Date(`${date}T${time || '00:00'}:00`);
@@ -53,7 +73,8 @@ function serializarEvento(evento) {
         type: TIPOS_DB_A_FRONTEND[evento.tipoEvento] || 'evento',
         location: evento.ubicacion || 'Sin ubicación',
         description: evento.descripcion || '',
-        status: evento.estatus
+        status: evento.estatus,
+        community: evento.visibilidad === 'TODOS'
     };
 }
 
@@ -61,7 +82,8 @@ async function obtenerEventos(req, res) {
     try {
         const where = { activo: true };
 
-        if (req.query.desde && req.query.hasta) {
+        if (req.query.desde || req.query.hasta) {
+            if (!fechaValida(req.query.desde) || !fechaValida(req.query.hasta) || req.query.desde > req.query.hasta) return res.status(400).json({ok:false,message:'Rango de fechas inválido'});
             where.fechaInicio = {
                 [Op.between]: [
                     new Date(`${req.query.desde}T00:00:00`),
@@ -81,6 +103,8 @@ async function obtenerEventos(req, res) {
                 { visibilidad: 'TODOS' },
                 { visibilidad: 'SEGURIDAD' }
             ];
+        } else if (req.usuario.rol === 'CONDOMINO') {
+            where.visibilidad = 'TODOS';
         } else if (!rolesAdministrativos.includes(req.usuario.rol)) {
             where[Op.or] = [
                 { visibilidad: 'TODOS' },
@@ -96,11 +120,9 @@ async function obtenerEventos(req, res) {
             order: [['fechaInicio', 'ASC']]
         });
 
-        return res.json({
-            ok: true,
-            total: eventos.length,
-            data: eventos.map(serializarEvento)
-        });
+        const data = eventos.map(serializarEvento).filter(e => e.type !== 'basura' || diaRecoleccion(e.date));
+        res.set('Cache-Control','private, no-store');
+        return res.json({ok:true,total:data.length,data,canManage:['SUPER_ADMIN','ADMINISTRADOR'].includes(req.usuario.rol)});
     } catch (error) {
         return res.status(500).json({
             ok: false,
@@ -110,31 +132,10 @@ async function obtenerEventos(req, res) {
 }
 
 async function crearEvento(req, res) {
-    const { title, date, time, type, location, description } = req.body;
-    if (!title || !date || !location) {
-        return res.status(400).json({
-            ok: false,
-            message: 'Título, fecha y ubicación son obligatorios'
-        });
-    }
-
+    const fields = validarEvento(req.body);
+    if (!fields) return res.status(400).json({ok:false,message:'Revisa título, fecha, hora y ubicación. La recolección se programa solo lunes, miércoles y viernes.'});
     try {
-        const { inicio, fin, todoElDia } = construirRango(date, time);
-        const evento = await Evento.create({
-            titulo: title.trim(),
-            casaId: null,
-            creadoPorUsuarioId: req.usuario.usuarioId,
-            descripcion: description?.trim() || null,
-            tipoEvento: TIPOS_FRONTEND_A_DB[type] || 'OTRO',
-            ubicacion: location?.trim() || null,
-            fechaInicio: inicio,
-            fechaFin: fin,
-            todoElDia,
-            visibilidad: 'TODOS',
-            estatus: 'PROGRAMADO',
-            activo: true
-        });
-
+        const evento = await Evento.create({...fields,casaId:null,creadoPorUsuarioId:req.usuario.usuarioId,visibilidad:'TODOS',estatus:'PROGRAMADO',activo:true});
         return res.status(201).json({ ok: true, data: serializarEvento(evento) });
     } catch (error) {
         console.error('Error al crear evento:', error);
@@ -149,7 +150,19 @@ async function crearEvento(req, res) {
     }
 }
 
+async function actualizarEvento(req,res) {
+    const fields = validarEvento(req.body);
+    if (!fields || !/^[1-9]\d{0,19}$/.test(req.params.id)) return res.status(400).json({ok:false,message:'Revisa los datos y días de recolección.'});
+    try {
+        const [updated] = await Evento.update({...fields,actualizadoEn:new Date()}, {where:{id:req.params.id,activo:true}});
+        if (!updated) return res.status(404).json({ok:false,message:'Evento no encontrado'});
+        return res.json({ok:true});
+    } catch (error) {
+        return res.status(500).json({ok:false,message:'No fue posible actualizar el evento'});
+    }
+}
 async function eliminarEvento(req, res) {
+    if (!/^[1-9]\d{0,19}$/.test(req.params.id)) return res.status(400).json({ok:false,message:'Evento inválido'});
     try {
         const [actualizados] = await Evento.update(
             { activo: false },
@@ -169,4 +182,4 @@ async function eliminarEvento(req, res) {
     }
 }
 
-module.exports = { obtenerEventos, crearEvento, eliminarEvento };
+module.exports = { obtenerEventos, crearEvento, actualizarEvento, eliminarEvento, fechaValida, diaRecoleccion, validarEvento };

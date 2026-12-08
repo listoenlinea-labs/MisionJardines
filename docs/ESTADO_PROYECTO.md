@@ -2410,3 +2410,7 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
 
 - OCR: se conservaron las reglas de revisión independiente y confirmación administrativa.
   La lectura de notificaciones bancarias se discutió como propuesta, sin implemen
+
+### 2026-12-08 — Calendario comunitario
+
+Propuesta sobre main `caae56ed523c13eab3f49a9b492db0fdd0f08127`: calendario inspirado en Casa Club dentro de Comunidad, lectura pública autenticada para condóminos y mutaciones únicamente administrativas. Horario recurrente L/Mi/V 08:00, sin sábados, ajustes de una ocurrencia sin borrar historial. Consulta acotada al mes, modal, iconos SVG, permisos frontend/backend actualizados y pruebas específicas. Se conservan otros eventos existentes, Casa Club, pagos, C3 y SQL. 17 comprobaciones aisladas de permisos, fecha y calendario superadas; CI/navegador/MySQL pendientes. Ver [CALENDARIO_COMUNIDAD.md](CALENDARIO_COMUNIDAD.md).

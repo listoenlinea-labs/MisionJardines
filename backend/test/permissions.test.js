@@ -11,7 +11,7 @@ test('security has exactly the requested operational pages plus account', () => 
   assert.equal(canAccess('SEGURIDAD','viviendas.html'),false);
 });
 test('residents have complementary pages, no operational access', () => {
-  assert.deepEqual(pages.filter(p=>canAccess('CONDOMINO',p)).sort(), ['pagos.html','casa-club.html','anuncios.html','visitas.html'].sort());
+  assert.deepEqual(pages.filter(p=>canAccess('CONDOMINO',p)).sort(), ['pagos.html','casa-club.html','anuncios.html','visitas.html','calendario.html'].sort());
   assert.equal(landing('CONDOMINO'),'pagos.html');
   assert.equal(canAccess('CONDOMINO','analisis-cuotas.html'),false);
   assert.equal(canAccess('SEGURIDAD','casa-club.html'),false);

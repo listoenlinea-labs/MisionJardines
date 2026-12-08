@@ -5,12 +5,12 @@ const fs=require('node:fs'),path=require('node:path');
 const frontend=require('../../docs/assets/js/permissions.js');
 const backend=require('../src/config/permissions.js');
 const {resumenResidentesVisibles}=require('../src/services/dashboard-residentes.service.js');
-test('condómino solamente Pagos y Casa Club en frontend y backend',()=>{
+test('condómino accede a las secciones comunitarias autorizadas, no a operación',()=>{
   for(const policy of [frontend,backend]){
     assert.equal(policy.landing('CONDOMINO'),'pagos.html');
-    assert.deepEqual(policy.pages.filter(page=>policy.canAccess('CONDOMINO',page)).sort(),['casa-club.html','pagos.html']);
+    assert.deepEqual(policy.pages.filter(page=>policy.canAccess('CONDOMINO',page)).sort(),['anuncios.html','calendario.html','casa-club.html','pagos.html','visitas.html']);
     assert.equal(policy.canAccess('ADMINISTRADOR','index.html'),true);
-    for(const page of ['cuotas.html','anuncios.html','calendario.html','directorio.html']) {
+    for(const page of ['cuotas.html','directorio.html']) {
       assert.equal(policy.canAccess('CONDOMINO',page),false,page);
       assert.equal(policy.canAccess('ADMINISTRADOR',page),true,page);
     }
@@ -34,6 +34,6 @@ test('mobile y middleware: reglas presentes',()=>{
   const css=fs.readFileSync(path.join(__dirname,'../../docs/assets/css/mobile-polish-20261111.css'),'utf8');
   for(const selector of ['.mj-db-capacity:not([hidden])','#newExpense.expense-form','#expenseStart','.expense-filters','#tab-reservar .form-grid','#clubSubmit']) assert.ok(css.includes(selector),selector);
   const middleware=fs.readFileSync(path.join(__dirname,'../src/middlewares/auth.middleware.js'),'utf8');
-  assert.match(middleware,/\['auth', 'viviendas', 'pagos', 'casa-club'\]/);
+  assert.match(middleware,/\['auth', 'whatsapp-bot', 'viviendas', 'pagos', 'casa-club', 'avisos', 'visitas', 'eventos'\]/);
   assert.match(middleware,/req\.usuario\.rol === 'CONDOMINO'/);
 });

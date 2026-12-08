@@ -9,7 +9,7 @@ async function check(role,baseUrl, options={}) {
   const oldMembership=UsuarioCasa.findOne;
   UsuarioCasa.findOne=async()=>({casaId:7});
   Usuario.findByPk = async () => options.missing ? null : ({id:1,casaId:7,rolId:2,estatus:options.status||'ACTIVO',cuentaAceptada:options.accepted,sesionVersion:options.sessionVersion||0,rol:{nombre:role,activo:true}});
-  const req = {baseUrl,headers:{authorization:'Bearer '+jwt.sign({usuarioId:1,rol:'SUPER_ADMIN',casaId:99,sesionVersion:options.tokenVersion||0},process.env.JWT_SECRET)}};
+  const req = {baseUrl,method:options.method||'GET',headers:{authorization:'Bearer '+jwt.sign({usuarioId:1,rol:'SUPER_ADMIN',casaId:99,sesionVersion:options.tokenVersion||0},process.env.JWT_SECRET)}};
   let status = 200, nextCalled = false;
   const res = {status(code){status=code;return this;},json(){return this;}};
   try { await autenticarToken(req,res,()=>{nextCalled=true;}); return {status,nextCalled,user:req.usuario}; }
@@ -75,3 +75,5 @@ test('un JWT anterior a la revocación no revive al volver a aprobar al mismo us
   assert.equal(nuevo.nextCalled,true);
 });
 
+
+test('calendario comunitario de lectura y mutaciones denegadas al residente',async()=>{assert.equal((await check('CONDOMINO','/api/eventos')).nextCalled,true);for(const method of ['POST','PUT','PATCH','DELETE'])assert.equal((await check('CONDOMINO','/api/eventos',{method})).status,403);assert.equal((await check('ADMINISTRADOR','/api/eventos',{method:'PUT'})).nextCalled,true);});
