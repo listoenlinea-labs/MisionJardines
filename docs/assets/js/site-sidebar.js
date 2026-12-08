@@ -565,7 +565,7 @@
     loadHomeDashboard();
     if (role() !== 'CONDOMINO' && page() !== 'login.html' && !document.querySelector('script[data-mj-global-search]')) {
       const search = document.createElement('script');
-      search.src = 'assets/js/global-search.js?v=20261009-header';
+      search.src = 'assets/js/global-search.js?v=20261208-assistant-ui2';
       search.dataset.mjGlobalSearch = 'true';
       document.body.appendChild(search);
     }
