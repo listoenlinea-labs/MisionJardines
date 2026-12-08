@@ -36,6 +36,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Calendario comunitario (recurrencia, privacidad y roles)
+        run: |
+          node --check docs/assets/js/calendario-comunidad.js
+          node --check backend/src/controllers/eventos.controller.js
+          node --check backend/src/routes/eventos.routes.js
+          node --test backend/test/calendario-comunidad.test.js backend/test/permissions.test.js
       - name: Correos de estado de Casa Club
         run: |
           node --check backend/src/services/casa-club-correo-estado.service.js

@@ -2,6 +2,7 @@ const express = require('express');
 const {
     obtenerEventos,
     crearEvento,
+    actualizarEvento,
     eliminarEvento
 } = require('../controllers/eventos.controller');
 const { autenticarToken } = require('../middlewares/auth.middleware');
@@ -13,13 +14,14 @@ router.get('/', autenticarToken, obtenerEventos);
 router.post(
     '/',
     autenticarToken,
-    autorizarRoles('SUPER_ADMIN', 'ADMINISTRADOR', 'MESA_DIRECTIVA'),
+    autorizarRoles('SUPER_ADMIN', 'ADMINISTRADOR'),
     crearEvento
 );
+router.put('/:id', autenticarToken, autorizarRoles('SUPER_ADMIN', 'ADMINISTRADOR'), actualizarEvento);
 router.delete(
     '/:id',
     autenticarToken,
-    autorizarRoles('SUPER_ADMIN', 'ADMINISTRADOR', 'MESA_DIRECTIVA'),
+    autorizarRoles('SUPER_ADMIN', 'ADMINISTRADOR'),
     eliminarEvento
 );
 

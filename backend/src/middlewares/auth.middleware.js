@@ -35,13 +35,16 @@ async function autenticarToken(req, res, next) {
         }
         req.usuario = { ...payload, usuarioId:user.id, casaId:user.casaId, rolId:user.rolId, rol:user.rol.nombre };
         const endpoint = req.baseUrl.split('/').pop();
-        // Condómino: solamente pagos y reservaciones; auth/viviendas son
-        // auxiliares necesarios para sesión y selección de vivienda propia.
-        if (req.usuario.rol === 'CONDOMINO' && !['auth', 'whatsapp-bot', 'viviendas', 'pagos', 'casa-club', 'avisos', 'visitas'].includes(endpoint)) {
-            return res.status(403).json({ok:false,message:'Tu cuenta solo tiene acceso a Pagos, Casa Club y Visitas'});
+        // El calendario comunitario es de lectura para el condómino; las demás
+        // restricciones y la vivienda vinculada permanecen vigentes.
+        if (req.usuario.rol === 'CONDOMINO' && !['auth', 'whatsapp-bot', 'viviendas', 'pagos', 'casa-club', 'avisos', 'visitas', 'eventos'].includes(endpoint)) {
+            return res.status(403).json({ok:false,message:'No tienes acceso a esta sección de la comunidad'});
         }
         if (req.usuario.rol === 'CONDOMINO' && endpoint === 'viviendas' && req.path !== '/mias') {
             return res.status(403).json({ok:false,message:'Solo puedes consultar tu vivienda vinculada desde Pagos y Casa Club'});
+        }
+        if (req.usuario.rol === 'CONDOMINO' && endpoint === 'eventos' && !['GET','HEAD'].includes(req.method)) {
+            return res.status(403).json({ok:false,message:'El calendario es de solo lectura'});
         }
         const section = modules[endpoint];
         if (section && !canAccess(req.usuario.rol, section)) {

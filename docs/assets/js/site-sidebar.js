@@ -65,7 +65,7 @@
       for (const item of group.items) {
         if (item.page === 'cuotas.html') continue; // Oculto, no eliminado.
         if (['index.html', 'viviendas.html'].includes(item.page)) primary.push(item);
-        else if (item.page === 'visitas.html' && role() === 'CONDOMINO') community.push(item);
+        else if (item.page === 'calendario.html' || (item.page === 'visitas.html' && role() === 'CONDOMINO')) community.push(item);
         else if (securityPages.includes(item.page)) security.push(item);
         else if (administrationOrder.includes(item.page)) administration.push(item);
         else if (MJPermissions.canAccess('CONDOMINO', item.page)) community.push(item);

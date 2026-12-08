@@ -349,6 +349,6 @@ test('ambas entradas cargan el mismo módulo y las páginas solicitan la barra a
   assert.match(sidebarSource,/mobile-refresh\.js\?v=20261021-refresco-scroll/);
   for (const file of fs.readdirSync('docs').filter(name=>name.endsWith('.html'))) {
     const html=fs.readFileSync('docs/'+file,'utf8');
-    if (html.includes('assets/js/site-sidebar.js')) assert.match(html,/site-sidebar\.js\?v=20261021-refresco-scroll/);
+    if (html.includes('assets/js/site-sidebar.js')) assert.match(html,/site-sidebar\.js\?v=20261208-calendario/);
   }
 });
