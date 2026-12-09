@@ -2422,3 +2422,7 @@ Base main `db22e4933e9ee1ae0f0d9f14e3b08592441c7add`. Se comparten clases de geo
 ### 2026-12-08 — Ancho móvil e iconos del calendario comunitario
 
 Base `5634d0a1b6c429e55b8a02e3ef8934cf606bb6c9`. Ajuste de ancho local, filas uniformes, iconos centrados y selector de 12 claves con persistencia nullable en calendario.icono. Migración de arranque aditiva; si falla se mantiene calendario legado y se deshabilita personalización. Permisos, recurrencia, Casa Club, Avisos, pagos y C3 sin cambios. CI, visualización real y ALTER de Hostinger pendientes. [Documentación](CALENDARIO_COMUNIDAD.md).
+
+### 2026-12-08 — Listado mensual sin recolección
+
+Base `d46d5590904b5590323c2ab0463c1a949543ab22`. Filtro por tipo únicamente en Actividades programadas; conserva fechas, iconos, horarios, ajustes y conteo de recolección en calendario y detalles. Estado vacío y errores diferenciados. Prueba de regresión y caché de JS/shell renovadas. Sin cambios de backend, permisos, MySQL, Casa Club, pagos o C3. Validación aislada y sintaxis revisadas; CI y navegador pendientes.

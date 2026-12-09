@@ -17,7 +17,9 @@ function calendarModel(){
  function fixed(s){return trashDay(s)?{id:'BASURA-'+s,title:'Recolección de basura',date:s,time:'08:00',type:'basura',location:'Todo el fraccionamiento',description:'Saca la basura antes de las 08:00 h.',fixed:true,community:true}:null;}
  function byDay(records){const map=new Map();for(const r of records){if(!valid(r.date)||r.status==='CANCELADO'||(r.type==='basura'&&!trashDay(r.date)))continue;if(!map.has(r.date))map.set(r.date,[]);map.get(r.date).push(r);}return map;}
  function forDay(map,s){const rows=map.get(s)||[],auto=fixed(s);return [...(auto&&!rows.some(r=>r.type==='basura'&&r.community===true)?[auto]:[]),...rows].sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));}
- return {valid,today,days,shift,trashDay,fixed,byDay,forDay,date,iconOptions,eventIcon,indicators};
+ // Only the monthly activity list excludes collection; day details retain every event.
+ const monthlyActivities=rows=>rows.filter(r=>r.type!=='basura');
+ return {valid,today,days,shift,trashDay,fixed,byDay,forDay,date,iconOptions,eventIcon,indicators,monthlyActivities};
 }
 const model=calendarModel();
 if(typeof module!=='undefined'&&module.exports)module.exports=model;
@@ -64,15 +66,15 @@ else (async()=>{
    const marker=model.indicators(rows);
    return '<button type="button" class="mc-day'+(hasTrash?' has-trash':'')+(other?' has-event':'')+(s===today?' is-today today-mx':'')+'" data-date="'+s+'" '+(s===today?'aria-current="date" ':'')+'aria-label="'+esc(long(s)+'. '+rows.map(r=>r.title).join(', ')+(rows.length?'':'. Sin actividades'))+'"><span class="mc-day-number">'+Number(s.slice(-2))+'</span>'+(marker.icons.length?'<span class="mc-day-indicators" aria-hidden="true">'+marker.icons.map(n=>'<span class="mc-day-chip '+(n==='truck'?'trash':'other')+'">'+icon(n)+'</span>').join('')+(marker.extra?'<span class="mc-more">+'+marker.extra+'</span>':'')+'</span>':'')+'</button>';
   }).join('');
-  const count=all.filter(r=>r.type==='basura').length;$('mcSummary').textContent=count+' recolecciones · '+(all.length-count)+' actividades adicionales';
-  $('mcList').innerHTML=all.length?all.map(r=>'<button type="button" class="mc-list-row" data-date="'+esc(r.date)+'"><span class="mc-list-date"><strong>'+Number(r.date.slice(-2))+'</strong><small>'+esc(new Intl.DateTimeFormat('es-MX',{weekday:'short',timeZone:'UTC'}).format(model.date(r.date)))+'</small></span><span class="mc-list-icon '+(r.type==='basura'?'trash':'other')+'">'+icon(model.eventIcon(r))+'</span><span class="mc-list-copy"><strong>'+esc(r.title)+'</strong><small>'+esc(r.time?r.time+' h · ':'')+esc(r.location||'')+'</small></span>'+icon('right')+'</button>').join(''):'<p class="mc-empty">No hay actividades programadas.</p>';
+  const activities=model.monthlyActivities(all),count=all.length-activities.length;$('mcSummary').textContent=count+' recolecciones · '+activities.length+' actividades adicionales';
+  $('mcList').innerHTML=!loaded?'<p class="mc-empty" role="status">Consultando actividades…</p>':activities.length?activities.map(r=>'<button type="button" class="mc-list-row" data-date="'+esc(r.date)+'"><span class="mc-list-date"><strong>'+Number(r.date.slice(-2))+'</strong><small>'+esc(new Intl.DateTimeFormat('es-MX',{weekday:'short',timeZone:'UTC'}).format(model.date(r.date)))+'</small></span><span class="mc-list-icon '+(r.type==='basura'?'trash':'other')+'">'+icon(model.eventIcon(r))+'</span><span class="mc-list-copy"><strong>'+esc(r.title)+'</strong><small>'+esc(r.time?r.time+' h · ':'')+esc(r.location||'')+'</small></span>'+icon('right')+'</button>').join(''):'<p class="mc-empty">No hay actividades adicionales programadas para este mes. Consulta los días de recolección en el calendario.</p>';
  }
  async function load(){
   const revision=++seq;controller?.abort();controller=new AbortController();loaded=false;canManage=false;records=[];map=new Map();render();setStatus('Consultando eventos…');
   const dates=model.days(month).filter(Boolean);
   try{const data=await request('?'+new URLSearchParams({desde:dates[0],hasta:dates.at(-1)}),{signal:controller.signal});if(revision!==seq||!active)return;
    records=Array.isArray(data.data)?data.data:[];map=model.byDay(records);canManage=data.canManage===true;iconsAvailable=data.iconsAvailable===true;loaded=true;render();setStatus();}
-  catch(err){if(revision===seq&&active&&err.name!=='AbortError'){setStatus('No se pudieron consultar los eventos guardados. Se muestra el horario habitual.',true);}}
+  catch(err){if(revision===seq&&active&&err.name!=='AbortError'){setStatus('No se pudieron consultar los eventos guardados. Se muestra el horario habitual.',true);$('mcList').innerHTML='<p class="mc-empty" role="status">No se pudieron consultar las actividades. Usa Reintentar en el calendario.</p>';}}
  }
  function close(){if(saving)return;dialog.close();}
  function show(s){if(!model.valid(s)||saving)return;chosen=s;focusDate=s;$('mcDialogTitle').textContent=long(s);const rows=model.forDay(map,s);
