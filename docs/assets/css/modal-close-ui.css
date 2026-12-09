@@ -210,3 +210,17 @@ html body :is(
   :is(dialog,[role="dialog"],.modal-backdrop,.modal-overlay,.modal-shell,.edit-modal,.modal-box,.modal-content) button.close
 ) svg{opacity:1!important}
 }
+
+/* Recibos y pagos: etiqueta y cierre comparten fila y borde inferior. */
+html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading.mj-modal-close-heading{
+  padding-right:0!important;
+}
+html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading > .finance-recipient-label{
+  align-self:flex-end;
+  margin-top:0;
+  margin-left:auto;
+}
+html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading > button.mj-modal-close-control{
+  position:static!important;
+  align-self:flex-end;
+}
