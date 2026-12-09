@@ -248,3 +248,48 @@ html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading > butt
     grid-row:1;
   }
 }
+
+/* Móvil y táctil: X arriba y destinatario junto al nombre de la vivienda.
+   La media query es el complemento exacto del diseño de escritorio. */
+@media not all and (min-width:821px) and (hover:hover) and (pointer:fine){
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading.mj-modal-close-heading{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    column-gap:10px;
+    row-gap:4px;
+  }
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading.mj-modal-close-heading > div:first-child{
+    display:contents;
+  }
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading.mj-modal-close-heading > div:first-child > :is(.eyebrow,h2){
+    grid-column:1 / -1;
+    padding-right:50px;
+    min-width:0;
+  }
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading.mj-modal-close-heading > div:first-child > .eyebrow{
+    grid-row:1;
+  }
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading.mj-modal-close-heading > div:first-child > h2{
+    grid-row:2;
+  }
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading.mj-modal-close-heading > div:first-child > .hint{
+    grid-column:1;
+    grid-row:3;
+    align-self:center;
+    min-width:0;
+    margin:0;
+    overflow-wrap:anywhere;
+  }
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading > button.mj-modal-close-control{
+    grid-column:2;
+    grid-row:1 / span 2;
+    align-self:start;
+    justify-self:end;
+  }
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading > .finance-recipient-label{
+    grid-column:2;
+    grid-row:3;
+    align-self:center;
+    justify-self:end;
+  }
+}
