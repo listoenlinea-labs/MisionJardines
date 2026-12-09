@@ -1076,16 +1076,38 @@
     .history-table small{display:block;color:#69768a;margin-top:5px;line-height:1.5}
     .history-pages{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:15px}
     .history-pages button:disabled{opacity:.45;cursor:default}
+    .history-status{display:inline-block;border-radius:999px;padding:5px 10px;font-weight:800;font-size:12px;white-space:normal}
+    .history-status.paid{background:#e5f4eb;color:#256648}.history-status.pending{background:#fff1dd;color:#945819}.history-status.failed{background:#fceaea;color:#9e3f42}
+    .history-link-manual{display:block;margin-top:8px;padding:8px 10px;border:1px solid #e0d0ed;border-radius:10px;background:#f8f3fc;color:#6e5086;font-weight:700;cursor:pointer;white-space:normal}
+    #historyLinkModal{width:min(540px,94vw);max-height:85dvh;padding:20px;border:1px solid #e0e5ec;border-radius:18px;overflow:auto}
+    #historyLinkModal::backdrop{background:#26344d66}
+    #historyLinkModal header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+    #historyLinkForm{display:grid;gap:12px}#historyLinkForm label{display:grid;gap:5px}
+    #historyLinkForm input:not([type=checkbox]),#historyLinkForm select,#historyLinkForm textarea{width:100%;box-sizing:border-box;min-width:0}
+    #historyLinkForm .history-check{display:flex;align-items:flex-start;gap:9px}#historyLinkForm .history-check input{width:auto;flex:none}
+    #historyLinkFeedback{overflow-wrap:anywhere;color:#795420}
     .history-months{background:#f0f7f3;min-width:150px}
     .history-month-count{display:block;font-size:23px;color:#246247;line-height:1.2}
     @media(max-width:700px){
       .history-table{min-width:0;display:block}
       .history-table thead{display:none}
       .history-table tbody{display:block}
-      .history-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:2px solid #dce4ea}
-      .history-table td{display:block;min-width:0;overflow-wrap:anywhere;padding:10px}
-      .history-table td::before{content:attr(data-label);display:block;font-weight:700;color:#42526b;margin-bottom:7px}
-      .history-table td[colspan]{grid-column:1/-1}
+      .history-scroll{overflow:visible;border:0;border-radius:0}
+      .history-table tbody{display:grid;gap:14px}
+      .history-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #e1e5eb;border-radius:16px;overflow:hidden;padding:7px 12px;background:white;box-shadow:0 2px 8px #26344d08}
+      .history-table tbody tr:nth-child(even){background:white}
+      .history-table td{display:block;min-width:0;overflow-wrap:anywhere;padding:10px 7px;border:0;border-bottom:1px solid #eef0f4;line-height:1.4;font-size:13px}
+      .history-table td::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;color:#69768a;margin-bottom:5px}
+      .history-table .history-record td:nth-child(6),.history-table .history-record td:nth-child(9){grid-column:1/-1}
+      .history-table .history-record td:nth-child(9){border-bottom:0}
+      .history-table .history-record td:nth-child(3){font-size:17px;font-weight:750;color:#256648}
+      .history-table .history-record td:nth-child(8){grid-column:1/-1}
+      .history-table .history-months{border-radius:10px;background:#f0f7f3}
+      .history-link-manual{min-height:44px;width:100%}
+      .history-pages{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;justify-content:stretch;align-items:center}
+      .history-pages button{min-height:44px;padding:8px;font-size:12px}
+      .history-pages span{font-size:12px;text-align:center}
+      .history-table td[colspan]{grid-column:1/-1;border:0}
       .history-table td[colspan]::before{display:none}
       .history-months{min-width:0}
     }
@@ -1227,6 +1249,20 @@
       <div class="history-scroll" role="region" aria-label="Historial de pagos" tabindex="0"><table class="history-table"><thead><tr><th scope="col">Folio de pago</th><th scope="col">Depósito</th><th scope="col">Monto</th><th scope="col">Meses aplicados</th><th scope="col">Fecha anterior al pago</th><th scope="col">Reportado por / vivienda</th><th scope="col">Subido al sistema</th><th scope="col">Estado</th><th scope="col">Vigencia TAG (última lectura)</th></tr></thead><tbody id="historyRows"></tbody></table></div>
       <div class="history-pages"><button id="historyPrev" class="btn admin-refresh" type="button" disabled>Anterior</button><span id="historyPage" aria-live="polite"></span><button id="historyNext" class="btn admin-refresh" type="button" disabled>Siguiente</button></div>
     </article>
+    <dialog id="historyLinkModal" aria-labelledby="historyLinkTitle">
+      <header><div><small class="eyebrow">CONCILIACIÓN ADMINISTRATIVA</small><h2 id="historyLinkTitle">Vincular pago ya registrado</h2></div><button type="button" id="historyLinkClose" class="mj-modal-close-control soft" aria-label="Cerrar">×</button></header>
+      <p id="historyLinkMeta"></p><form id="historyLinkForm">
+        <label>Movimiento administrativo existente<select id="historyLinkChoices" required></select></label>
+        <label>Clave de rastreo real (banco receptor)<input id="historyLinkKey" required maxlength="90" autocomplete="off"></label>
+        <label>Fecha del depósito<input id="historyLinkDate" type="date" required></label>
+        <label>Importe recibido<input id="historyLinkAmount" type="number" min="0.01" step="0.01" required></label>
+        <label>Motivo<textarea id="historyLinkReason" minlength="12" maxlength="300" rows="3" required></textarea></label>
+        <label class="history-check"><input id="historyLinkBank" type="checkbox" required>Verifiqué el depósito en el banco receptor.</label>
+        <label class="history-check"><input id="historyLinkSame" type="checkbox" required>El movimiento administrativo seleccionado es ese mismo depósito, no otro pago.</label>
+        <label class="history-check"><input id="historyLinkOCR" type="checkbox">Confirmo que el OCR añadió un dígito inicial al identificador original, si aplica.</label>
+        <button class="btn" id="historyLinkSubmit" type="submit" disabled>Conciliar sin volver a cobrar</button>
+        <p id="historyLinkFeedback" role="status" aria-live="polite"></p>
+      </form></dialog>
     <div class="tabs">
       <button class="tab active" type="button" data-tab="MANTENIMIENTO">Pago de mantenimiento</button>
       <button class="tab" type="button" data-tab="EXTRAORDINARIO">Pago extraordinario</button>
@@ -1481,7 +1517,7 @@
   <script src="assets/js/pagos-reparto-calculo.js?v=20261026-reparto"></script>
   <script src="assets/js/pagos-reparto-ui.js?v=20261109-pesos-enteros-v1"></script>
   <script src="assets/js/pagos.js?v=20261209-recibos-confirmados"></script>
-  <script src="assets/js/pagos-historial.js?v=20261109-pesos-enteros-v1"></script>
+  <script src="assets/js/pagos-historial.js?v=20261209-vinculo-manual-movil"></script>
 
   <script src="assets/js/site-sidebar.js?v=20261208-calendario"></script>
 </body>
