@@ -2,6 +2,7 @@
 const {PagoReportado,Casa}=require('../models');
 const banco=require('./banco-correo.service');
 const diagnostico=require('./banco-diagnostico.service');
+const bitacora=require('./pagos-bitacora-validacion.service');
 const identificadores=require('./identificadores-bancarios.service');
 // Un único log por pago y valores detectados: no inundar los logs de Hostinger.
 const importesYaDiagnosticados=new Map();
@@ -126,7 +127,8 @@ async function persistir(pago,revision,fallido=false){
   cambios.estatus='RECHAZADO'; // Estado existente del esquema; en UI se etiqueta Fallido.
   cambios.observacionesRevision=String(revision.detalle||'No fue posible conciliar el depósito.').slice(0,600);
  }
- await PagoReportado.update(cambios,{where:{id:pago.id,estatus:'PENDIENTE_VALIDACION'}});
+ const codigo=pago.identificadoresVerificados?.revisionManual===true&&revision.etapa==='DATOS_INCOMPLETOS'?null:bitacora.causa(revision);
+ await bitacora.actualizarPendiente(pago.id,cambios,codigo,'TITAN');
 }
 async function ejecutarRevision(){
  if(ocupado||!banco.configurado())return;
@@ -205,7 +207,7 @@ async function ejecutarRevision(){
     if(usado){
      await persistir(pago,diagnostico.resultado('FALLIDO',
       'La notificación bancaria coincidente ya fue utilizada para acreditar otro comprobante. No es posible reutilizarla.',
-      {avisosConsultados:avisos.length,avisosAutenticados:autenticados.length,coincidencias:1}),true);
+      {avisosConsultados:avisos.length,avisosAutenticados:autenticados.length,coincidencias:1,codigoError:'AVISO_YA_UTILIZADO'}),true);
      continue;
     }
     await persistir(pago,revision);

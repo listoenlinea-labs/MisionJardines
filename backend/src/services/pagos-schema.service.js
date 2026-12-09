@@ -66,6 +66,7 @@ async function asegurarEsquemaPagos() {
     await ensureColumn(queryInterface, table, current, 'aplicacion_cuotas', {type:DataTypes.JSON,allowNull:true});
     await ensureColumn(queryInterface, table, current, 'cortes_recargo', { type: DataTypes.JSON, allowNull: true });
     await ensureColumn(queryInterface, table, current, 'verificacion_bancaria', { type: DataTypes.JSON, allowNull: true });
+    await ensureColumn(queryInterface, table, current, 'bitacora_validacion', {type:DataTypes.JSON,allowNull:true});
     await ensureColumn(queryInterface, table, current, 'identificadores_verificados', { type: DataTypes.JSON, allowNull: true });
     await require('../models/RecargoMantenimiento').sync();
 

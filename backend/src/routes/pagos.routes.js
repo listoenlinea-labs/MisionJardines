@@ -40,6 +40,7 @@ router.put('/vigencia/:casaId', soloAdministracion, inicializarVigencia);
 router.get('/pendientes', soloAdministracion, listarPendientes);
 const revisionAdmin=require('../controllers/pagos-revision-admin.controller');
 router.get('/revision-admin',soloAdministracion,revisionAdmin.listar);
+router.get('/revision-admin/estadisticas',soloAdministracion,revisionAdmin.estadisticas);
 router.get('/revision-admin/:id',soloAdministracion,revisionAdmin.detalle);
 router.post('/revision-admin/:id/reintentar',soloAdministracion,revisionAdmin.reintentar);
 router.post('/revision-admin/:id/confirmar-directo',soloAdministracion,revisionAdmin.confirmarDirecto);
