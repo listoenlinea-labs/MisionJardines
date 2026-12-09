@@ -45,6 +45,14 @@ function evaluar(pago,avisos,autenticados){
  // vivienda: solo comparar contra avisos que ya cumplen importe, cuenta
  // receptora y fecha del comprobante (sin exigir aún el identificador).
  const avisosConCuenta=autenticados.filter(a=>banco.chequeosAviso(pago,a).cuenta);
+ // Diagnóstico paralelo: se comprueban los demás campos aun cuando no se
+ // pueda leer la cuenta. Solo conteos agregados, no datos de otros vecinos.
+ const independientes=autenticados.map(a=>({a,c:banco.chequeosAviso(pago,a)}));
+ const porOperacion=independientes.filter(x=>x.c.importe&&x.c.fecha);
+ const independientesResumen={importe:independientes.filter(x=>x.c.importe).length,fecha:independientes.filter(x=>x.c.fecha).length,
+  importeYFecha:porOperacion.length,identificador:porOperacion.filter(x=>ids.coinciden(pago,x.a)).length,
+  vivienda:porOperacion.filter(x=>banco.viviendaEnConcepto(pago,x.a)).length,
+  hora:porOperacion.filter(x=>String(pago.horaOperacion||'').slice(0,5)===x.a.hora&&Boolean(x.a.hora)).length};
  // Diagnóstico secundario, independiente del filtro por importe: se verifica
  // si el correo auténtico de esta CUENTA contiene el MISMO identificador y la
  // MISMA fecha antes de mostrar la causa del bloqueo. Estos indicios
@@ -67,6 +75,7 @@ function evaluar(pago,avisos,autenticados){
  // Comparaciones booleanas únicamente: no copiar números de referencia ni
  // claves de rastreo del buzón a las respuestas visibles del residente.
  const auditoria={...base,
+   cotejoIndependiente:independientesResumen,
    cotejoAvisos:{
      cuenta:avisosConCuenta.length,importeLegible:avisosImporteLegible.length,
      destinosNoLeidos:autenticados.filter(a=>a.estadoDestino==='NO_LEIDA'||(!a.cuenta&&!a.estadoDestino)).length,
@@ -102,7 +111,7 @@ function evaluar(pago,avisos,autenticados){
   const porHora=!porIdentificador&&!porVivienda&&banco.coincideHoraOperacion(pago,aviso);
   return resultado('COINCIDENCIA_VERIFICADA',
    porIdentificador
-    ? 'Se encontró una notificación compatible en identificador, importe, fecha y destino.'
+    ? (destinoAviso.evidenciaDestino(pago,aviso).metodo==='OCR_DESTINO_Y_DATOS_OPERACION'?'Se comprobó el destino en la imagen original y se cotejó un aviso único por identificador completo, importe, fecha, hora y vivienda.':'Se encontró una notificación compatible en identificador, importe, fecha y destino.')
     : porVivienda
       ? 'Se encontró una única notificación compatible con la vivienda, el importe, la fecha y la cuenta destino.'
       : 'El aviso de Titan coincide con el importe, la cuenta y el día operativo del depósito, además de la hora y minuto de la transferencia. El OCR no necesita leer el folio.',
@@ -121,7 +130,7 @@ function evaluar(pago,avisos,autenticados){
        ? 'El aviso de remitente autorizado con cuenta destino correcta contiene un importe, pero no tiene un identificador que coincida con este comprobante. Podría tratarse de otro movimiento.'
          : 'El importe leído en el correo no coincide con el comprobante o no hay evidencia suficiente para vincular el aviso con la misma fecha.',FECHA:'No hay fecha bancaria compatible en los avisos con importe y cuenta coincidentes.'};
   const diagnostico=filtroBloqueante!=='IDENTIFICADOR'
-   ? problemas[filtroBloqueante]+' Todavía no se ha comparado la referencia con un aviso de este pago.'
+   ? problemas[filtroBloqueante]+(filtroBloqueante==='DESTINO'?' Cotejo paralelo: '+independientesResumen.importeYFecha+' aviso(s) coinciden en importe y fecha; '+independientesResumen.identificador+' también en identificador; '+independientesResumen.vivienda+' en vivienda; '+independientesResumen.hora+' en hora.':' Todavía no se ha comparado la referencia con un aviso de este pago.')
    : tiposEnAmbas.length
    ? 'Ambas fuentes contienen '+tiposEnAmbas.map(t=>nombres[t]).join(' y ')+
      ', pero el OCR y el aviso de remitente autorizado no aportaron exactamente el mismo valor normalizado. Revisa la lectura, sin cambiar la referencia del depósito.'

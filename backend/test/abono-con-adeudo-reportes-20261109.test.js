@@ -87,7 +87,7 @@ test('Todos los Excel incluyen al moroso con abono, folio válido y sin contarlo
  assert.equal(padron.dashboard.indicadores.pendientes,1);
  assert.equal(padron.dashboard.indicadores.abonos,1);
  assert.equal(padron.hojas.find(s=>s.nombre==='Sin Pagar').filas.length,1);
- assert.equal(padron.hojas.find(s=>s.nombre==='Pago registrado').filas.length,2);
+ assert.equal(padron.hojas.find(s=>s.nombre==='Pagadas').filas.length,1);
  assert.ok(padron.resumen.some(([a,b])=>/con abono con adeudo/.test(a)&&b===1));
 });
 

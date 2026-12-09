@@ -46,9 +46,12 @@ jobs:
           node --check backend/src/services/banco-destino-aviso.service.js
           node --check backend/src/services/banco-correo.service.js
           node --check backend/src/services/banco-diagnostico.service.js
-          node --test backend/test/banco-destino-flexible-20261209.test.js
-      - name: Cumplimiento de cuotas (dona y desglose por calle)
-        run: node --test backend/test/analisis-cumplimiento-dona-20261209.test.js
+          node --test backend/test/banco-destino-flexible-20261209.test.js backend/test/banco-cotejo-independiente-20261209.test.js
+      - name: Cumplimiento de cuotas (tarjetas, dona, calles y Excel)
+        run: |
+          node --check docs/assets/js/analisis-cuotas.js
+          node --check docs/assets/js/analisis-excel.js
+          node --test backend/test/analisis-cumplimiento-dona-20261209.test.js backend/test/abono-con-adeudo-reportes-20261109.test.js
       - name: Estilo compartido de cierre de modales
         run: node --test backend/test/modal-close-square.test.js
       - name: Seguimiento administrativo de pagos y recuperación OCR

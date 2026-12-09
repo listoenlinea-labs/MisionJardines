@@ -22,6 +22,17 @@ function convertirTexto(html){
   .replace(/&[a-z]+;|&#(?:\d+|x[0-9a-f]+);/gi,' ')
   .replace(/\r/g,'').slice(0,200000);
 }
+// Identificar el bloque del abono aunque la cuenta no figure. No leer
+// encabezados de reenvío ni fechas de otros campos.
+function bloquesAbono(text){
+ const s=normal(text);
+ const intro=/\bRECIBISTE\s+DE\s+(?:OTRO\s+BANCO|OTRA\s+CUENTA)\b/g;
+ const stop=new RegExp(destinoAviso.ETIQUETA_DESTINO+'|\\b(?:CONCEPTO|CLAVE\\s+DE\\s+RASTREO|REFERENCIA|FOLIO|COMISION|SALDO|DE\\s+LA\\s+CUENTA|BENEFICIARIO|DESTINATARIO|RECIBISTE\\s+DE)\\b');
+ return [...s.matchAll(intro)].map(m=>{
+  const tail=s.slice(m.index+m[0].length,m.index+m[0].length+600);
+  const cut=tail.search(stop);return cut<0?tail:tail.slice(0,cut);
+ });
+}
 const mesNumero={ENE:1,FEB:2,MAR:3,ABR:4,MAY:5,JUN:6,JUL:7,AGO:8,SEP:9,OCT:10,NOV:11,DIC:12};
 function fechaDeAviso(text){
  const s=normal(text);
@@ -41,11 +52,11 @@ function fechaDeAviso(text){
 // del correo reenviado. Para comparar, los segundos son opcionales.
 function horaBancaria(text){
  const s=normal(text);
- const blocks=[...s.matchAll(new RegExp('\\bRECIBISTE\\s+DE\\s+(?:OTRO\\s+BANCO|OTRA\\s+CUENTA)\\b([\\s\\S]{0,600}?)'+destinoAviso.ETIQUETA_DESTINO,'g'))];
+ const blocks=bloquesAbono(s);
  const found=new Set();
  for(const block of blocks){
   // Buscar únicamente la hora a continuación de la fecha de depósito.
-  const m=block[1].match(/\b\d{1,2}\s*(?:[\/.-]|\s+DE\s+|\s+)(?:\d{1,2}|NOV(?:IEMBRE)?|ENE(?:RO)?|FEB(?:RERO)?|MAR(?:ZO)?|ABR(?:IL)?|MAY(?:O)?|JUN(?:IO)?|JUL(?:IO)?|AGO(?:STO)?|SEP(?:TIEMBRE)?|OCT(?:UBRE)?|DIC(?:IEMBRE)?)\s*(?:[\/.-]|\s+DE\s+|\s+)20\d{2}\s*(?:,|A\s+LAS)?\s*(\d{1,2}):([0-5]\d)(?::[0-5]\d)?\b/);
+  const m=block.match(/\b\d{1,2}\s*(?:[\/.-]|\s+DE\s+|\s+)(?:\d{1,2}|NOV(?:IEMBRE)?|ENE(?:RO)?|FEB(?:RERO)?|MAR(?:ZO)?|ABR(?:IL)?|MAY(?:O)?|JUN(?:IO)?|JUL(?:IO)?|AGO(?:STO)?|SEP(?:TIEMBRE)?|OCT(?:UBRE)?|DIC(?:IEMBRE)?)\s*(?:[\/.-]|\s+DE\s+|\s+)20\d{2}\s*(?:,|A\s+LAS)?\s*(\d{1,2}):([0-5]\d)(?::[0-5]\d)?\b/);
   if(m&&Number(m[1])<=23)found.add(String(Number(m[1])).padStart(2,'0')+':'+m[2]);
  }
  return found.size===1?[...found][0]:'';
@@ -55,8 +66,8 @@ function fechaBancaria(text){
  // El encabezado «Enviado» del reenvío no es la fecha del depósito.
  // Leer solo la sección entre el importe recibido y la cuenta receptora.
  if(!/\bRECIBISTE\s+DE\s+(?:OTRO\s+BANCO|OTRA\s+CUENTA)\b/.test(s))return '';
- const bloques=[...s.matchAll(new RegExp('\\bRECIBISTE\\s+DE\\s+(?:OTRO\\s+BANCO|OTRA\\s+CUENTA)\\b([\\s\\S]{0,600}?)'+destinoAviso.ETIQUETA_DESTINO,'g'))];
- const fechas=bloques.map(m=>fechaDeAviso(m[1]));
+ const bloques=bloquesAbono(s);
+ const fechas=bloques.map(m=>fechaDeAviso(m));
  if(!fechas.length||fechas.some(f=>!f))return '';
  const unicas=new Set(fechas);
  return unicas.size===1?[...unicas][0]:'';
@@ -216,7 +227,7 @@ function corresponde(pago,noticia,config=process.env){
  if(!coincideDatosBancarios(pago,noticia,config))return false;
  if(meta?.horaNoVerificada===true){
   const typed=idsBanco.identificadoresPago(pago),aviso=idsBanco.identificadoresAviso(noticia);
-  return String(pago.fechaOperacion||'').slice(0,10)===noticia.fecha&&['claveRastreo','referencia','folio'].some(tipo=>typed[tipo]&&typed[tipo]===aviso[tipo]);
+  return String(pago.fechaOperacion||'').slice(0,10)===noticia.fecha&&(['claveRastreo','referencia','folio'].some(tipo=>typed[tipo]&&typed[tipo]===aviso[tipo])||(/^CPO\d{10,17}$/.test(aviso.claveRastreo)&&[typed.claveRastreo,typed.folio].some(v=>v===aviso.claveRastreo.slice(3))));
  }
  if(idsBanco.coinciden(pago,noticia))return true;
  const capturado=idsBanco.identificadoresPago(pago);
