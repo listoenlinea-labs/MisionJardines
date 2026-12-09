@@ -1081,6 +1081,11 @@
     .history-table small{display:block;color:#69768a;margin-top:2px;line-height:1.25;font-size:11px}
     .history-tag{white-space:nowrap;font-size:11px}.history-tag-read{white-space:normal}
     .history-table td[data-label="Estado"]{min-width:92px}
+    .history-diagnosis{margin-top:4px;max-width:290px;font-size:11px;line-height:1.4;color:#6e587d}
+    .history-diagnosis summary{cursor:pointer;font-weight:700;white-space:nowrap}
+    .history-diagnosis[open]{min-width:180px;padding:6px 8px;border:1px solid #e6ddec;border-radius:8px;background:#faf7fc;white-space:normal}
+    .history-diagnosis p{margin:4px 0;overflow-wrap:anywhere;color:#34445a}
+    @media(max-width:700px){.history-diagnosis[open]{min-width:0;max-width:100%}}
     .history-table td[data-label="Monto"]{white-space:nowrap;font-weight:700}
     .history-pages{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:15px}
     .history-pages button:disabled{opacity:.45;cursor:default}
@@ -1505,7 +1510,7 @@
   <script src="assets/js/pagos-reparto-calculo.js?v=20261026-reparto"></script>
   <script src="assets/js/pagos-reparto-ui.js?v=20261109-pesos-enteros-v1"></script>
   <script src="assets/js/pagos.js?v=20261209-recibos-confirmados"></script>
-  <script src="assets/js/pagos-historial.js?v=20261209-compacto-auto"></script>
+  <script src="assets/js/pagos-historial.js?v=20261209-diagnostico-reales"></script>
 
   <script src="assets/js/site-sidebar.js?v=20261208-calendario"></script>
 </body>
