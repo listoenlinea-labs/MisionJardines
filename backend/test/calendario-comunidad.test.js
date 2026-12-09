@@ -13,7 +13,7 @@ test('edición conserva visibilidad y no inventa identificadores',async()=>{let 
 test('POST PUT DELETE requieren rol administrativo real, residentes solo lectura',()=>{const guard=roles.autorizarRoles('SUPER_ADMIN','ADMINISTRADOR');for(const rol of ['CONDOMINO','MESA_DIRECTIVA','SEGURIDAD','MANTENIMIENTO']){const r=res();guard({usuario:{rol}},r,()=>assert.fail('mutación permitida'));assert.equal(r.code,403);}for(const rol of ['SUPER_ADMIN','ADMINISTRADOR']){let next=false;guard({usuario:{rol}},res(),()=>next=true);assert.equal(next,true);}const routes=read('backend/src/routes/eventos.routes.js');assert.equal((routes.match(/autorizarRoles\('SUPER_ADMIN', 'ADMINISTRADOR'\)/g)||[]).length,3);assert.match(routes,/router.put\(/);});
 test('interfaz modular, modal por fecha y navegación comunitaria',()=>{const html=read('docs/calendario.html'),js=read('docs/assets/js/calendario-comunidad.js'),sidebar=read('docs/assets/js/site-sidebar.js');assert.match(html,/<dialog id="mcDialog"/);assert.doesNotMatch(html,/id="eventTitle"|onclick=/);assert.match(js,/await window.MJAccessReady/);assert.match(js,/data.canManage===true/);assert.match(js,/MJVerifiedRole/);assert.match(js,/controller\?\.abort/);assert.match(js,/mj:shell-deactivated/);assert.match(sidebar,/item.page === 'calendario.html' \|\|/);assert.doesNotMatch(read('docs/app.html'),/calendario-comunidad\.js/);});
 
-test('encabezados aislados de la regla global header fijo; calendario en una columna',()=>{const html=read('docs/calendario.html'),css=read('docs/assets/css/calendario-comunidad.css'),global=read('docs/assets/css/style.css');assert.match(global,/header\s*\{\s*position:\s*fixed\s*!important/);assert.doesNotMatch(html,/<\/?header(?:\s|>)/i);assert.match(html,/<section class="mc-hero" aria-labelledby="mcPageTitle">/);assert.match(html,/<div class="mc-dialog-head">/);assert.match(css,/\.mc-main\{[^}]*grid-template-columns:minmax\(0,1fr\)/);assert.match(css,/\.mc-hero\{position:static;inset:auto;z-index:auto;width:100%;min-width:0;height:auto/);assert.match(css,/\.page-calendario \.mc-hero h1\{font-size:[^;]+!important/);assert.match(css,/\.mc-dialog>\.mc-dialog-head\{position:sticky;inset:0 0 auto;width:100%;height:auto/);assert.doesNotMatch(css,/\.mc-dialog>header/);assert.match(html,/calendario-comunidad\.css\?v=20261208-iconos/);assert.match(read('docs/assets/js/app-shell.js'),/calendario-comunidad-20261208-iconos/);});
+test('encabezados aislados de la regla global header fijo; calendario en una columna',()=>{const html=read('docs/calendario.html'),css=read('docs/assets/css/calendario-comunidad.css'),global=read('docs/assets/css/style.css');assert.match(global,/header\s*\{\s*position:\s*fixed\s*!important/);assert.doesNotMatch(html,/<\/?header(?:\s|>)/i);assert.match(html,/<section class="mc-hero" aria-labelledby="mcPageTitle">/);assert.match(html,/<div class="mc-dialog-head">/);assert.match(css,/\.mc-main\{[^}]*grid-template-columns:minmax\(0,1fr\)/);assert.match(css,/\.mc-hero\{position:static;inset:auto;z-index:auto;width:100%;min-width:0;height:auto/);assert.match(css,/\.page-calendario \.mc-hero h1\{font-size:[^;]+!important/);assert.match(css,/\.mc-dialog>\.mc-dialog-head\{position:sticky;inset:0 0 auto;width:100%;height:auto/);assert.doesNotMatch(css,/\.mc-dialog>header/);assert.match(html,/calendario-comunidad\.css\?v=20261208-iconos/);assert.match(read('docs/assets/js/app-shell.js'),/calendario-comunidad-20261208-actividades/);});
 
 test('paridad de geometría de Casa Club sin mezclar estados ni funciones',()=>{
  const html=read('docs/calendario.html'),css=read('docs/assets/css/calendario-comunidad.css'),club=read('docs/assets/css/casa-club.css'),product=read('docs/assets/css/product-ui.css'),js=read('docs/assets/js/calendario-comunidad.js');
@@ -81,4 +81,22 @@ test('ancho móvil y selector administrativo, sin iconos flotantes en las esquin
  assert.match(js,/iconsAvailable=data.iconsAvailable===true/);
  assert.match(js,/name="icon"/);
  assert.match(js,/icon\(model.eventIcon\(r\)\)/);
+});
+
+test('actividades mensuales excluyen toda recolección sin modificar calendario ni detalles',()=>{
+ const date='2026-12-07',assembly={id:'21',date,type:'asamblea',time:'09:00',title:'Asamblea de prueba'},notice={id:'22',date,type:'evento',icon:'truck',time:'10:00',title:'Aviso de prueba'},override={id:'23',date,type:'basura',community:true,time:'11:00',title:'Horario especial'};
+ const normal=calendar.forDay(calendar.byDay([assembly,notice]),date);
+ assert.equal(normal.length,3);assert.equal(normal[0].type,'basura');
+ assert.deepEqual(calendar.monthlyActivities(normal),[assembly,notice]);assert.equal(normal.length,3);
+ const special=calendar.forDay(calendar.byDay([assembly,notice,override]),date);
+ assert.deepEqual(calendar.monthlyActivities(special),[assembly,notice]);assert.ok(special.includes(override));
+ const month=calendar.days('2026-12').filter(Boolean).flatMap(d=>calendar.forDay(calendar.byDay([]),d));
+ assert.equal(month.length,13);assert.deepEqual(calendar.monthlyActivities(month),[]);
+ assert.deepEqual(calendar.monthlyActivities([]),[]);
+ const js=read('docs/assets/js/calendario-comunidad.js'),html=read('docs/calendario.html');
+ assert.match(js,/activities=model.monthlyActivities\(all\)/);
+ assert.match(js,/activities.length\?activities.map/);
+ assert.match(js,/No hay actividades adicionales programadas para este mes/);
+ assert.match(js,/No se pudieron consultar las actividades/);
+ assert.match(html,/calendario-comunidad\.js\?v=20261208-actividades/);
 });
