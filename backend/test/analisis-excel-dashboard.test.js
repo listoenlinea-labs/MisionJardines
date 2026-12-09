@@ -31,7 +31,7 @@ const data={
 test('padrón genera hojas independientes y anualidad con corte diciembre explícito',()=>{
  const report=prepararReporte(data,'padron');
  assert.deepEqual(report.hojas.map(h=>h.nombre),
-  ['Todas las viviendas','Pago registrado','Sin Pagar','Finanzas','Desglose por calle']);
+  ['Todas las viviendas','Pagadas','Sin Pagar','Abono con adeudo','Finanzas','Desglose por calle']);
  assert.equal(report.hojas[0].filas.length,4);
  assert.equal(report.hojas[1].filas.length,2);
  assert.equal(report.hojas[2].filas.length,2);
@@ -143,7 +143,7 @@ test('Porcentajes, montos y cantidades se presentan en fuentes de categorías ca
  assert.match(js,/formatMoney/);
  assert.match(js,/streetLabels/);
  assert.match(html,/analisis-excel-charts\.js\?v=20261022-recuperar-graficas/);
- assert.match(html,/analisis-excel\.js\?v=20261022-calle-pagadas-total/);
+ assert.match(html,/analisis-excel\.js\?v=20261209-cumplimiento-unificado/);
 });
 test('Las zonas de gráficos en Resumen se amplían sin superponerse',()=>{
  const js=fs.readFileSync(path.resolve(__dirname,'../../docs/assets/js/analisis-excel.js'),'utf8');

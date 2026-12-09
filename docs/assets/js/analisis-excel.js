@@ -88,23 +88,30 @@
  }
 
  function prepararReporte(data,tipo){
-  const todas=Array.isArray(data.viviendasMantenimiento)?data.viviendasMantenimiento:data.viviendas||[];
+  const listado=Array.isArray(data.viviendasMantenimiento)?data.viviendasMantenimiento:data.viviendas||[];
+  // TEST-001 permanece visible para pruebas en pantalla, no en reportes oficiales.
+  const todas=listado.filter(h=>!h.esPrueba);
+  const idsOficiales=new Set(todas.map(h=>String(h.casaId)));
+  const idsNoOficiales=new Set(listado.filter(h=>h.esPrueba).map(h=>String(h.casaId)));
+  const esOficialMovimiento=m=>!idsNoOficiales.has(String(m.casaId))&&(!listado.length||m.casaId==null||idsOficiales.has(String(m.casaId)));
   const periodo=String(data.periodo||'');
   const sheet=(nombre,columnas,filas)=>({nombre,columnas,filas});
   const hojaViviendas=(nombre,filas)=>sheet(nombre,headersVivienda,filas.map(datosVivienda));
-  const conteoPagadas=todas.filter(h=>h.pagada).length;
+  const completas=todas.filter(pagoCompleto),pendientes=todas.filter(h=>!pagoCompleto(h));
+  const conteoPagadas=completas.length;
+  const pct=todas.length?Math.round(conteoPagadas*10000/todas.length)/100:0;
    const abonosAdeudo=todas.filter(abonoVigente);
    const enlacesAbonos=Object.fromEntries(abonosAdeudo.filter(h=>
     h.ultimoAbonoConAdeudo?.folio && h.ultimoAbonoConAdeudo?.referencia).map(h=>[
       String(h.casaId),{folio:h.ultimoAbonoConAdeudo.folio,referencia:h.ultimoAbonoConAdeudo.referencia}
    ]));
   const resumen=[['Período de análisis',periodo],['Viviendas en padrón',todas.length],
-   ['Con pago registrado',conteoPagadas],['Sin pago registrado',todas.length-conteoPagadas],
+   ['Cuotas pagadas',conteoPagadas],['Cuotas pendientes',pendientes.length],
+   ['Porcentaje de cuotas pagadas',pct.toFixed(2)+'%'],['Porcentaje de cuotas pendientes',(todas.length?Math.round((100-pct)*100)/100:0).toFixed(2)+'%'],
    ['Viviendas con abono con adeudo (siguen pendientes)',abonosAdeudo.length],
     ['Nota','Los abonos con adeudo registran ingresos, pero no liquidan la deuda anterior.'],
-    ['Alcance','La exportación incluye todas las viviendas; ignora búsqueda, filtros y paginación.']];
+    ['Alcance','Padrón oficial; excluye viviendas de prueba y no depende de búsqueda, filtros ni paginación.']];
   if(tipo==='padron'){
-   const completas=todas.filter(pagoCompleto),pendientes=todas.filter(h=>!pagoCompleto(h));
    const dashboard=prepararDashboard(data,todas);
    const finanzas=[
     ...dashboard.ingresos.map(([n,v])=>['Ingreso',texto(n),v,dashboard.origenIngresos]),
@@ -126,7 +133,7 @@
    ];
    return {nombre:'Casas_en_padron',titulo:'Padrón y dashboard financiero',
     hojas:[hojaViviendas('Todas las viviendas',todas),
-     hojaViviendas('Pago registrado',todas.filter(h=>h.pagada)),
+     hojaViviendas('Pagadas',completas),
      hojaViviendas('Sin Pagar',pendientes),
       hojaViviendas('Abono con adeudo',abonosAdeudo),
      sheet('Finanzas',['Tipo','Concepto','Monto (MXN)','Procedencia / criterio'],finanzas),
@@ -156,20 +163,20 @@
       ['Estado del balance',dashboard.balanceMensual.estado==='SALDO_EN_CONTRA'?'Saldo en contra':dashboard.balanceMensual.estado==='SALDO_A_FAVOR'?'Saldo a favor':'En equilibrio']
      ]:[])]};
   }
-  if(tipo==='pagadas')return {nombre:'Con_pago_registrado',titulo:'Viviendas con pago registrado',
-   hojas:[hojaViviendas('Con pago',todas.filter(h=>h.pagada)),
+  if(tipo==='pagadas')return {nombre:'Cuotas_pagadas',titulo:'Viviendas con cuota pagada',
+   hojas:[hojaViviendas('Pagadas',completas),
     hojaViviendas('Abono con adeudo',abonosAdeudo)],resumen,enlacesAbonos};
   if(tipo==='pendientes')return {nombre:'Sin_pago_completo',titulo:'Viviendas con cuota pendiente',
-   hojas:[hojaViviendas('Sin Pagar',todas.filter(h=>!pagoCompleto(h))),
+   hojas:[hojaViviendas('Sin Pagar',pendientes),
     hojaViviendas('Abonos parciales',todas.filter(h=>String(h.estatus).toUpperCase()==='PAGO_PARCIAL')),
     hojaViviendas('Abono con adeudo',abonosAdeudo)],
    resumen:[...resumen,['Nota de abonos','Las viviendas con abono con adeudo siguen pendientes y no cuentan como cuota completa.']],
    enlacesAbonos};
   if(tipo!=='historicas')throw Error('Tipo de reporte inválido');
-  const cuotas=data.cuotasPeriodoDetalle||[];
-  const pagos=data.pagosPeriodoDetalle||[];
+  const cuotas=(data.cuotasPeriodoDetalle||[]).filter(esOficialMovimiento);
+  const pagos=(data.pagosPeriodoDetalle||[]).filter(esOficialMovimiento);
   const ingresos=data.ingresosManuales||[];
-  const manuales=data.manualesConceptoPeriodoDetalle||[];
+  const manuales=(data.manualesConceptoPeriodoDetalle||[]).filter(esOficialMovimiento);
   const hojas=[sheet('Cuotas del período',
    ['ID cuota','ID vivienda','Calle','Número','Residente','Año','Mes','Estado','Cuota (MXN)',
     'Pagado (MXN)','Recargo (MXN)','Saldo (MXN)','Fecha pago','Forma de pago','Referencia','Folio','Origen'],
