@@ -156,6 +156,7 @@ const PagoReportado = sequelize.define(
             field: 'fecha_emision_recibo'
         },
         verificacionBancaria: { type: DataTypes.JSON, allowNull: true, field: 'verificacion_bancaria' },
+        bitacoraValidacion: {type:DataTypes.JSON,allowNull:true,field:'bitacora_validacion'},
         observacionesRevision: {
             type: DataTypes.STRING(600),
             allowNull: true,

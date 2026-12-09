@@ -11,7 +11,7 @@ function money(value) {
         style: 'currency',
         currency: 'MXN',
         minimumFractionDigits: 0,
-        maximumFractionDigits: 0
+        maximumFractionDigits: 2
     });
 }
 
@@ -223,7 +223,7 @@ function drawReceipt(doc, pago, logo) {
 
     line(doc, 534);
 
-    field(doc, 'Forma de pago', 'Transferencia / Depósito', 46, 554);
+    field(doc, 'Forma de pago', ({EFECTIVO:'Efectivo',TRANSFERENCIA:'Transferencia',DEPOSITO:'Depósito',OTRO:'Otro'})[pago.formaPago]||'Transferencia / Depósito', 46, 554);
     field(doc, 'Referencia', pago.folioOperacion || 'Sin referencia', 46, 572);
 
     line(doc, 606);

@@ -50,6 +50,9 @@ function evaluar(pago,avisos,autenticados){
  const independientes=autenticados.map(a=>({a,c:banco.chequeosAviso(pago,a)}));
  const porOperacion=independientes.filter(x=>x.c.importe&&x.c.fecha);
  const independientesResumen={importe:independientes.filter(x=>x.c.importe).length,fecha:independientes.filter(x=>x.c.fecha).length,
+  avisosConImporteYFechaLegibles:independientes.filter(x=>Number.isFinite(x.a.monto)&&Boolean(x.a.fecha)).length,
+  identificadorGlobal:independientes.filter(x=>ids.coinciden(pago,x.a)).length,
+  viviendaGlobal:independientes.filter(x=>banco.viviendaEnConcepto(pago,x.a)).length,
   importeYFecha:porOperacion.length,identificador:porOperacion.filter(x=>ids.coinciden(pago,x.a)).length,
   vivienda:porOperacion.filter(x=>banco.viviendaEnConcepto(pago,x.a)).length,
   hora:porOperacion.filter(x=>String(pago.horaOperacion||'').slice(0,5)===x.a.hora&&Boolean(x.a.hora)).length};

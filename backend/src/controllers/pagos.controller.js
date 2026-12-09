@@ -15,6 +15,9 @@ const {validarOperacion}=require('../services/mensualidades-mantenimiento');
 const {resolverFechaCapturada}=require('../services/fecha-operativa-spei.service');
 const { generarSiguienteFolio } = require('../services/folios.service');
 const { generarReciboPagoReportado } = require('../services/pago-reportado-pdf.service');
+const recibosConfirmados=require('../services/recibos-residente-confirmados.service');
+const recibosConfirmacion=require('../services/recibos-confirmacion.service');
+const bitacora=require('../services/pagos-bitacora-validacion.service');
 
 const vigenciaService = require('../services/vigencia-mantenimiento.service');
 const { centavos } = require('../services/vigencia-calculo');
@@ -75,6 +78,7 @@ function pagoSeguro(req, pago) {
     delete data.textoOcr;
     delete data.reciboPdfData;
     delete data.correoBancarioHash;
+    delete data.bitacoraValidacion;
     delete data.operacionBancariaHash;
     if(data.verificacionBancaria?.confirmacionAdministrativa){
         const {confirmacionAdministrativa,...rest}=data.verificacionBancaria;
@@ -144,11 +148,11 @@ async function listarMisPagos(req, res) {
             limit: 100, attributes: { exclude: ['comprobanteData', 'textoOcr', 'reciboPdfData', 'identificadoresVerificados'] }
         });
 
-        return res.json({
-            ok: true,
-            total: pagos.length,
-            data: pagos.map(pago => pagoSeguro(req, pago))
-        });
+        const contables=await recibosConfirmados.listar(req.usuario.casaId);
+        const data=[...pagos.map(pago=>pagoSeguro(req,pago)),...contables.filter(p=>!folio||p.reciboFolio===folio)]
+          .sort((a,b)=>String(b.fechaOperacion||'').localeCompare(String(a.fechaOperacion||''))||Number(b.id)-Number(a.id));
+        res.setHeader('Cache-Control','private, no-store');
+        return res.json({ok:true,total:data.length,data});
     } catch (error) {
         console.error('Error al listar pagos reportados:', error);
         return res.status(500).json({
@@ -495,6 +499,7 @@ async function reportarPago(req, res) {
             textoOcr: textoOcr || null,
             identificadoresVerificados,
             estatus: 'PENDIENTE_VALIDACION',
+            bitacoraValidacion:admision.revisionManual(identificadoresVerificados)?bitacora.agregar(null,identificadoresVerificados.motivo==='OCR_NO_DISPONIBLE'?'OCR_NO_DISPONIBLE':'OCR_NO_CONCLUYENTE','OCR_INICIAL'):null,
             verificacionBancaria: {version:1,horaNoInformada:!horaDeclarada,etapa:admision.revisionManual(identificadoresVerificados)?'DATOS_INCOMPLETOS':'RECIBIDO',detalle:admision.revisionManual(identificadoresVerificados)?'Comprobante recibido. La lectura no es concluyente; el depósito continúa en revisión sin acreditación.':'Comprobante recibido. Se programó su conciliación con Titan.',fechaRevision:null,avisosConsultados:0,avisosAutenticados:0,coincidencias:0},
             reciboFolio: folioRecibo,
             fechaEmisionRecibo: now
@@ -523,13 +528,14 @@ async function reportarPago(req, res) {
             const pdf = await generarReciboPagoReportado(pagoCompleto);
             const reciboPdfUrl = construirUrlRecibo(req, pagoCompleto.id);
 
-            await pagoCompleto.update({
+            await PagoReportado.update({
                 reciboPdfUrl,
                 reciboPdfData: pdf.buffer,
                 reciboPdfNombre: pdf.fileName,
                 reciboPdfMime: pdf.mimeType,
                 actualizadoEn: new Date()
-            });
+            },{where:{id:pagoCompleto.id,estatus:pagoCompleto.estatus}});
+            await pagoCompleto.reload();
         } catch (pdfError) {
             console.error('Pago guardado; error al generar recibo:', pdfError);
         }
@@ -568,6 +574,17 @@ async function reportarPago(req, res) {
 
 async function descargarRecibo(req, res) {
     try {
+        const id=Number(req.params.id);
+        if(Number.isSafeInteger(id)&&id<0){
+            // No aceptar casaId del cliente: solo la vivienda activa autorizada.
+            const manual=(await recibosConfirmados.listar(req.usuario.casaId)).find(p=>p.id===id);
+            if(!manual)return res.status(404).json({ok:false,message:'Recibo no encontrado'});
+            const pdf=await generarReciboPagoReportado(manual);
+            res.setHeader('Content-Type',pdf.mimeType);
+            res.setHeader('Content-Disposition','inline; filename="'+pdf.fileName.replace(/"/g,'')+'"');
+            res.setHeader('Cache-Control','private, no-store');
+            return res.send(pdf.buffer);
+        }
         const pago = await PagoReportado.findOne({
             where: {
                 id: Number(req.params.id),
@@ -591,15 +608,19 @@ async function descargarRecibo(req, res) {
 
         // Compatibilidad con recibos creados antes de guardar PDFs en MySQL:
         // se regeneran una sola vez y quedan persistidos en la base de datos.
-        if (!pago.reciboPdfData || (pago.estatus === 'VALIDADO' && String(pago.reciboPdfNombre||'').startsWith('Acuse_Revision_'))) {
+        if (!pago.reciboPdfData || (pago.estatus === 'VALIDADO' && (!pago.reciboFolio || String(pago.reciboPdfNombre||'').startsWith('Acuse_Revision_')))) {
+            if(pago.estatus==='VALIDADO'&&!pago.reciboFolio)await pago.update(recibosConfirmacion.camposConfirmacion(pago));
             const pdf = await generarReciboPagoReportado(pago);
-            await pago.update({
+            const [guardado]=await PagoReportado.update({
                 reciboPdfData: pdf.buffer,
                 reciboPdfNombre: pdf.fileName,
                 reciboPdfMime: pdf.mimeType,
                 reciboPdfUrl: construirUrlRecibo(req, pago.id),
                 actualizadoEn: new Date()
-            });
+            },{where:{id:pago.id,estatus:pago.estatus}});
+            // El acuse pendiente no puede sobrescribir un recibo confirmado.
+            if(!guardado)return res.status(409).json({ok:false,message:'El estado del pago cambió. Abre nuevamente el recibo actualizado.'});
+            await pago.reload();
         }
 
         const fileName = pago.reciboPdfNombre ||
@@ -610,7 +631,7 @@ async function descargarRecibo(req, res) {
             'Content-Disposition',
             'inline; filename="' + fileName.replace(/"/g, '') + '"'
         );
-        res.setHeader('Cache-Control', 'private, max-age=300');
+        res.setHeader('Cache-Control', 'private, no-store');
 
         return res.send(pago.reciboPdfData);
     } catch (error) {
@@ -721,7 +742,7 @@ async function confirmarPagoDesdeBanco(pagoId, correoHash, claveRastreo) {
             if (centavos(recargo) > centavos(pago.monto)) throw Object.assign(new Error('El recargo no puede superar el pago'), { status: 400 });
             if (pago.tipoPago !== 'MANTENIMIENTO' && centavos(recargo) !== 0) throw Object.assign(new Error('Este concepto no lleva recargo de mantenimiento'), { status: 400 });
             const operacionBancariaHash=require('../services/pagos-confirmacion-directa.service').huella(claveRastreo);
-            await pago.update({ estatus: 'VALIDADO', recargo, correoBancarioHash: correoHash, operacionBancariaHash, validadoPorUsuarioId: null,
+            await pago.update({ ...recibosConfirmacion.camposConfirmacion(pago),estatus: 'VALIDADO', recargo, correoBancarioHash: correoHash, operacionBancariaHash, validadoPorUsuarioId: null,
                 fechaValidacion: new Date(), actualizadoEn: new Date(),
                 verificacionBancaria: {...(pago.verificacionBancaria||{}),version:1,etapa:'VALIDADO',
                   fechaRevision:new Date().toISOString(),
@@ -743,6 +764,7 @@ async function confirmarPagoDesdeBanco(pagoId, correoHash, claveRastreo) {
                     });
                 });
             }
+            recibosConfirmacion.programar(pago.id,transaction);
             return { pago: pago, vigencia };
         });
 }
@@ -767,14 +789,15 @@ async function confirmarPagoDirectoAdministracion(pagoId,entrada,usuarioId){
   if(usado)throw Object.assign(new Error('Existe una acreditación previa potencialmente relacionada. Revisa el historial antes de aplicar otra vez.'),{status:409});
   if(centavos(pago.recargo)>centavos(pago.monto))throw Object.assign(new Error('El recargo no puede superar el pago.'),{status:409});
   const now=new Date();
-  await pago.update({estatus:'VALIDADO',operacionBancariaHash:evidencia.hash,validadoPorUsuarioId:usuarioId,
+  await pago.update({...recibosConfirmacion.camposConfirmacion(pago,now),estatus:'VALIDADO',operacionBancariaHash:evidencia.hash,validadoPorUsuarioId:usuarioId,
    fechaValidacion:now,actualizadoEn:now,verificacionBancaria:{...(pago.verificacionBancaria||{}),etapa:'VALIDADO',
    metodoVinculo:'CONFIRMACION_ADMINISTRATIVA_DIRECTA',fechaRevision:now.toISOString(),
    detalle:'Depósito confirmado directamente en el banco por Administración; el comprobante original se conserva.',
    confirmacionAdministrativa:{usuarioId,fecha:now.toISOString(),motivo:evidencia.motivo}},
    observacionesRevision:'Confirmación administrativa directa en banco, no por Titan.'},{transaction});
   const vigencia=repartoService.esReparto(pago.aplicacionCuotas)?await repartoService.confirmar(pago,transaction):await cuotasMantenimiento.confirmar(pago,transaction);
-  return {id:pago.id,estatus:pago.estatus,vigencia};
+  recibosConfirmacion.programar(pago.id,transaction);
+  return {id:pago.id,estatus:pago.estatus,reciboFolio:pago.reciboFolio,vigencia};
  });
 }
 

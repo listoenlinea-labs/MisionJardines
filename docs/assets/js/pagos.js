@@ -143,7 +143,7 @@
         const d = await api('/pagos/mios', { headers: headers(), cache: 'no-store' });
         if(sequence!==receiptsRequestSequence)return true;
         renderReceipts(d.data || []);
-        if (receiptItems.some(p => old.get(Number(p.id)) === 'PENDIENTE_VALIDACION' && p.estatus !== 'PENDIENTE_VALIDACION')) {
+        if (receiptItems.some(p => (old.get(Number(p.id)) === 'PENDIENTE_VALIDACION' && p.estatus !== 'PENDIENTE_VALIDACION') || (old.size>0&&!old.has(Number(p.id))&&p.estatus==='VALIDADO'))) {
           if ($('receiptDetailsModal').open && activeReceiptId !== null) {
             const actual = receiptItems.find(p => Number(p.id) === activeReceiptId);
             if (actual) renderReceiptStatus(actual);
@@ -342,6 +342,10 @@
     function renderReceiptStatus(p){
       const el=$('receiptStatusPanel');
       if(!el||!p)return;
+      if(p.estatus==='VALIDADO'&&(p.origenRecibo==='REGISTRO_CONTABLE'||p.verificacionBancaria?.metodoVinculo==='CONFIRMACION_ADMINISTRATIVA_DIRECTA')){
+        el.innerHTML='<section class="receipt-check-header"><small class="eyebrow">PAGO CONFIRMADO</small><h3>Pagado</h3><p>'+esc(p.verificacionBancaria?.detalle||'Confirmado por Administración.')+'</p></section>';
+        return;
+      }
       let v=p.verificacionBancaria||{};
       if(typeof v==='string'){try{v=JSON.parse(v)}catch{v={}}}
       if(!v||typeof v!=='object')v={};
@@ -512,12 +516,12 @@
       const groups=[
         {titulo:'Resumen de la operación', campos:[
           ['Vivienda / reparto',p.reparto?.length?p.reparto.map(d=>d.calle+' · Casa '+d.numero+': '+money(d.monto)).join(' / '):String((p.casa?.calleCorrecta||p.calleSnapshot)||'')+' · Casa '+String(p.numeroCasaSnapshot||'')],
-          ['Monto depositado',money(p.monto)],['Fecha de operación',p.fechaOperacion],
-          ['Hora del depósito',p.verificacionBancaria?.horaNoInformada?'No indicada':p.horaOperacion],['Tipo de cuota',p.tipoPago]
+          [p.origenRecibo==='REGISTRO_CONTABLE'?'Importe recibido':'Monto depositado',money(p.monto)],['Fecha de operación',p.fechaOperacion],
+          ['Hora del depósito',p.verificacionBancaria?.horaNoInformada?'No indicada':p.horaOperacion],['Tipo de cuota',p.tipoPago],['Forma de pago',p.formaPago||'Transferencia / depósito']
         ]},
-        {titulo:'Identificación bancaria',campos:[
+        {titulo:p.origenRecibo==='REGISTRO_CONTABLE'?'Identificación del recibo':'Identificación bancaria',campos:[
           ['Folio del reporte',p.folioReporte],['Folio del recibo',p.reciboFolio||'Pendiente'],
-          ['Identificador bancario',p.folioOperacion]
+          [p.origenRecibo==='REGISTRO_CONTABLE'?'Referencia contable':'Identificador bancario',p.folioOperacion]
         ]},
         {titulo:'Concepto y recargos',campos:[
           ['Concepto',p.concepto],['Recargo incluido',money(p.recargo)]
@@ -528,11 +532,12 @@
       details.innerHTML='<div id="receiptStatusPanel"></div><p id="receiptRetryFeedback" class="receipt-retry-feedback" role="status" aria-live="polite" hidden></p><div class="receipt-detail-sections">'+
         groups.map(g=>'<section class="receipt-detail-section"><h3>'+esc(g.titulo)+'</h3><div class="receipt-detail-grid">'+
           g.campos.map(([k,v])=>'<div class="receipt-detail-field"><small>'+esc(k)+'</small><strong>'+esc(v??'—')+'</strong></div>').join('')+
-          '</div></section>').join('')+'</div><div class="receipt-proof-block"><b>Comprobante adjunto</b>'+
-        '<p id="receiptPhotoStatus">Cargando archivo…</p><img id="receiptPhoto" alt="Comprobante bancario" hidden></div>'+
+          '</div></section>').join('')+'</div>'+(p.tieneComprobante===false?'':'<div class="receipt-proof-block"><b>Comprobante adjunto</b>'+
+        '<p id="receiptPhotoStatus">Cargando archivo…</p><img id="receiptPhoto" alt="Comprobante bancario" hidden></div>')+
         '<div class="receipt-detail-actions"><button class="receipt-more" type="button" data-receipt-id="'+Number(p.id)+'">Abrir recibo PDF ↗</button></div>';
       renderReceiptStatus(p);
       $('receiptDetailsModal').showModal();
+      if(p.tieneComprobante===false)return;
       try{
         const proof=await api('/pagos/'+Number(p.id)+'/comprobante-mio',{headers:headers()});
         if(!$('receiptDetailsModal').open||!$('receiptPhotoStatus'))return;
@@ -544,7 +549,7 @@
     }
     async function openReceipt(id) {
       try {
-        const response = await fetch(API + '/pagos/' + Number(id) + '/recibo', { headers: headers() });
+        const response = await fetch(API + '/pagos/' + Number(id) + '/recibo', { headers: headers(),cache:'no-store' });
         if (response.status === 401) { location.replace('login.html'); return }
         if (!response.ok) {
           let message = 'No fue posible abrir el recibo';
@@ -1006,9 +1011,13 @@
       // Estas consultas no deben impedir que la vivienda y la cuenta se pinten.
       await Promise.allSettled([loadExtras(), loadReceipts(), loadValidity(), loadAdministration(),loadDebts()]);
       // Consultar sin recargar la página mientras existan recibos en revisión.
-      let syncBusy = false;
+      let syncBusy = false,lastReceiptSync=0;
       async function syncPendingReceipts() {
-        if (document.hidden || syncBusy || !receiptItems.some(p => p.estatus === 'PENDIENTE_VALIDACION')) return;
+        if (document.hidden || syncBusy) return;
+        // También puede llegar un pago en efectivo nuevo, sin reporte pendiente previo.
+        const hayPendientes=receiptItems.some(p=>p.estatus==='PENDIENTE_VALIDACION');
+        if(!hayPendientes&&Date.now()-lastReceiptSync<15000)return;
+        lastReceiptSync=Date.now();
         syncBusy = true;
         try { await loadReceipts({preserveOnError:true}); }
         finally { syncBusy = false; }

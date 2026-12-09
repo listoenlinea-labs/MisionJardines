@@ -43,7 +43,7 @@ async function releerComprobante(pagoId){
     return {ok:Boolean(updated),etapa:'REINTENTO_TITAN'};
   }catch(error){
     const message=limitar(error?.message||'Error de lectura');
-    await PagoReportado.update({
+    await require('./pagos-bitacora-validacion.service').actualizarPendiente(pagoId,{
       identificadoresVerificados:pago.identificadoresVerificados?.origen==='OCR_SERVIDOR'&&!admision.revisionManual(pago.identificadoresVerificados)
         ?pago.identificadoresVerificados:{version:2,origen:'OCR_PENDIENTE',revisionManual:true,horaNoVerificada:true,horaNoInformada:previo.horaNoInformada===true},
       verificacionBancaria:{
@@ -52,7 +52,7 @@ async function releerComprobante(pagoId){
       },
       observacionesRevision:'OCR de reintento: '+message,
       actualizadoEn:new Date()
-    },{where:{id:pagoId,estatus:STATUS}});
+    },error?.status===503?'OCR_NO_DISPONIBLE':'OCR_NO_CONCLUYENTE','OCR_REINTENTO');
     console.warn('[Pagos][Reintento OCR] No concluyó la relectura para id='+Number(pagoId)+': '+message);
     return {ok:false,etapa:'DATOS_INCOMPLETOS'};
   }
