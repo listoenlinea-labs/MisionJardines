@@ -617,6 +617,8 @@ function render(){
  }
  function houseMatchesStatus(h,status){
    if(!status)return true;
+   if(status==='EN_REVISION')return pendingBankFor(h).length>0;
+   if(pendingBankFor(h).length&&['PENDIENTE','PAGO_PARCIAL','ABONO_CON_ADEUDO'].includes(status))return false;
    if(status==='NO_APLICA')return isProjectNoAplica(h);
    if(status==='ADVERTENCIAS')return Boolean(tagMismatch(h,tagsView(h)));
    if(status==='ABONO_CON_ADEUDO')return activeConcept==='MANTENIMIENTO' && Boolean(h.abonoConAdeudo) && Number(h.saldoPendiente)>0;
@@ -871,6 +873,8 @@ function elegirConcepto(concepto,{resetPage=true}={}){
   });
   // El filtro usa los mismos estados visibles de la columna Estado.
   const projectStatuses=concepto==='EXTRAORDINARIO';
+  const reviewOption=$('financeStatus').querySelector('option[value="EN_REVISION"]');
+  if(reviewOption){reviewOption.hidden=reviewOption.disabled=concepto!=='MANTENIMIENTO';if(reviewOption.disabled&&$('financeStatus').value==='EN_REVISION')$('financeStatus').value='';}
   const paidOption=$('financeStatus').querySelector('option[value="PAGADO"]');
   const pendingOption=$('financeStatus').querySelector('option[value="PENDIENTE"]');
   const partialOption=$('financeStatus').querySelector('option[value="PAGO_PARCIAL"]');
@@ -1055,7 +1059,9 @@ function renderHouses(){
   $('financeHouseRows').innerHTML=visible.length?visible.map(h=>'<tr data-receipt-row="'+Number(h.casaId)+'"'+' class="'+[(Number(h.casaId)===selectedReceiptHouseId?'house-receipt-selected':''),(activeConcept==='MANTENIMIENTO'&&Number(h.saldoPendiente)>0&&String(h.estatus||'').toUpperCase()!=='PAGADO'?'house-row-overdue':'')].filter(Boolean).join(' ')+'"'+(selectionAvailable?' tabindex="0" aria-selected="'+(Number(h.casaId)===selectedReceiptHouseId)+'" aria-label="Seleccionar vivienda '+esc(h.calle+' '+h.numero)+' para generar recibo"':'')+'>'+
     houseCell('Calle',esc(h.calle))+houseCell('Casa',esc(h.numero))+
     houseCell('Residente',residentCell(h))+
-    houseCell('Estado',activeConcept==='MANTENIMIENTO'&&h.abonoConAdeudo&&Number(h.saldoPendiente)>0
+    houseCell('Estado',pendingBankFor(h).length
+      ?'<button type="button" class="status-pending bank-review-badge" data-bank-review-house="'+Number(h.casaId)+'" aria-label="Ver seguimiento de comprobantes en revisión">EN REVISIÓN</button>'
+      :activeConcept==='MANTENIMIENTO'&&h.abonoConAdeudo&&Number(h.saldoPendiente)>0
       ?'<span class="house-abono-debt-tag" title="Tiene un pago registrado y todavía conserva adeudos pendientes">Abono con adeudo</span>'
       :'<span class="'+(isProjectNoAplica(h)?'house-no-aplica-tag':h.estatus==='SIN CARGOS'?'status-neutral':String(h.estatus||'').toUpperCase()==='PAGADO'?'status-paid':'status-pending')+'">'+esc(activeConcept==='EXTRAORDINARIO'&&activeProyectoId
        ?({PENDIENTE:'SIN APORTES',PAGO_PARCIAL:'ABONANDO',PAGADO:'PAGADO',NO_APLICA:'No aplica'}[h.estatus]||h.estatus)
@@ -2538,6 +2544,8 @@ function renderHouses(){
   if(event.target===$('financeClubGoogleHistory'))event.target.close();
  });
  $('financeHouseRows').addEventListener('click',async event=>{
+  const reviewButton=event.target.closest('[data-bank-review-house]');
+  if(reviewButton){void openBankReview(Number(reviewButton.dataset.bankReviewHouse));return;}
   const registerButton=event.target.closest('[data-resident-register]');
   if(registerButton){openResidentRegistration(registerButton.dataset.residentRegister,registerButton);return;}
   const historyButton=event.target.closest('[data-paid-history]');
@@ -4077,6 +4085,82 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
    notice(err.message);
   }finally{bulkSaving=false;bulkSummary();}
  });
+ // Seguimiento bancario independiente de los totales contables.
+ let pendingBankRows=[],bankSummaryBusy=false,bankSummaryReady=false,bankNeedsFinanceRefresh=false;
+ const reviewDialog=$('financeBankReviewModal');
+ let reviewId=null,reviewBusy=false,reviewEpoch=0;
+ function pendingBankFor(h){
+  if(activeConcept!=='MANTENIMIENTO'||Number(h.saldoPendiente)<=0)return [];
+  return pendingBankRows.filter(p=>Number(p.casaId)===Number(h.casaId));
+ }
+ async function bankRequest(path,post=false){
+  const response=await fetch(API+'/pagos/revision-admin'+path,{method:post?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,...(post?{'Content-Type':'application/json'}:{})},...(post?{body:'{}'}:{})});
+  const json=await response.json().catch(()=>({}));
+  if(!response.ok||!json.ok)throw Error(json.message||'No se pudo consultar el seguimiento bancario.');
+  return json.data;
+ }
+ async function syncBankSummary(){
+  if(bankSummaryBusy||window.MJSectionActive===false||document.hidden||!data)return;
+  bankSummaryBusy=true;
+  try{
+   const rows=await bankRequest('');
+   if(!Array.isArray(rows))throw Error('Respuesta inválida.');
+   const before=JSON.stringify(pendingBankRows),after=JSON.stringify(rows);
+   if(bankSummaryReady&&pendingBankRows.some(p=>!rows.some(q=>String(q.id)===String(p.id))))bankNeedsFinanceRefresh=true;
+   pendingBankRows=rows;bankSummaryReady=true;
+   if(bankNeedsFinanceRefresh&&!$('updateFinance').disabled&&!window.MJDialogs?.isOpen?.()&&!document.querySelector('.finance-pay-overlay:not([hidden]),#financeProjectRulesModal:not([hidden]),#financeProjectBulkModal:not([hidden])')){
+    // Recargar datos, no la página; solo el servidor determina saldo y PAGADO.
+    if(await load())bankNeedsFinanceRefresh=false;
+   }else if(before!==after&&activeConcept==='MANTENIMIENTO')renderHouses();
+  }catch(_){/* Conservar los últimos estados si la red falla. */}
+  finally{bankSummaryBusy=false;}
+ }
+ function bankReviewSteps(p){
+  const v=p.verificacionBancaria||{},etapa=v.etapa||'RECIBIDO',c=v.cotejoAvisos||{},ok=p.estatus==='VALIDADO',failed=p.estatus==='RECHAZADO';
+  const reviewed=Boolean(v.fechaRevision)&&!['ERROR_BUZON','REINTENTO_OCR','REINTENTO_TITAN'].includes(etapa);
+  const ocrState=etapa==='REINTENTO_OCR'?'En proceso':etapa==='DATOS_INCOMPLETOS'?'Requiere revisión':v.ocrReleido||ok?'Completado':'Comprobante guardado';
+  const count=(n)=>Number.isFinite(Number(n))&&n!=null?String(Number(n)):'Sin resultado';
+  const rows=[
+   ['Comprobante recibido','Guardado · '+(p.reciboFolio||p.folioReporte||'')],
+   ['Lectura OCR',ocrState],
+   ['Consulta del buzón Titan',p.buzonConfigurado===false?'No configurado':etapa==='ERROR_BUZON'?'Error de conexión':reviewed?'Consultado':etapa==='REINTENTO_TITAN'?'En proceso':'Pendiente'],
+   ['Remitente autorizado',reviewed?count(v.avisosAutenticados)+' aviso(s) autenticado(s)':'Pendiente'],
+   ['Comparación bancaria',ok?'Coincidencia confirmada':c.filtroBloqueante?'Pendiente: '+({DESTINO:'cuenta destino',IMPORTE:'importe',FECHA:'fecha',IDENTIFICADOR:'identificador bancario'}[c.filtroBloqueante]||c.filtroBloqueante):etapa==='COINCIDENCIA_VERIFICADA'?'Coincidencia encontrada':'Pendiente de confirmación'],
+   ['Aplicación del pago',ok?'Validado por el banco':failed?'No validado':'Todavía sin acreditar']
+  ];
+  $('financeBankReviewSteps').innerHTML=rows.map(([title,detail],i)=>'<li><strong>'+esc((i+1)+'. '+title)+'</strong><span>'+esc(detail)+'</span></li>').join('');
+  $('financeBankReviewReason').textContent=p.buzonConfigurado===false&&!ok?'La validación bancaria está desactivada o falta configuración del buzón. '+(v.detalle||''):v.detalle||p.observacionesRevision||'Esperando diagnóstico de la conciliación bancaria.';
+  $('financeBankReviewMeta').textContent=fmt(p.monto)+' · '+(p.fechaOperacion||'')+' · '+(ok?'PAGADO / VALIDADO':failed?'FALLIDO':'EN REVISIÓN')+(v.fechaRevision?' · Última consulta: '+new Date(v.fechaRevision).toLocaleString('es-MX',{timeZone:'America/Mexico_City'}):'');
+  $('financeBankReviewRetry').disabled=ok||failed||reviewBusy||p.buzonConfigurado===false;
+ }
+ async function refreshBankReview(post=false){
+  if(!reviewDialog.open||!reviewId||reviewBusy)return;
+  const id=reviewId,epoch=reviewEpoch;
+  reviewBusy=true;$('financeBankReviewRetry').disabled=true;$('financeBankReviewSelect').disabled=true;
+  try{
+   if(post){$('financeBankReviewFeedback').textContent='Solicitando una nueva comprobación del archivo original…';const result=await bankRequest('/'+id+'/reintentar',true);if(epoch!==reviewEpoch)return;$('financeBankReviewFeedback').textContent=result.mensaje||'Reintento solicitado. El seguimiento se actualizará automáticamente.';}
+   const p=await bankRequest('/'+id);
+   if(epoch!==reviewEpoch||!reviewDialog.open)return;
+   reviewBusy=false;bankReviewSteps(p);
+   if(p.estatus!=='PENDIENTE_VALIDACION')void syncBankSummary();
+  }catch(e){if(epoch===reviewEpoch){$('financeBankReviewFeedback').textContent=e.message;$('financeBankReviewRetry').disabled=false;}}
+  finally{reviewBusy=false;$('financeBankReviewSelect').disabled=false;}
+ }
+ async function openBankReview(casaId){
+  const rows=pendingBankRows.filter(p=>Number(p.casaId)===casaId);
+  if(!rows.length)return;
+  const h=data?.viviendas?.find(x=>Number(x.casaId)===casaId);
+  $('financeBankReviewTitle').textContent='Validación bancaria · '+(h?h.calle+' '+h.numero:'Vivienda');
+  $('financeBankReviewSelect').innerHTML=rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(fmt(p.monto)+' · '+p.fechaOperacion+' · #'+p.id)+'</option>').join('');
+  reviewId=String(rows[0].id);reviewEpoch++;$('financeBankReviewSteps').innerHTML='';$('financeBankReviewMeta').textContent='';$('financeBankReviewReason').textContent='Consultando diagnóstico…';$('financeBankReviewFeedback').textContent='';
+  reviewDialog.showModal();await refreshBankReview();
+ }
+ $('financeBankReviewClose').addEventListener('click',()=>reviewDialog.close());
+ reviewDialog.addEventListener('close',()=>{reviewId=null;reviewEpoch++;});
+ $('financeBankReviewSelect').addEventListener('change',()=>{reviewId=$('financeBankReviewSelect').value;reviewEpoch++;$('financeBankReviewSteps').innerHTML='';$('financeBankReviewReason').textContent='Consultando diagnóstico…';$('financeBankReviewFeedback').textContent='';void refreshBankReview();});
+ $('financeBankReviewRetry').addEventListener('click',()=>void refreshBankReview(true));
+ setInterval(()=>{if(!document.hidden&&window.MJSectionActive!==false){void syncBankSummary();if(reviewDialog.open)void refreshBankReview();}},4000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void syncBankSummary();});
  let returnState=null;
  try{
   if(new URLSearchParams(location.search).get('from')==='zkteco'){
@@ -4094,6 +4178,7 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
   activeProyectoId=Number.isSafeInteger(pid)&&pid>0?pid:null;
  }
  await load();
+ void syncBankSummary();
  if(returnState&&data){
   $('financeSearch').value=String(returnState.search||'').slice(0,160);
   $('financeStreet').value=String(returnState.street||'');

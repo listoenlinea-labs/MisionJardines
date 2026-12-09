@@ -17,7 +17,7 @@ const limitar=x=>String(x||'').slice(0,480);
 async function releerComprobante(pagoId){
   const pago=await PagoReportado.findByPk(pagoId,{
     attributes:['id','casaId','estatus','comprobanteData','folioOperacion',
-      'fechaOperacion','horaOperacion','monto','verificacionBancaria']
+      'fechaOperacion','horaOperacion','monto','verificacionBancaria','identificadoresVerificados']
   });
   if(!pago||pago.estatus!==STATUS)return;
   const previo=revision(pago.verificacionBancaria);
@@ -44,7 +44,8 @@ async function releerComprobante(pagoId){
   }catch(error){
     const message=limitar(error?.message||'Error de lectura');
     await PagoReportado.update({
-      identificadoresVerificados:{version:2,origen:'OCR_PENDIENTE',revisionManual:true,horaNoVerificada:true,horaNoInformada:previo.horaNoInformada===true},
+      identificadoresVerificados:pago.identificadoresVerificados?.origen==='OCR_SERVIDOR'&&!admision.revisionManual(pago.identificadoresVerificados)
+        ?pago.identificadoresVerificados:{version:2,origen:'OCR_PENDIENTE',revisionManual:true,horaNoVerificada:true,horaNoInformada:previo.horaNoInformada===true},
       verificacionBancaria:{
         ...previo,etapa:'DATOS_INCOMPLETOS',fechaRevision:new Date().toISOString(),
         detalle:'No se pudo completar la nueva lectura OCR. Se conserva el comprobante en revisión: '+message
@@ -56,11 +57,15 @@ async function releerComprobante(pagoId){
     return {ok:false,etapa:'DATOS_INCOMPLETOS'};
   }
 }
+const relecturasEnCurso=new Set();
 function programarRelectura(pagoId){
+  const key=String(pagoId);
+  if(relecturasEnCurso.has(key))return;
+  relecturasEnCurso.add(key);
   setImmediate(()=>{
     void releerComprobante(pagoId).catch(error=>{
       console.error('[Pagos][Reintento OCR] Error no controlado id='+Number(pagoId)+': '+(error?.message||'desconocido'));
-    });
+    }).finally(()=>relecturasEnCurso.delete(key));
   });
 }
 module.exports={releerComprobante,programarRelectura};
