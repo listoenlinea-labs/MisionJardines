@@ -77,3 +77,14 @@ test('un aviso abierto se conserva al navegar y reaparece al volver',async()=>{
  assert.equal(els['#mjActionMessage'].textContent,'Error pendiente');els['.mj-action-form'].fire('submit');assert.equal(await first,true);
  timers.shift()();assert.equal(els['#mjActionMessage'].textContent,'Otro aviso');els['.mj-action-form'].fire('submit');assert.equal(await second,true);
 });
+
+test('aviso de entrada al abono usa modal warning y continuar no equivale a registrar',async()=>{
+ const {api,els,dialog}=setup();
+ let result=api.ask('abonoAdeudo','Los adeudos anteriores siguen pendientes.');
+ assert.equal(els['#mjActionTitle'].textContent,'Abono con adeudo');
+ assert.equal(els['.mj-action-accept'].textContent,'Continuar');
+ assert.equal(dialog().dataset.kind,'warning');
+ els['.mj-action-cancel'].fire('click');assert.equal(await result,false);
+ result=api.ask('abonoAdeudo','Solo abre el formulario.');
+ els['.mj-action-form'].fire('submit');assert.equal(await result,true);
+});
