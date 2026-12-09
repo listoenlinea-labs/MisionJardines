@@ -194,27 +194,32 @@
   const compareHouse=(a,b)=>collator.compare(address(a),address(b))||collator.compare(String(a.numero||''),String(b.numero||''));
   const housesOf=u=>(u.viviendas?.length?u.viviendas:[u.casa].filter(Boolean));
   const accepted=u=>[true,1,'1'].includes(u.cuentaAceptada);
-  let directory=[];
+  let directory=[],streetKeys=[];
   function indexDirectory(){
     directory=rows.map(u=>{
       const viviendas=[...housesOf(u)].sort(compareHouse);
       u.viviendas=viviendas;
       const text=normalSearch([name(u),u.nombreUsuario,u.correo,u.telefono,...viviendas.map(c=>address(c)+' '+c.numero)].filter(Boolean).join(' '));
-      return {u,viviendas,text,phone:String(u.telefono||'').replace(/\D/g,'')};
+      return {u,viviendas,text,addresses:viviendas.map(c=>({street:normalSearch(address(c)),number:normalSearch(c.numero)})),phone:String(u.telefono||'').replace(/\D/g,'')};
     }).sort((a,b)=>(a.viviendas.length&&b.viviendas.length?compareHouse(a.viviendas[0],b.viviendas[0]):b.viviendas.length-a.viviendas.length)||collator.compare(name(a.u),name(b.u))||Number(a.u.id)-Number(b.u.id));
     const select=$('accountStreet'),previous=select.value,streets=new Map();
     for(const {viviendas} of directory)for(const c of viviendas)if(address(c))streets.set(normalSearch(address(c)),address(c));
     select.innerHTML='<option value="">Todas las calles</option>'+[...streets].sort((a,b)=>collator.compare(a[1],b[1])).map(([key,label])=>'<option value="'+esc(key)+'">'+esc(label)+'</option>').join('');
+    streetKeys=[...streets.keys()].sort((a,b)=>b.length-a.length);
     select.value=streets.has(previous)?previous:'';
   }
   function renderUsers(){
-    const words=normalSearch($('accountSearch').value).split(/\s+/).filter(Boolean);
+    const query=normalSearch($('accountSearch').value),words=query.split(/\s+/).filter(Boolean);
+    // Si se escribe calle + número, el número debe coincidir con esa
+    // vivienda, no con el teléfono, correo u otra casa del condómino.
+    const queryStreet=streetKeys.find(k=>query.startsWith(k+' ')&&/^\d[\da-z.-]*$/.test(query.slice(k.length+1)));
+    const queryNumber=queryStreet?query.slice(queryStreet.length+1):'';
     const street=$('accountStreet').value,accept=$('accountAccepted').value,invite=$('accountInvite').value;
-    const matches=directory.filter(({u,viviendas,text,phone})=>
-      (!street||viviendas.some(c=>normalSearch(address(c))===street))&&
+    const matches=directory.filter(({u,addresses,text,phone})=>
+      (!street||addresses.some(c=>c.street===street))&&
       (!accept||(accept==='si')===accepted(u))&&
       (!invite||(u.invitacion?.envioEstado||'SIN_INVITACION')===invite)&&
-      words.every(w=>text.includes(w)||(/^\d{7,}$/.test(w)&&phone.includes(w))));
+      (queryStreet?addresses.some(c=>c.street===queryStreet&&c.number.startsWith(queryNumber)):words.every(w=>text.includes(w)||(/^\d{7,}$/.test(w)&&phone.includes(w)))));
     filteredTotal=matches.length;
     const max=Math.max(1,Math.ceil(filteredTotal/50));page=Math.max(1,Math.min(page,max));
     const visible=matches.slice((page-1)*50,page*50).map(x=>x.u);
