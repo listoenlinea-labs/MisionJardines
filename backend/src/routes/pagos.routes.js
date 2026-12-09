@@ -44,6 +44,8 @@ router.get('/revision-admin/estadisticas',soloAdministracion,revisionAdmin.estad
 router.get('/revision-admin/:id',soloAdministracion,revisionAdmin.detalle);
 router.post('/revision-admin/:id/reintentar',soloAdministracion,revisionAdmin.reintentar);
 router.post('/revision-admin/:id/confirmar-directo',soloAdministracion,revisionAdmin.confirmarDirecto);
+router.get('/revision-admin/:id/vinculo-manual',soloAdministracion,revisionAdmin.candidatosManual);
+router.post('/revision-admin/:id/vinculo-manual',soloAdministracion,revisionAdmin.vincularManual);
 router.get('/:id/comprobante', soloAdministracion, obtenerComprobante);
 router.get('/config', lecturaPagos, obtenerConfiguracion);
 router.get('/mios', lecturaPagos, listarMisPagos);

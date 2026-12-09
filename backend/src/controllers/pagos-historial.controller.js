@@ -23,7 +23,7 @@ function crearHistorialController({ PagoReportado, PagoAccesoC3, PagoAccesoTagC3
         }
         try {
             const periodo = rangoPeriodo(req.query.periodo || periodoActual());
-            const pagina = Number(req.query.pagina || 1), limite = 50;
+            const pagina = Number(req.query.pagina || 1), limite = req.query.vista==='movil'?3:50;
             if (!Number.isSafeInteger(pagina) || pagina < 1 || pagina > 100000) {
                 return res.status(400).json({ ok: false, message: 'Página no válida.' });
             }
@@ -41,20 +41,29 @@ function crearHistorialController({ PagoReportado, PagoAccesoC3, PagoAccesoTagC3
                 ZkTarjeta.findAll({ where: { casaId: { [Op.in]: casas } },
                     attributes: ['casaId', 'numeroTarjeta', 'fechaFin', 'ultimaLectura', 'enControlador'], order: [['id', 'ASC']], raw: true })
             ]) : [[], []];
-            const entregas = movimientos.length ? await PagoAccesoTagC3.findAll({
-                where: { pagoAccesoId: { [Op.in]: movimientos.map(m => m.id) } },
+            const vinculos=rows.filter(p=>p.estatus==='VALIDADO'&&p.aplicacionCuotas?.vinculoManual?.eventoId);
+            const idsVinculados=[...new Set(vinculos.map(p=>p.aplicacionCuotas.vinculoManual.eventoId))];
+            const manuales=idsVinculados.length?await PagoAccesoC3.findAll({where:{id:{[Op.in]:idsVinculados},origen:'CUOTA'},
+                attributes:['id','casaId','referencia','meses','estado'],raw:true}):[];
+            const eventos=[...movimientos,...manuales];
+            const entregas = eventos.length ? await PagoAccesoTagC3.findAll({
+                where: { pagoAccesoId: { [Op.in]: eventos.map(m => m.id) } },
                 attributes: ['pagoAccesoId', 'numeroTarjeta', 'fechaAntes', 'fechaDespues', 'estado'],
                 order: [['id', 'ASC']], raw: true
             }) : [];
             const data = rows.map(p => {
-                const diario = movimientos.filter(m => String(m.origenId) === String(p.id)).map(m => {
+                const v=p.estatus==='VALIDADO'?p.aplicacionCuotas?.vinculoManual:null;
+                const relacionados=[...movimientos.filter(m => String(m.origenId) === String(p.id)),
+                    ...manuales.filter(m=>v&&String(m.id)===String(v.eventoId)&&String(m.casaId)===String(p.casaId)&&m.referencia===v.referencia)];
+                const diario = relacionados.map(m => {
                     const intentos = entregas.filter(t => String(t.pagoAccesoId) === String(m.id));
                     return { casaId:m.casaId, meses: Number(m.meses), estado: m.estado, tagsTotal: intentos.length,
                         tags: intentos.map(t => ({ numeroTarjeta: t.numeroTarjeta, fechaAntes: t.fechaAntes,
                             fechaDespues: t.fechaDespues, estado: t.estado })),
                         tagsAplicados: intentos.filter(t => t.estado === 'COMPLETADO').length };
                 });
-                return { ...p, reparto:require('../services/pagos-reparto-datos').resumen(p.aplicacionCuotas), movimientos: diario, tags: tags.filter(t => [p.casaId,...require('../services/pagos-reparto-datos').resumen(p.aplicacionCuotas).map(d=>d.casaId)].some(id=>String(t.casaId)===String(id))) };
+                const {aplicacionCuotas,...publico}=p;
+                return { ...publico, conciliadoManual:Boolean(v), reparto:require('../services/pagos-reparto-datos').resumen(p.aplicacionCuotas), movimientos: diario, tags: tags.filter(t => [p.casaId,...require('../services/pagos-reparto-datos').resumen(p.aplicacionCuotas).map(d=>d.casaId)].some(id=>String(t.casaId)===String(id))) };
             });
             return res.json({ ok: true, ...periodo, pagina, limite, total: count, data });
         } catch (error) {

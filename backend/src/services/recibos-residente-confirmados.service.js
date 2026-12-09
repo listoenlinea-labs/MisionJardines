@@ -32,7 +32,7 @@ function recibo(casa,{id,clase,tipo,referencia,fecha,monto,recargo=0,formaPago,c
 }
 function proyectar(casa,cuotas=[],reportados=[],manuales=[],aportaciones=[]){
  const bancos=reparto.paraCasa(reportados,casa.id);
- const referenciasBanco=new Set(bancos.flatMap(p=>[p.folioOperacion,p.folioReporte].filter(Boolean).map(v=>String(v).toUpperCase())));
+ const referenciasBanco=new Set(bancos.flatMap(p=>[p.folioOperacion,p.folioReporte,p.aplicacionCuotas?.vinculoManual?.referencia].filter(Boolean).map(v=>String(v).toUpperCase())));
  const isManual=c=>String(c.origenImportacion||'').startsWith('MANUAL_ANALISIS')||c.origenImportacion==='MANUAL_ABONO_ADEUDO';
  const rows=[];
  for(const m of historialMantenimiento(cuotas,bancos)){

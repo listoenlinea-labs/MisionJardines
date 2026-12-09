@@ -101,6 +101,12 @@ async function preparar(casaId,referencia,transaction){
   elegidas.every(c=>esOrigenBancario(c.origenImportacion));
  if(cuotas.some(c=>!elegidas.includes(c)&&Number(c.montoPagado)>0&&indice(c)>Math.max(...elegidas.map(indice))))
   throw fail(409,'Existen períodos posteriores pagados; anula primero el movimiento más reciente.');
+ if(manual){
+  const conciliados=await PagoReportado.findAll({where:{...condicionCasa(casaId),tipoPago:'MANTENIMIENTO',estatus:'VALIDADO'},
+    attributes:['id','aplicacionCuotas'],transaction});
+  if(conciliados.some(p=>p.aplicacionCuotas?.vinculoManual?.referencia===referencia))
+   throw fail(409,'El movimiento está vinculado a un comprobante validado. Requiere una reversión conciliada; no se anulará solo la cuota.');
+ }
  if(!manual){
   const bancaria=await PagoReportado.findOne({where:{tipoPago:'MANTENIMIENTO',estatus:'VALIDADO',
    [Op.or]:[{folioOperacion:referencia},{folioReporte:referencia}]},

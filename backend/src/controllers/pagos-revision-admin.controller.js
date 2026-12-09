@@ -49,4 +49,12 @@ async function estadisticas(req,res){
   return respuesta(res,bitacora.resumen(rows));
  }catch(e){return error(res,e);}
 }
-module.exports={listar,detalle,reintentar,confirmarDirecto,estadisticas};
+async function candidatosManual(req,res){
+ try{const id=idValido(req.params.id);if(!id)return res.status(404).json({ok:false,message:'Reporte inválido'});
+ return respuesta(res,await require('../services/pagos-vinculo-manual.service').consultar(id));}catch(e){return error(res,e);}
+}
+async function vincularManual(req,res){
+ try{const id=idValido(req.params.id);if(!id)return res.status(404).json({ok:false,message:'Reporte inválido'});
+ return respuesta(res,await require('../services/pagos-vinculo-manual.service').vincular(id,req.body||{},Number(req.usuario?.usuarioId)));}catch(e){if(e.name==='SequelizeUniqueConstraintError')return res.status(409).json({ok:false,message:'La operación ya está vinculada a otro comprobante.'});return error(res,e);}
+}
+module.exports={listar,detalle,reintentar,confirmarDirecto,estadisticas,candidatosManual,vincularManual};
