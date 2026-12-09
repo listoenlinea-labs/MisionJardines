@@ -1,23 +1,24 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 7/dic/2026, 23:27, America/Mexico_City.
-**SHA de main consultado:** `c7a234a3a52526e1d7afe455c34cee2c27bb1a2d`.
+**Última revisión:** 8/dic/2026, 23:28, America/Mexico_City.
+**SHA de main consultado:** `aff44a77df022fe3fa73511f782aa3160b7883f6`.
 **Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes,
-comparación de main desde `276aa82588190c570688f05f64b94cc85926b0b6`,
-historial de ocho commits, PR #501/#521–#523, PR abiertos, workflows, jobs y log de
-GitHub Actions. Se excluyó `ce7ad86a6425aff33e74721c54e597d50af13c0c`,
-dedicado exclusivamente a la bitácora anterior. Los PR #521–#523 están fusionados;
+comparación de main desde `c7a234a3a52526e1d7afe455c34cee2c27bb1a2d`,
+historial de 26 commits, PR #501/#524–#533, PR abiertos, workflows, jobs y logs de
+GitHub Actions. Se excluyó `5b4de8051364d5f79e626bf67015653b19d2d6c0`,
+dedicado exclusivamente a la bitácora anterior. Los PR #524–#533 están fusionados;
 #501 permanece abierto y fuera de main. No hay revertidos nuevos.
-Los heads de #521 y #523 tienen ejecuciones fallidas de «Verificar finanzas». La última,
-#1771, terminó con 26 de 36 grupos de verificación exitosos y 10 fallidos; sus pasos
-nuevos de correos de estado (4/4) y recordatorio (5/5) sí pasaron. Las comparaciones
-diagnósticas contra main también fallan (89/91 y 49/74), por lo que no se asignan sin
-evidencia esos fallos heredados a los cambios nuevos, pero la suite completa no está
-verde. Los merges #521–#523 y el head de #501 no tienen workflows o estados propios.
-No hay confirmaciones nuevas accesibles del usuario sobre despliegue, migración, envío
-SMTP, destinatarios, vencimiento real, Hostinger, MySQL o Casa Club física. No se
-consultaron producción, buzones, banco, MySQL o C3 directamente y esta revisión no
-ejecutó SQL, reservas, pagos, acreditaciones, correos, llamadas, escrituras C3 ni pruebas
+Los heads de #525–#533 tienen ejecuciones fallidas de «Verificar finanzas»; #524 no
+tiene workflow o estado. En #1775–#1787 pasaron los pasos focalizados de calendario
+y, desde #1785, el de cierre de modales, pero persistieron diez grupos heredados
+fallidos. En #1789 y #1792 el paso de cierre falló primero (2/3) en la aserción de
+`analisis-cuotas` tras el cambio de versión del CSS y el resto quedó omitido.
+El calendario llegó a 21/21 pruebas focalizadas y el cierre a 3/3 antes de esa
+regresión. Los diez merges no tienen workflows o estados propios.
+No hay confirmaciones nuevas accesibles del usuario sobre despliegue, navegador,
+migración, Hostinger, MySQL, calendario, correos, pagos o equipos físicos. No se
+consultaron producción, banco, MySQL o C3 directamente y esta revisión no ejecutó
+SQL, eventos, pagos, acreditaciones, correos, llamadas, escrituras C3 ni pruebas
 físicas. No se publican credenciales, teléfonos, correos personales, datos bancarios,
 comprobantes ni contenido privado del padrón.
 
@@ -25,6 +26,39 @@ Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
 [reglas de pagos/C3](PAGOS_ACCESO_C3.md). Este archivo conserva estado y evidencia;
 no redefine las reglas de negocio ni sustituye las fuentes originales.
+
+## Implementado en main el 8/dic/2026
+
+- **Asistente de navegación (#524, merge `caae56e`):** el buscador global abre por
+  defecto un asistente local de intenciones, con aclaraciones, contexto en memoria y
+  enlaces limitados a secciones autorizadas; conserva una pestaña para búsqueda de
+  registros. Para propietario/inquilino/contacto exige coincidencia exacta y única
+  de calle/número, abre el editor existente y no expone el nombre en URL ni guarda
+  automáticamente. No usa IA externa, dependencias, migraciones o nuevas consultas
+  de datos. El PR declara diez comprobaciones V8 aisladas; el test Node y la revisión
+  en navegador quedaron pendientes y el head no tiene workflow.
+- **Calendario comunitario (#525–#529, merges `8d55415`–`5757954`):** Comunidad
+  incorpora calendario autenticado de lunes a domingo, recolección recurrente
+  lunes/miércoles/viernes a las 08:00 sin sábados, modal por fecha, consulta mensual,
+  lectura para condóminos vinculados y mutaciones solo para Administración. Las
+  iteraciones corrigen la regresión de encabezado, igualan geometría con Casa Club,
+  aprovechan ancho móvil, agregan catálogo cerrado de 12 iconos con columna nullable
+  y retiran recolección solo del listado «Actividades programadas». La migración de
+  icono es aditiva con fallback al esquema legado; merge no demuestra ALTER, datos,
+  permisos ni visualización reales.
+- **Cierre de modales y destinatario (#530–#533, merges `a6e69f2`–`aff44a7`):**
+  las X existentes reciben estilo compartido cuadrado y centrado sin cambiar
+  listeners o lógica. En los dos modales de pagos/recibos se ajustan etiqueta de
+  destinatario, título y X para escritorio y móvil; solo cambia HTML/CSS y versiones
+  de caché, no JavaScript, backend, datos, pagos ni recibos.
+- **Checks:** #1775 validó calendario/permisos 12/12; tras #528/#529 el mismo paso
+  llegó a 21/21 en #1785. El test `modal-close-square.test.js` pasó 3/3 en #1785,
+  pero #1789 y #1792 pasan 2/3 y fallan en «hoja compartida…» para
+  `analisis-cuotas`, por lo que omiten los pasos posteriores. #1775–#1787 ya
+  terminaban en failure por los mismos diez grupos heredados; la suite completa no
+  está verde.
+- **Fuera de main:** #501 sigue abierto, sin workflow/estado y sin fusionar. No se
+  identificaron PR revertidos nuevos.
 
 ## Implementado en main el 7/dic/2026
 
@@ -1247,9 +1281,12 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 
 | Área | Estado | Evidencia y límites |
 | --- | --- | --- |
+| Asistente de navegación | #524 implementado; test Node, navegador y rendimiento pendientes | Motor local sin IA externa ni escrituras automáticas; el head y el merge no tienen checks. Diez comprobaciones V8 declaradas por el PR, sin workflow observable |
+| Calendario comunitario | #525–#529 implementados; migración y operación reales pendientes | Recolección L/Mi/V 08:00, roles, modal, geometría, iconos y listado. Paso focalizado 21/21 en #1785; falta MySQL/ALTER, datos, roles y QA móvil/escritorio |
+| X de modales y destinatario | #530–#533 implementados; CI y QA visual pendientes | Estilo compartido y disposición responsive sin lógica nueva. 3/3 en #1785; #1789/#1792 regresan a 2/3 por la aserción de analisis-cuotas tras cache busting |
 | Casa Club: correos de estado y recordatorio | #521–#523 implementados; migración, SMTP y operación reales pendientes | Recordatorio nocturno y avisos PENDIENTE/CONFIRMADA/ALERTA persistidos; asunto final sin Fwd:. Pruebas nuevas 4/4 y 5/5, pero CI completa roja y posible duplicado ante fallo ambiguo SMTP/commit |
 | Diálogos de acción y concurrencia | #518/#519 implementados; CI completa y QA visual pendientes | Componente común, cancelación segura, revalidación de contexto y cola FIFO. 13/13 pruebas focalizadas pasaron; el workflow completo falló y no hay navegador/Hostinger real |
-| CI financiera actual | Heads #521/#523 con runs fallidos; merges sin run propio | #1771: 26/36 grupos exitosos y 10 fallidos; correos 4/4 y recordatorio 5/5. Diagnósticos contra main también fallan 89/91 y 49/74: no atribuir automáticamente, pero la suite no está verde |
+| CI financiera actual | Heads #525–#533 con runs fallidos; merges sin run propio | #1775–#1787 conservan diez grupos heredados fallidos pese a pasos nuevos verdes; #1789/#1792 fallan primero 1 grupo focalizado y omiten el resto. La suite no está verde |
 | Login: identidad visual residencial | #514–#516 implementados; despliegue y QA visual pendientes | Rediseño local/autocontenido, logo más visible y emblema limpio sin cambiar autenticación, backend, BD, permisos o PWA. No se probó en Safari/Chrome o dispositivos reales |
 | Residentes: tabla, filtros y LOV | #510/#511 implementados; QA visual y suite completa pendientes | Ajustes de presentación, selección y búsqueda; ID de vivienda oculto solo en UI y conservado internamente/Excel. No cambia backend, datos o pagos |
 | Eventos de Casa Club para Seguridad | #512/#513 implementados como consulta; integración real pendiente | Reemplaza temporalmente Cámaras en navegación, comparte disponibilidad y limita detalle a calle/número. No permite operar reservas y no acredita MySQL/Google, roles o navegador real |
@@ -1390,6 +1427,11 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 8/dic/2026 | PR #533, workflow [Verificar finanzas #1792](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/48235521521) | **Failure:** `modal-close-square.test.js` 2/3; falla «hoja compartida…» con error `analisis-cuotas`; pasos posteriores omitidos | Regresión de la comprobación focalizada después del cambio de versión del CSS; no hay evidencia de suite completa ejecutada en ese head |
+| 8/dic/2026 | `node --check docs/assets/js/calendario-comunidad.js`; checks de controlador/rutas; `node --test backend/test/calendario-comunidad.test.js backend/test/permissions.test.js` en #1785 | **21 aprobadas, 0 fallidas** | Cubre recurrencia, fechas, privacidad, roles, UI, geometría, iconos y listado; no prueba navegador, MySQL, migración o datos reales |
+| 8/dic/2026 | `node --test backend/test/modal-close-square.test.js` en #1785 y #1792 | **3/3** en #1785; **2/3** en #1792 | El estilo base pasó antes de #532/#533; el estado final de main conserva un fallo focalizado y requiere ajustar código o expectativa antes de declarar verde |
+| 8/dic/2026 | Workflows #1775–#1787 de heads #525–#531 | **Failure:** pasos nuevos de calendario y cierre pasan, pero permanecen los mismos 10 grupos fallidos | Los fallos heredados no se atribuyen sin evidencia a estos PR, aunque la suite completa sigue roja |
+| 8/dic/2026 | Merges #524–#533, heads #524/#501 y consulta de workflows/estados | **0 workflows y 0 estados** en los merges y en esos dos heads | Merge no acredita CI, despliegue ni funcionamiento; #501 sigue fuera de main |
 | 7/dic/2026 | PR #523, workflow [Verificar finanzas #1771](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/47904055195) | **Failure:** 26/36 grupos exitosos y 10 fallidos; #1768 también falló | La suite completa no está verde; comparaciones diagnósticas contra main fallan 89/91 y 49/74 |
 | 7/dic/2026 | `node --check backend/src/services/casa-club-correo-estado.service.js`; `node --test backend/test/casa-club-correo-estado.test.js` en #1771 | **4 aprobadas, 0 fallidas** | Cubre asuntos sin Fwd:, HTML/estados, bloqueo, reintento y deduplicación; no prueba SMTP/MySQL real |
 | 7/dic/2026 | `node --check backend/src/services/casa-club-recordatorio-pago.service.js`; `node --test backend/test/casa-club-recordatorio-pago.test.js` en #1771 | **5 aprobadas, 0 fallidas** | Cubre ventana México, elegibilidad, contenido, reintento y pago concurrente; no prueba reloj/SMTP/producción real |
@@ -1633,6 +1675,10 @@ el índice ni publica datos personales o contenido adicional del padrón.
 
 | Pendiente | Qué falta para cerrarlo |
 | --- | --- |
+| Asistente de navegación #524 | Ejecutar `node --test tests/assistant-navigation.test.cjs` con log; probar teclado/lector, permisos, ambigüedad, cierre, cambio de modo, coincidencia exacta, sesión y carga diferida en escritorio/iPhone/Android. Confirmar que no exponga datos ni escriba al navegar y medir red/rendimiento |
+| Calendario comunitario #525–#529 | Respaldar y probar en clon la columna nullable `calendario.icono`, ALTER idempotente/fallback, roles, vivienda vinculada, lectura mensual, recurrencia L/Mi/V, excepción/restauración, concurrencia, zona México, eventos legados y catálogo cerrado. Después validar visualmente móvil/escritorio sin crear o borrar eventos reales |
+| X de modales #530–#533 | Corregir o actualizar la expectativa de `modal-close-square.test.js` para `analisis-cuotas` sin debilitar la cobertura; repetir workflow completo. Validar X, foco, Escape, lectores, colores forzados y destinatario/títulos largos en escritorio y móvil, sin ejecutar pagos ni recibos |
+| CI #525–#533 | Resolver el fallo focalizado 2/3 de #1789/#1792 y diagnosticar los diez grupos heredados que fallan en #1775–#1787. Ejecutar el estado final de main completo; no considerar verdes los merges sin run propio |
 | Correos Casa Club #521–#523 | Respaldar y aplicar la migración aditiva en clon; probar SMTP controlado, zona America/Mexico_City, ventana 20:00–23:59, urgentes, plazo, pago concurrente, reinicio, reintento, bloqueo/deduplicación, destinatario, asuntos sin Fwd:, enlaces y estados PENDIENTE/CONFIRMADA/ALERTA. Simular fallo entre SMTP/commit y definir manejo del posible duplicado antes de producción |
 | Diálogos y concurrencia #518/#519 | Resolver primero CI; desplegar frontend versionado y probar escritorio/iPhone/Android: aceptar/cancelar/X/Escape, foco/teclado, fallback, modales anidados, cambio de sección/iframe, cola FIFO, doble confirmación, contexto cambiado y sincronización. Confirmar que ninguna cancelación, navegación o carrera produzca mutaciones |
 | Comprobantes flexibles #519/#520 | Con archivos ficticios/controlados, probar campos ausentes, edición de importe/fecha, hora opcional, OCR fallido/inconcluso, discrepancias, relectura, coincidencia explícita, duplicados, aviso usado, folio/hash/remitente/cuenta y rollback. Todo incierto debe permanecer PENDIENTE_VALIDACION; no usar depósitos reales ni acreditar por datos manuales |
@@ -1786,6 +1832,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-12-08
+
+- Main consultado a las 23:28, America/Mexico_City, en `aff44a77df022fe3fa73511f782aa3160b7883f6`, 26 commits por delante del SHA guardado.
+- Se excluyó `5b4de805`, que solo actualizó esta bitácora. Los PR #524–#533 están fusionados; #501 continúa abierto y fuera de main. No hay revertidos nuevos.
+- #524 incorpora asistente local de navegación; #525–#529 calendario comunitario, recurrencia, UI, iconos y listado; #530–#533 unifican las X y ajustan el destinatario en modales de pagos/recibos. Ningún merge acredita despliegue, migración, datos, navegador o dispositivo real.
+- En #1775–#1787 los pasos nuevos pasan y persisten diez grupos heredados fallidos. Calendario/permisos llegó a 21/21 y cierre de modales pasó 3/3 en #1785; #1789/#1792 falla 1 de 3 en `analisis-cuotas` y omite el resto. Los merges no tienen runs propios.
+- No hubo confirmaciones nuevas accesibles sobre Hostinger, MySQL, calendario, roles, navegador, pagos, recibos o equipos. Esta revisión no consultó producción ni ejecutó SQL, eventos, pagos, correos, TAGs, llamadas o pruebas físicas.
 
 ### 2026-12-07
 
@@ -2410,23 +2464,3 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
 
 - OCR: se conservaron las reglas de revisión independiente y confirmación administrativa.
   La lectura de notificaciones bancarias se discutió como propuesta, sin implemen
-
-### 2026-12-08 — Calendario comunitario
-
-Propuesta sobre main `caae56ed523c13eab3f49a9b492db0fdd0f08127`: calendario inspirado en Casa Club dentro de Comunidad, lectura pública autenticada para condóminos y mutaciones únicamente administrativas. Horario recurrente L/Mi/V 08:00, sin sábados, ajustes de una ocurrencia sin borrar historial. Consulta acotada al mes, modal, iconos SVG, permisos frontend/backend actualizados y pruebas específicas. Se conservan otros eventos existentes, Casa Club, pagos, C3 y SQL. 17 comprobaciones aisladas de permisos, fecha y calendario superadas; CI/navegador/MySQL pendientes. Ver [CALENDARIO_COMUNIDAD.md](CALENDARIO_COMUNIDAD.md).
-
-### 2026-12-08 — Paridad de calendario comunitario con Casa Club
-
-Base main `db22e4933e9ee1ae0f0d9f14e3b08592441c7add`. Se comparten clases de geometría y las reglas compactas existentes de product-ui.css, se igualan dimensiones reales de navegación y fechas, y se conserva el significado comunitario. «Hoy» al pie, iconos fuera del flujo de números y nueva versión de caché. Prueba de paridad estructural; siete comprobaciones aisladas y sintaxis revisada. CI y navegador pendientes. Sin modificaciones de Casa Club, backend, permisos, MySQL, C3 ni recurrencia. Ver [Calendario comunitario](CALENDARIO_COMUNIDAD.md).
-
-### 2026-12-08 — Ancho móvil e iconos del calendario comunitario
-
-Base `5634d0a1b6c429e55b8a02e3ef8934cf606bb6c9`. Ajuste de ancho local, filas uniformes, iconos centrados y selector de 12 claves con persistencia nullable en calendario.icono. Migración de arranque aditiva; si falla se mantiene calendario legado y se deshabilita personalización. Permisos, recurrencia, Casa Club, Avisos, pagos y C3 sin cambios. CI, visualización real y ALTER de Hostinger pendientes. [Documentación](CALENDARIO_COMUNIDAD.md).
-
-### 2026-12-08 — Listado mensual sin recolección
-
-Base `d46d5590904b5590323c2ab0463c1a949543ab22`. Filtro por tipo únicamente en Actividades programadas; conserva fechas, iconos, horarios, ajustes y conteo de recolección en calendario y detalles. Estado vacío y errores diferenciados. Prueba de regresión y caché de JS/shell renovadas. Sin cambios de backend, permisos, MySQL, Casa Club, pagos o C3. Validación aislada y sintaxis revisadas; CI y navegador pendientes.
-
-### 2026-12-08 — X de cierre de modales
-
-Base `5757954a4cba577abf8159f70c90124354c0edcb`. Estilo compartido cuadrado 40/38px, radio 11px, X SVG centrada mediante fondo CSS, grises neutros y foco naranja. Se conserva la posición de los controles existentes y sus listeners, diálogos y botones de acción. Carga por hoja compartida, caché renovada; no se cambia la lógica de cierre ni el backend. Incluye confirmaciones, búsqueda, recorridos y variantes de secciones. Pruebas estructurales y de diálogos; CI y comprobación visual en navegador pendientes.
