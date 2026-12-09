@@ -67,6 +67,12 @@ jobs:
           node --test backend/test/recibos-residente-bitacora-20261209.test.js
       - name: Botones de recibo y administración en móvil
         run: node --test backend/test/analisis-botones-recibo-movil-20261209.test.js
+      - name: Conciliación documental y paginación móvil
+        run: |
+          node --check backend/src/services/pagos-vinculo-manual.service.js
+          node --check backend/src/controllers/pagos-historial.controller.js
+          node --check docs/assets/js/pagos-historial.js
+          node --test backend/test/pagos-vinculo-manual-20261209.test.js
       - name: Estilo compartido de cierre de modales
         run: node --test backend/test/modal-close-square.test.js
       - name: Seguimiento administrativo de pagos y recuperación OCR

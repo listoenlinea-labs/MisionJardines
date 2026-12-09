@@ -87,6 +87,10 @@ function pagoSeguro(req, pago) {
     if(data.identificadoresVerificados?.horaNoInformada||data.verificacionBancaria?.horaNoInformada)data.horaOperacion=null;
     delete data.identificadoresVerificados;
     data.reparto = repartoService.resumen(data.aplicacionCuotas);
+    if(data.aplicacionCuotas?.vinculoManual){
+        const {vinculoManual,...plan}=data.aplicacionCuotas;
+        data.aplicacionCuotas=plan;
+    }
     data.tieneComprobante = true;
     data.tieneReciboPdf = Boolean(pago.reciboPdfData || data.reciboPdfNombre);
     data.reciboPdfUrl = data.id ? construirUrlRecibo(req, data.id) : null;
