@@ -54,7 +54,7 @@ function historialMantenimiento(cuotas=[],comprobantes=[]){
     item.fecha=latest(item.fecha,isoDate(p.fechaOperacion));
   }
   for(const p of nuevos)groups.set('banco:'+p.id,{
-    referencia:p.aplicacionCuotas?.vinculoManual?.referencia||p.folioOperacion||p.folioReporte,fecha:isoDate(p.fechaOperacion),
+    referencia:p.aplicacionCuotas?.vinculoManual?.referencia||p.folioOperacion||p.folioReporte,fecha:isoDate(p.aplicacionCuotas?.vinculoManual?.fechaRegistro||p.fechaOperacion),
     montoCentavos:cents(p.monto),recargoCentavos:cents(p.recargo),
     periodos:(p.aplicacionCuotas.aplicaciones||[]).map(a=>({mes:a.mes,anio:a.anio,monto:a.abono/100})),
     mesesCompletos:p.aplicacionCuotas.meses,formaPago:'TRANSFERENCIA',fuente:'COMPROBANTE_VALIDADO',pagoAnual:false

@@ -46,13 +46,11 @@
     return snapshots.map(t => '<div>TAG ' + esc(t.numeroTarjeta) + ': <b>' + esc(t.fechaAntes || 'No registrada') + '</b></div>').join('');
   }
   function row(p) {
-    const status = { VALIDADO: 'Pagado', PENDIENTE_VALIDACION: 'Pendiente de validación', RECHAZADO: 'Rechazado' }[p.estatus] || 'Sin estado';
+    const status = { VALIDADO: 'Pagado', PENDIENTE_VALIDACION: 'En revisión', RECHAZADO: 'Rechazado' }[p.estatus] || 'Sin estado';
     const clase=p.estatus==='VALIDADO'?'paid':p.estatus==='RECHAZADO'?'failed':'pending';
     const estado='<span class="history-status '+clase+'">'+esc(status)+'</span>'+
-      (p.conciliadoManual?'<small>Conciliado con pago existente</small>':'')+
-      (p.estatus==='PENDIENTE_VALIDACION'&&p.tipoPago==='MANTENIMIENTO'&&Number.isSafeInteger(Number(p.id))&&Number(p.id)>0?
-       '<button class="history-link-manual" type="button" data-history-link="'+Number(p.id)+'">Vincular pago registrado</button>':'');
-    const tags = p.tags.length ? p.tags.map(t => '<div>TAG ' + esc(t.numeroTarjeta) + ': <b>' + esc(t.fechaFin || 'Sin fecha') + '</b><small>Última lectura: ' + esc(stamp(t.ultimaLectura)) + (t.enControlador ? '' : ' · Presencia no confirmada') + '</small></div>').join('') : 'Sin TAGs asociados';
+      (p.conciliadoManual?'<small>Registro administrativo</small>':'');
+    const tags = p.tags.length ? p.tags.map(t => '<div class="history-tag">TAG ' + esc(t.numeroTarjeta) + ' · <b>' + esc(t.fechaFin || 'Sin fecha') + '</b></div><small class="history-tag-read">Lectura: ' + esc(stamp(t.ultimaLectura)) + (t.enControlador ? '' : ' · Presencia no confirmada') + '</small>').join('') : 'Sin TAGs asociados';
     return '<tr class="history-record"><td data-label="Folio de pago"><b>' + esc(p.folioReporte) + '</b><small>Banco: ' + esc(p.folioOperacion) + '</small></td><td data-label="Depósito">' + esc(p.fechaOperacion) + '<small>' + esc(p.horaOperacion) + '</small></td><td data-label="Monto">' + esc(money(p.monto)) + '<small>Recargo: ' + esc(money(p.recargo)) + '</small></td><td data-label="Meses aplicados" class="history-months">' + months(p) + '</td><td data-label="Fecha anterior al pago">' + previousDate(p) + '</td><td data-label="Reportado por / vivienda">' + esc(p.nombreReportante || 'No registrado') + '<small>' + (p.reparto?.length?p.reparto.map(d=>esc(d.calle)+' · '+esc(d.numero)+': '+esc(money(d.monto))).join('<br>'):esc(p.calleSnapshot) + ' · ' + esc(p.numeroCasaSnapshot)) + '</small></td><td data-label="Subido al sistema">' + esc(stamp(p.creadoEn)) + '</td><td data-label="Estado" class="history-status-cell">' + estado + '</td><td data-label="Vigencia TAG (última lectura)">' + tags + '</td></tr>';
   }
   async function load() {
@@ -85,50 +83,14 @@
   $('historyPrev').addEventListener('click', () => { if (page > 1) { page--; load(); } });
   $('historyNext').addEventListener('click', () => { page++; load(); });
   mobile?.addEventListener?.('change',()=>{page=1;void load();});
-  const modal=$('historyLinkModal');
-  let selected=null,loadingLink=false,linkRevision=0;
-  async function linkRequest(id,body){
-   const response=await fetch(API+'/pagos/revision-admin/'+id+'/vinculo-manual',{
-    cache:'no-store',headers:{Authorization:'Bearer '+token(),...(body?{'Content-Type':'application/json'}:{})},
-    ...(body?{method:'POST',body:JSON.stringify(body)}:{})});
-   const json=await response.json();
-   if(!response.ok||!json.ok)throw Error(json.message||'No fue posible conciliar el comprobante.');
-   return json.data;
-  }
-  $('historyRows').addEventListener('click',async event=>{
-   const b=event.target.closest('[data-history-link]');if(!b||loadingLink)return;
-   const id=Number(b.dataset.historyLink);if(!Number.isSafeInteger(id)||id<=0)return;
-   const rev=++linkRevision;selected=null;
-   $('historyLinkForm').reset();$('historyLinkChoices').innerHTML='';
-   $('historyLinkSubmit').disabled=true;$('historyLinkMeta').textContent='Buscando movimientos administrativos compatibles…';
-   $('historyLinkFeedback').textContent='';modal.showModal();
-   try{
-    const d=await linkRequest(id);if(rev!==linkRevision||!modal.open)return;
-    selected=d;
-    $('historyLinkMeta').textContent=d.folio+' · '+money(d.monto)+' · '+d.fechaOperacion+' · Folio leído: '+d.folioOperacion;
-    $('historyLinkChoices').innerHTML='<option value="">Selecciona el movimiento existente</option>'+d.candidatos.map((c,i)=>'<option value="'+i+'">'+esc(c.periodos.join(', ')+' · '+money(c.monto)+' · '+c.formas.join('/')+' · '+stamp(c.fechaRegistro))+'</option>').join('');
-    $('historyLinkFeedback').textContent=d.candidatos.length?'Verifica que el movimiento seleccionado corresponda al mismo depósito.':'No hay un movimiento compatible por vivienda, importe y meses. No se modificó ningún dato.';
-    $('historyLinkSubmit').disabled=!d.candidatos.length;
-   }catch(e){if(rev===linkRevision)$('historyLinkFeedback').textContent=e.message;}
+  const panel=$('historyCollapse');
+  let refresco=null;
+  function visibleLoad(){if(panel.open!==false&&!document.hidden)void load();}
+  panel.addEventListener('toggle',()=>{
+    if(panel.open){void load();if(!refresco)refresco=setInterval(visibleLoad,15000);}
+    else{revision++;clearInterval(refresco);refresco=null;}
   });
-  $('historyLinkClose').addEventListener('click',()=>{if(!loadingLink)modal.close();});
-  modal.addEventListener('cancel',e=>{if(loadingLink)e.preventDefault();});
-  modal.addEventListener('close',()=>{selected=null;linkRevision++;});
-  $('historyLinkForm').addEventListener('submit',async event=>{
-   event.preventDefault();if(loadingLink||!selected)return;
-   const index=$('historyLinkChoices').value;
-   const c=index===''?null:selected.candidatos[Number(index)];
-   if(!c){$('historyLinkFeedback').textContent='Selecciona un movimiento compatible.';return;}
-   loadingLink=true;$('historyLinkSubmit').disabled=true;$('historyLinkClose').disabled=true;
-   try{
-    const result=await linkRequest(selected.id,{referencia:c.referencia,eventoId:c.eventoId,claveRastreo:$('historyLinkKey').value,
-     fechaOperacion:$('historyLinkDate').value,monto:$('historyLinkAmount').value,motivo:$('historyLinkReason').value,
-     confirmadoEnBanco:$('historyLinkBank').checked,mismoMovimiento:$('historyLinkSame').checked,confirmarCorreccionOCR:$('historyLinkOCR').checked});
-    $('historyLinkFeedback').textContent='Comprobante pagado. Recibo: '+result.reciboFolio+'. No se registró otro cobro.';
-    selected=null;void load();document.dispatchEvent(new Event('mj:pagos-cambios'));
-   }catch(e){$('historyLinkFeedback').textContent=e.message;$('historyLinkSubmit').disabled=false;}
-   finally{loadingLink=false;$('historyLinkClose').disabled=false;}
-  });
-  document.addEventListener('pagos:actualizados', load);
-  load();
+  document.addEventListener('pagos:actualizados',visibleLoad);
+  document.addEventListener('visibilitychange',visibleLoad);
+  if(panel.open)visibleLoad();
 })();

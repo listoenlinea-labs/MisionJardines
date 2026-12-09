@@ -215,6 +215,11 @@ async function registrarPagoVivienda(req,res){
         meses:plan.meses,total:plan.total,recargo:plan.recargo,pagoAnual,
         conciliacionesTarifa:conciliaciones.map(c=>c.mes+' '+c.anio),eventos:[evento],tags:tarjetas.length};
     });
+    // El movimiento ya quedó aplicado. Conciliar el documento no debe revertir
+    // el cobro ni causar una respuesta de error que induzca a cobrar otra vez.
+    try{
+      resultado.comprobantesConciliados=await require('../services/pagos-vinculo-manual.service').conciliarCasa(casaId,resultado.referencia);
+    }catch(e){console.warn('[Pago manual] conciliación documental pendiente: '+e.name);}
     return res.status(201).json({ok:true,data:resultado,message:resultado.tags?
       'Pago registrado en MySQL. Sincronización del C3 solicitada; revisa las fechas de todos los TAGs.':
       'Pago registrado. Esta vivienda no tiene TAGs asociados; no hubo actualización física.'});

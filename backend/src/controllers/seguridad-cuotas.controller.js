@@ -4,15 +4,14 @@ const { filtrarViviendasVisibles } = require('../services/viviendas-visibles.ser
 const { calcularAdeudoVivienda } = require('../services/adeudo-vivienda-analisis.service');
 const { tarifaParaCasa } = require('../services/tarifa-mantenimiento.service');
 const { fechaMexico } = require('../services/vigencia-calculo');
-const { estadoPeriodoMantenimiento, estadoSeguridadDesdeAnalisis } =
-  require('../services/estado-mantenimiento-tablas.service');
+// El corte de Seguridad es distinto del cumplimiento mensual de Finanzas.
 const MESES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
 const numeric = (a,b) => String(a).localeCompare(String(b),'es-MX',{numeric:true,sensitivity:'base'});
 function resumenVivienda(casa, registros, fecha=new Date()) {
   const hoy = fechaMexico(fecha);
   const anio = Number(hoy.slice(0,4));
   const mes = Number(hoy.slice(5,7));
-  const mesActual = MESES[mes-1];
+  const dia=Number(hoy.slice(8,10));
 
   // La misma fuente de deuda que usa Análisis de cuotas y Pagos.
   // No se decide morosidad por una cuota histórica aislada ni por el C3.
@@ -20,10 +19,15 @@ function resumenVivienda(casa, registros, fecha=new Date()) {
     anio,mes,hoy,tarifa:tarifaParaCasa(casa),
     exencionesRecargo:casa.exencionesRecargo||[]
   });
-  const cuotaActual=registros.find(c=>Number(c.anio)===anio &&
-    String(c.mes||'').toUpperCase()===mesActual);
-  const estadoAnalisis=estadoPeriodoMantenimiento(cuotaActual,adeudo,anio,mes);
-  const estado=estadoSeguridadDesdeAnalisis(estadoAnalisis);
+  // Hasta el día 10 inclusive solamente las mensualidades anteriores
+  // están vencidas. Usar el corte previo evita que un abono del mes actual
+  // oculte una deuda anterior. No tocar el cálculo de Análisis de cuotas.
+  const corteVencido=dia<=10?new Date(Date.UTC(anio,mes-1,0)).toISOString().slice(0,10):hoy;
+  const vencido=dia<=10?calcularAdeudoVivienda(registros,{
+    anio:Number(corteVencido.slice(0,4)),mes:Number(corteVencido.slice(5,7)),hoy:corteVencido,
+    tarifa:tarifaParaCasa(casa),exencionesRecargo:casa.exencionesRecargo||[]
+  }):adeudo;
+  const estado=Number(vencido.saldoPendiente)>0?'DEUDOR':'AL_CORRIENTE';
 
   let fechaUltima=null;
   for(const cuota of registros){

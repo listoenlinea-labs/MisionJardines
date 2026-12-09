@@ -986,6 +986,9 @@
     #seguridadCuotasPanel .seg-home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
     #seguridadCuotasPanel .seg-home-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;font-size:18px}
     #seguridadCuotasPanel .seg-home-grid button small{font-size:11px;color:#687991;text-align:center;line-height:1.25}
+    #seguridadCuotasPanel .seg-home-grid.seg-home-exterior{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));max-width:560px}
+    #seguridadCuotasPanel .seg-home-grid.seg-home-exterior button{padding:12px 8px;min-height:72px;overflow-wrap:normal;word-break:normal}
+    #seguridadCuotasPanel .seg-home-grid.seg-home-exterior button small{font-size:12px;white-space:normal;word-break:normal;overflow-wrap:normal}
     #seguridadCuotasPanel .seg-home-grid button:hover,#seguridadCuotasPanel .seg-home-streets button:hover{border-color:#e89b42}
     #seguridadCuotasPanel .seg-home-grid button:focus-visible,#seguridadCuotasPanel .seg-home-streets button:focus-visible,#segCuotasDialog button:focus-visible{outline:2px solid #ad5608;outline-offset:2px}
     #segCuotasDialog{box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-height:85vh;overflow:auto;padding:20px;border:1px solid #dbe3ed;border-radius:18px;color:#25354c;background:#fff;box-shadow:0 20px 65px #172a3a55}
@@ -1026,6 +1029,7 @@
     @media(max-width:720px){
       #seguridadCuotasPanel .seg-home-streets{grid-template-columns:repeat(2,minmax(0,1fr))}
       #seguridadCuotasPanel .seg-home-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+      #seguridadCuotasPanel .seg-home-grid.seg-home-exterior{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
       #segCuotasDialog{padding:16px}
     }
   </style>
@@ -1400,7 +1404,7 @@ $('openGate').addEventListener('click', () => controlGate('open')); $('closeGate
     $('currentDate').textContent = window.MJDateDisplay.format(new Date()); renderIncidents(); setAdminContact(); Promise.all([loadHouses(), loadAccesses()]).catch(error => { $('apiStatus').textContent = 'Sin conexión'; toast(error.message) });
   </script>
   <script src="assets/js/seguridad-tarjetas-rojas.js?v=20261206-action-guard-v2"></script>
-  <script src="assets/js/seguridad-cuotas.js?v=20261128-selector"></script>
+  <script src="assets/js/seguridad-cuotas.js?v=20261209-corte-seguridad"></script>
   <script src="assets/js/site-sidebar.js?v=20261208-calendario"></script>
 </body>
 
