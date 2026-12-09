@@ -45,3 +45,12 @@ test('cero viviendas y otro período con todos pagados no usan valores fijos',()
   assert.equal($('financeDonut').style['--percent'],expected);
  }
 });
+
+test('tres viviendas con abonos no convierten 126 pagadas en 129; ingresos no se pierden',()=>{
+ const lista=viviendas.map(h=>({...h}));
+ const otros=lista.filter(h=>h.estatus==='PENDIENTE').slice(0,2);
+ for(const h of otros)Object.assign(h,{pagada:true,estatus:'PAGO_PARCIAL',montoPagado:300});
+ const snapshot={...data,conPagoRegistrado:129,viviendas:[...lista,prueba],ingresosMantenimientoCalles:{mes:38550}};
+ const $=render(snapshot);assert.match($('financialSummary').innerHTML,/Cuotas pagadas:126 · 54\.55%/);assert.match($('financialSummary').innerHTML,/Total de cuotas recaudadas:38550/);
+ assert.equal(Object.fromEntries(prepararReporte(snapshot,'padron').resumen)['Cuotas pagadas'],126);
+});

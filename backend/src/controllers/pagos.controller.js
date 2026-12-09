@@ -75,6 +75,11 @@ function pagoSeguro(req, pago) {
     delete data.textoOcr;
     delete data.reciboPdfData;
     delete data.correoBancarioHash;
+    delete data.operacionBancariaHash;
+    if(data.verificacionBancaria?.confirmacionAdministrativa){
+        const {confirmacionAdministrativa,...rest}=data.verificacionBancaria;
+        data.verificacionBancaria=rest;
+    }
     if(data.identificadoresVerificados?.horaNoInformada||data.verificacionBancaria?.horaNoInformada)data.horaOperacion=null;
     delete data.identificadoresVerificados;
     data.reparto = repartoService.resumen(data.aplicacionCuotas);
@@ -665,7 +670,7 @@ async function actualizarVerificacion(req,res){
  }
 }
 
-module.exports = { actualizarVerificacion, reintentarValidacion, confirmarPagoDesdeBanco,
+module.exports = { actualizarVerificacion, reintentarValidacion, confirmarPagoDesdeBanco, confirmarPagoDirectoAdministracion,
     obtenerConfiguracion,
     listarMisPagos,
     listarCuotasExtraordinarias,
@@ -701,7 +706,7 @@ async function listarPendientes(req, res) {
     } catch (error) { return res.status(503).json({ ok: false, message: 'No fue posible consultar los comprobantes pendientes' }); }
 }
 // Única vía para validar un comprobante reportado: conciliación contra el buzón.
-async function confirmarPagoDesdeBanco(pagoId, correoHash) {
+async function confirmarPagoDesdeBanco(pagoId, correoHash, claveRastreo) {
     if (!Number.isSafeInteger(Number(pagoId)) || Number(pagoId) <= 0
         || typeof correoHash !== 'string' || !/^[a-f0-9]{64}$/.test(correoHash))
         throw Object.assign(new Error('Confirmación bancaria inválida'), { status: 400 });
@@ -715,7 +720,8 @@ async function confirmarPagoDesdeBanco(pagoId, correoHash) {
             const recargo = pago.recargo;
             if (centavos(recargo) > centavos(pago.monto)) throw Object.assign(new Error('El recargo no puede superar el pago'), { status: 400 });
             if (pago.tipoPago !== 'MANTENIMIENTO' && centavos(recargo) !== 0) throw Object.assign(new Error('Este concepto no lleva recargo de mantenimiento'), { status: 400 });
-            await pago.update({ estatus: 'VALIDADO', recargo, correoBancarioHash: correoHash, validadoPorUsuarioId: null,
+            const operacionBancariaHash=require('../services/pagos-confirmacion-directa.service').huella(claveRastreo);
+            await pago.update({ estatus: 'VALIDADO', recargo, correoBancarioHash: correoHash, operacionBancariaHash, validadoPorUsuarioId: null,
                 fechaValidacion: new Date(), actualizadoEn: new Date(),
                 verificacionBancaria: {...(pago.verificacionBancaria||{}),version:1,etapa:'VALIDADO',
                   fechaRevision:new Date().toISOString(),
@@ -739,6 +745,37 @@ async function confirmarPagoDesdeBanco(pagoId, correoHash) {
             }
             return { pago: pago, vigencia };
         });
+}
+
+// Vía administrativa EXPLÍCITA para un abono comprobado directamente
+// en el banco. No inventa un correo, no altera el reporte original.
+async function confirmarPagoDirectoAdministracion(pagoId,entrada,usuarioId){
+ const directo=require('../services/pagos-confirmacion-directa.service');
+ const {Op}=require('sequelize');
+ return sequelize.transaction({isolationLevel:'READ COMMITTED'},async transaction=>{
+  const pago=await PagoReportado.findByPk(pagoId,{transaction,lock:transaction.LOCK.UPDATE});
+  if(!pago)throw Object.assign(new Error('Pago no encontrado'),{status:404});
+  const evidencia=directo.validar(pago,entrada,usuarioId);
+  // Revisar acreditaciones históricas previas al nuevo índice. El índice
+  // único protege también contra confirmaciones simultáneas por el worker.
+  const previos=await PagoReportado.findAll({where:{id:{[Op.ne]:pago.id},estatus:'VALIDADO',
+   [Op.or]:[{operacionBancariaHash:evidencia.hash},{monto:pago.monto}]},
+   attributes:['id','casaId','fechaOperacion','monto','folioOperacion','identificadoresVerificados','textoOcr','operacionBancariaHash'],transaction});
+  const usado=previos.some(p=>p.operacionBancariaHash===evidencia.hash||
+   [p.folioOperacion,idsBanco.identificadoresPago(p).claveRastreo,idsBanco.identificadoresPago(p).folio].some(v=>directo.claveNormal(v)===evidencia.clave)||
+   (String(p.casaId)===String(pago.casaId)&&String(p.fechaOperacion)===String(pago.fechaOperacion)));
+  if(usado)throw Object.assign(new Error('Existe una acreditación previa potencialmente relacionada. Revisa el historial antes de aplicar otra vez.'),{status:409});
+  if(centavos(pago.recargo)>centavos(pago.monto))throw Object.assign(new Error('El recargo no puede superar el pago.'),{status:409});
+  const now=new Date();
+  await pago.update({estatus:'VALIDADO',operacionBancariaHash:evidencia.hash,validadoPorUsuarioId:usuarioId,
+   fechaValidacion:now,actualizadoEn:now,verificacionBancaria:{...(pago.verificacionBancaria||{}),etapa:'VALIDADO',
+   metodoVinculo:'CONFIRMACION_ADMINISTRATIVA_DIRECTA',fechaRevision:now.toISOString(),
+   detalle:'Depósito confirmado directamente en el banco por Administración; el comprobante original se conserva.',
+   confirmacionAdministrativa:{usuarioId,fecha:now.toISOString(),motivo:evidencia.motivo}},
+   observacionesRevision:'Confirmación administrativa directa en banco, no por Titan.'},{transaction});
+  const vigencia=repartoService.esReparto(pago.aplicacionCuotas)?await repartoService.confirmar(pago,transaction):await cuotasMantenimiento.confirmar(pago,transaction);
+  return {id:pago.id,estatus:pago.estatus,vigencia};
+ });
 }
 
 async function obtenerComprobante(req, res) {

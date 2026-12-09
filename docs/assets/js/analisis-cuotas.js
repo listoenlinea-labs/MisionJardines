@@ -4093,8 +4093,8 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
   if(activeConcept!=='MANTENIMIENTO'||Number(h.saldoPendiente)<=0)return [];
   return pendingBankRows.filter(p=>Number(p.casaId)===Number(h.casaId));
  }
- async function bankRequest(path,post=false){
-  const response=await fetch(API+'/pagos/revision-admin'+path,{method:post?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,...(post?{'Content-Type':'application/json'}:{})},...(post?{body:'{}'}:{})});
+ async function bankRequest(path,post=false,body={}){
+  const response=await fetch(API+'/pagos/revision-admin'+path,{method:post?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,...(post?{'Content-Type':'application/json'}:{})},...(post?{body:JSON.stringify(body)}:{})});
   const json=await response.json().catch(()=>({}));
   if(!response.ok||!json.ok)throw Error(json.message||'No se pudo consultar el seguimiento bancario.');
   return json.data;
@@ -4117,6 +4117,7 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
  }
  function bankReviewSteps(p){
   const v=p.verificacionBancaria||{},etapa=v.etapa||'RECIBIDO',c=v.cotejoAvisos||{},ok=p.estatus==='VALIDADO',failed=p.estatus==='RECHAZADO';
+  const directo=v.metodoVinculo==='CONFIRMACION_ADMINISTRATIVA_DIRECTA';
   const reviewed=Boolean(v.fechaRevision)&&!['ERROR_BUZON','REINTENTO_OCR','REINTENTO_TITAN'].includes(etapa);
   const ocrState=etapa==='REINTENTO_OCR'?'En proceso':etapa==='DATOS_INCOMPLETOS'?'Requiere revisión':v.ocrReleido||ok?'Completado':'Comprobante guardado';
   const count=(n)=>Number.isFinite(Number(n))&&n!=null?String(Number(n)):'Sin resultado';
@@ -4125,13 +4126,15 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
    ['Lectura OCR',ocrState],
    ['Consulta del buzón Titan',p.buzonConfigurado===false?'No configurado':etapa==='ERROR_BUZON'?'Error de conexión':reviewed?'Consultado':etapa==='REINTENTO_TITAN'?'En proceso':'Pendiente'],
    ['Remitente autorizado',reviewed?count(v.avisosAutenticados)+' aviso(s) autenticado(s)':'Pendiente'],
-   ['Comparación bancaria',ok?'Coincidencia confirmada':c.filtroBloqueante?'Pendiente: '+({DESTINO:'cuenta destino',IMPORTE:'importe',FECHA:'fecha',IDENTIFICADOR:'identificador bancario'}[c.filtroBloqueante]||c.filtroBloqueante):etapa==='COINCIDENCIA_VERIFICADA'?'Coincidencia encontrada':'Pendiente de confirmación'],
-   ['Aplicación del pago',ok?'Validado por el banco':failed?'No validado':'Todavía sin acreditar']
+   ['Comparación bancaria',ok?(directo?'Confirmado directamente en banco':'Coincidencia confirmada'):c.filtroBloqueante?'Pendiente: '+({DESTINO:'cuenta destino',IMPORTE:'importe',FECHA:'fecha',IDENTIFICADOR:'identificador bancario'}[c.filtroBloqueante]||c.filtroBloqueante):etapa==='COINCIDENCIA_VERIFICADA'?'Coincidencia encontrada':'Pendiente de confirmación'],
+   ['Aplicación del pago',ok?(directo?'Validado por Administración':'Validado por el banco'):failed?'No validado':'Todavía sin acreditar']
   ];
   $('financeBankReviewSteps').innerHTML=rows.map(([title,detail],i)=>'<li><strong>'+esc((i+1)+'. '+title)+'</strong><span>'+esc(detail)+'</span></li>').join('');
   $('financeBankReviewReason').textContent=p.buzonConfigurado===false&&!ok?'La validación bancaria está desactivada o falta configuración del buzón. '+(v.detalle||''):v.detalle||p.observacionesRevision||'Esperando diagnóstico de la conciliación bancaria.';
   $('financeBankReviewMeta').textContent=fmt(p.monto)+' · '+(p.fechaOperacion||'')+' · '+(ok?'PAGADO / VALIDADO':failed?'FALLIDO':'EN REVISIÓN')+(v.fechaRevision?' · Última consulta: '+new Date(v.fechaRevision).toLocaleString('es-MX',{timeZone:'America/Mexico_City'}):'');
   $('financeBankReviewRetry').disabled=ok||failed||reviewBusy||p.buzonConfigurado===false;
+  $('financeBankDirect').hidden=ok||failed;
+  $('financeBankDirectSubmit').disabled=ok||failed||reviewBusy||!$('financeBankDirectChecked').checked;
  }
  async function refreshBankReview(post=false){
   if(!reviewDialog.open||!reviewId||reviewBusy)return;
@@ -4146,18 +4149,39 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
   }catch(e){if(epoch===reviewEpoch){$('financeBankReviewFeedback').textContent=e.message;$('financeBankReviewRetry').disabled=false;}}
   finally{reviewBusy=false;$('financeBankReviewSelect').disabled=false;}
  }
+ function resetDirectReview(){
+  $('financeBankDirect').open=false;
+  $('financeBankDirect').hidden=true;
+  for(const id of ['financeBankDirectKey','financeBankDirectDate','financeBankDirectAmount','financeBankDirectReason','financeBankDirectStatus']){
+   const el=$(id);if(id.endsWith('Status'))el.textContent='';else el.value='';
+  }
+  $('financeBankDirectChecked').checked=false;$('financeBankDirectSubmit').disabled=true;
+ }
+ $('financeBankDirectChecked').addEventListener('change',()=>{$('financeBankDirectSubmit').disabled=reviewBusy||!$('financeBankDirectChecked').checked;});
+ $('financeBankDirectSubmit').addEventListener('click',async()=>{
+  if(reviewBusy||!reviewId||!$('financeBankDirectChecked').checked)return;
+  const id=reviewId,epoch=reviewEpoch;
+  reviewBusy=true;$('financeBankDirectSubmit').disabled=true;$('financeBankReviewRetry').disabled=true;$('financeBankReviewSelect').disabled=true;
+  try{
+   $('financeBankDirectStatus').textContent='Acreditando el movimiento comprobado…';
+   await bankRequest('/'+id+'/confirmar-directo',true,{claveRastreo:$('financeBankDirectKey').value,fechaOperacion:$('financeBankDirectDate').value,monto:$('financeBankDirectAmount').value,motivo:$('financeBankDirectReason').value,confirmadoEnBanco:true});
+   if(epoch===reviewEpoch){$('financeBankReviewFeedback').textContent='Depósito confirmado por Administración. Actualizando saldo…';}
+   bankNeedsFinanceRefresh=true;void syncBankSummary();
+  }catch(e){if(epoch===reviewEpoch)$('financeBankDirectStatus').textContent=e.message;}
+  finally{reviewBusy=false;$('financeBankReviewSelect').disabled=false;if(epoch===reviewEpoch)void refreshBankReview();}
+ });
  async function openBankReview(casaId){
   const rows=pendingBankRows.filter(p=>Number(p.casaId)===casaId);
   if(!rows.length)return;
   const h=data?.viviendas?.find(x=>Number(x.casaId)===casaId);
   $('financeBankReviewTitle').textContent='Validación bancaria · '+(h?h.calle+' '+h.numero:'Vivienda');
   $('financeBankReviewSelect').innerHTML=rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(fmt(p.monto)+' · '+p.fechaOperacion+' · #'+p.id)+'</option>').join('');
-  reviewId=String(rows[0].id);reviewEpoch++;$('financeBankReviewSteps').innerHTML='';$('financeBankReviewMeta').textContent='';$('financeBankReviewReason').textContent='Consultando diagnóstico…';$('financeBankReviewFeedback').textContent='';
+  reviewId=String(rows[0].id);reviewEpoch++;resetDirectReview();$('financeBankReviewSteps').innerHTML='';$('financeBankReviewMeta').textContent='';$('financeBankReviewReason').textContent='Consultando diagnóstico…';$('financeBankReviewFeedback').textContent='';
   reviewDialog.showModal();await refreshBankReview();
  }
  $('financeBankReviewClose').addEventListener('click',()=>reviewDialog.close());
  reviewDialog.addEventListener('close',()=>{reviewId=null;reviewEpoch++;});
- $('financeBankReviewSelect').addEventListener('change',()=>{reviewId=$('financeBankReviewSelect').value;reviewEpoch++;$('financeBankReviewSteps').innerHTML='';$('financeBankReviewReason').textContent='Consultando diagnóstico…';$('financeBankReviewFeedback').textContent='';void refreshBankReview();});
+ $('financeBankReviewSelect').addEventListener('change',()=>{reviewId=$('financeBankReviewSelect').value;reviewEpoch++;resetDirectReview();$('financeBankReviewSteps').innerHTML='';$('financeBankReviewReason').textContent='Consultando diagnóstico…';$('financeBankReviewFeedback').textContent='';void refreshBankReview();});
  $('financeBankReviewRetry').addEventListener('click',()=>void refreshBankReview(true));
  setInterval(()=>{if(!document.hidden&&window.MJSectionActive!==false){void syncBankSummary();if(reviewDialog.open)void refreshBankReview();}},4000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void syncBankSummary();});

@@ -47,6 +47,11 @@ jobs:
           node --check backend/src/services/banco-correo.service.js
           node --check backend/src/services/banco-diagnostico.service.js
           node --test backend/test/banco-destino-flexible-20261209.test.js backend/test/banco-cotejo-independiente-20261209.test.js
+      - name: Confirmación administrativa explícita y control de duplicados
+        run: |
+          node --check backend/src/controllers/pagos.controller.js
+          node --check docs/assets/js/analisis-cuotas.js
+          node --test backend/test/pagos-confirmacion-directa-20261209.test.js
       - name: Cumplimiento de cuotas (tarjetas, dona, calles y Excel)
         run: |
           node --check docs/assets/js/analisis-cuotas.js
