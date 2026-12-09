@@ -3,7 +3,7 @@
 // Solo un aviso de REMITENTE AUTORIZADO y enlazado por identificador del MISMO tipo puede causar
 // un rechazo automático por discrepancia material. La falta de correo NO es prueba de fraude.
 const banco=require('./banco-correo.service');
-const cuentaOficial=require('./pagos-cuenta-oficial.service');
+const destinoAviso=require('./banco-destino-aviso.service');
 const ids=require('./identificadores-bancarios.service');
 const {equivaleFechaSpei}=require('./fecha-operativa-spei.service');
 const centavos=n=>Math.round(Number(n||0)*100);
@@ -11,16 +11,13 @@ const fecha=p=>String(p?.fechaOperacion||'').slice(0,10);
 const coincideFecha=(p,a)=>Boolean(a.fecha&&(a.fecha===fecha(p)
   ||equivaleFechaSpei(fecha(p),a.fecha,p.horaOperacion)
   ||equivaleFechaSpei(a.fecha,fecha(p),p.horaOperacion)));
-const cuentaCorrecta=a=>{
- const got=String(a?.cuenta||'');
- return /^\d{3,4}$/.test(got)&&cuentaOficial.obtener().destinosUltimos4.some(expected=>expected.endsWith(got));
-};
+const cuentaCorrecta=(p,a)=>destinoAviso.evidenciaDestino(p,a).ok;
 function evidencia(pago,aviso){
  return {
   identificador:ids.coinciden(pago,aviso),
   importe:Number.isFinite(aviso?.monto)&&centavos(pago.monto)===centavos(aviso.monto),
   fecha:coincideFecha(pago,aviso),
-  destino:cuentaCorrecta(aviso)
+  destino:cuentaCorrecta(pago,aviso)
  };
 }
 function resultado(etapa,detalle,extra={}){
@@ -72,6 +69,9 @@ function evaluar(pago,avisos,autenticados){
  const auditoria={...base,
    cotejoAvisos:{
      cuenta:avisosConCuenta.length,importeLegible:avisosImporteLegible.length,
+     destinosNoLeidos:autenticados.filter(a=>a.estadoDestino==='NO_LEIDA'||(!a.cuenta&&!a.estadoDestino)).length,
+     destinosDistintos:autenticados.filter(a=>a.estadoDestino==='DISTINTA').length,
+     destinosAmbiguos:autenticados.filter(a=>a.estadoDestino==='AMBIGUA').length,
      importe:avisosConMonto.length,fecha:avisosConFecha.length,
      filtroBloqueante,
      referenciaMismaCuenta:avisosPorReferencia.length,
@@ -107,12 +107,13 @@ function evaluar(pago,avisos,autenticados){
       ? 'Se encontró una única notificación compatible con la vivienda, el importe, la fecha y la cuenta destino.'
       : 'El aviso de Titan coincide con el importe, la cuenta y el día operativo del depósito, además de la hora y minuto de la transferencia. El OCR no necesita leer el folio.',
    {...auditoria,coincidencias:1,
+    metodoDestino:destinoAviso.evidenciaDestino(pago,aviso).metodo,
     metodoVinculo:porIdentificador?'IDENTIFICADOR':porVivienda?'VIVIENDA_CONCEPTO':'HORA_OPERACION_UNICA',
     verificaciones:{...evidencia(pago,aviso),vivienda:porVivienda,hora:porHora}});
  }
  const vinculados=autenticados.filter(a=>ids.coinciden(pago,a));
  if(!vinculados.length){
-  const problemas={DESTINO:'Ningún aviso de remitente autorizado pasó la comprobación de cuenta destino.',IMPORTE:!avisosImporteLegible.length
+  const problemas={DESTINO:'Ningún aviso de remitente autorizado pasó la comprobación de cuenta destino. '+auditoria.cotejoAvisos.destinosNoLeidos+' sin destino legible; '+auditoria.cotejoAvisos.destinosDistintos+' con destino distinto; '+auditoria.cotejoAvisos.destinosAmbiguos+' ambiguos. No se acredita por coincidencias aisladas.',IMPORTE:!avisosImporteLegible.length
    ? 'No se pudo extraer un importe recibido verificable del correo bancario con cuenta destino correcta. Revisa el formato del aviso de Titan.'
    : avisosPorFecha.length===1 && importesLeidosRelacionados.length===1
      ? 'Se localizó un aviso de remitente autorizado con referencia, cuenta y fecha compatibles, pero el importe INTERPRETADO del correo es distinto al de este comprobante. La lectura del monto requiere una revisión; no se ha acreditado ni rechazado el pago.'
@@ -144,7 +145,7 @@ function evaluar(pago,avisos,autenticados){
  if(!checks.importe)causas.push(Number.isFinite(aviso?.monto)
   ? 'El importe interpretado del aviso bancario no coincide con el importe reportado.'
   : 'No se pudo extraer del aviso bancario un importe recibido verificable.');
- if(!checks.destino)causas.push('La cuenta destinataria del aviso bancario no corresponde a la cuenta oficial.');
+ if(!checks.destino)causas.push(aviso.estadoDestino==='NO_LEIDA'||!aviso.cuenta?'No se pudo comprobar el destino en el aviso bancario.':'La cuenta destinataria del aviso bancario no corresponde a la cuenta oficial o es ambigua.');
  if(!checks.fecha)causas.push('La fecha del aviso no coincide con la fecha reportada ni con una equivalencia SPEI verificable.');
  const seguroParaRechazar=(checks.importe===false && Number.isFinite(aviso?.monto))
    ||(checks.destino===false && /^\d{3,4}$/.test(String(aviso?.cuenta||'')));
