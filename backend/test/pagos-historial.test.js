@@ -69,18 +69,18 @@ test('periodo y pagina inválidos no consultan SQL; vacío y fallos producen res
   assert.equal(error.code, 500); assert.doesNotMatch(error.body.message, /private SQL/);
 });
 
-async function ui(role, data = []) {
+async function ui(role, data = [], initiallyOpen = true) {
   const elements = new Map(); const get = id => {
-    if (!elements.has(id)) elements.set(id, { hidden: true, open:id==='historyCollapse', value: '', innerHTML: '', listeners: {}, addEventListener(name, callback) { this.listeners[name] = callback; } });
+    if (!elements.has(id)) elements.set(id, { hidden: true, open:id==='historyCollapse'&&initiallyOpen, value: '', innerHTML: '', listeners: {}, setAttribute(name,value){this[name]=value;}, addEventListener(name, callback) { this.listeners[name] = callback; } });
     return elements.get(id);
   };
   let requests = 0;
   const storage = { getItem: key => key.includes('Usuario') ? JSON.stringify({ rol: role }) : 'synthetic-token' };
-  const context = { document: { getElementById: get, addEventListener() {} }, localStorage: storage, sessionStorage: storage,
+  const context = { document: { getElementById: get, addEventListener() {} }, localStorage: storage, sessionStorage: storage, setInterval:()=>1, clearInterval:()=>{},
     fetch: async () => { requests++; return { ok: true, json: async () => ({ ok: true, desde: '2026-10-11', hastaExclusiva: '2026-11-11', pagina: 1, limite: 50, total: data.length, data }) }; } };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../docs/assets/js/pagos-historial.js'), 'utf8'), context);
   await new Promise(resolve => setImmediate(resolve));
-  return { get, requests };
+  return { get, get requests(){return requests;} };
 }
 
 test('interfaz oculta el historial a condóminos y no solicita datos', async () => {
@@ -179,4 +179,13 @@ test('motivo desplegable en la fila pendiente y texto escapado',async()=>{
  const result=await ui('ADMINISTRADOR',[p]);const html=result.get('historyRows').innerHTML;
  assert.match(html,/Ver motivo/);assert.match(html,/Referencia no coincide/);assert.match(html,/Avisos consultados: 0/);
  assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>/);
+});
+
+test('controles independientes: mostrar/ocultar conserva estado accesible y no consulta hasta abrir',async()=>{
+ const r=await ui('ADMINISTRADOR',[],false),panel=r.get('historyCollapse'),toggle=r.get('historyToggle');
+ assert.equal(r.requests,0);assert.equal(toggle['aria-expanded'],'false');
+ toggle.listeners.click();assert.equal(panel.open,true);assert.equal(toggle['aria-expanded'],'true');
+ panel.listeners.toggle();await new Promise(resolve=>setImmediate(resolve));assert.equal(r.requests,1);
+ toggle.listeners.click();panel.listeners.toggle();assert.equal(panel.open,false);assert.equal(toggle['aria-expanded'],'false');
+ assert.equal(r.requests,1);
 });

@@ -93,13 +93,17 @@
   $('historyRefresh').addEventListener('click', load);
   $('historyPrev').addEventListener('click', () => { if (page > 1) { page--; load(); } });
   $('historyNext').addEventListener('click', () => { page++; load(); });
-  mobile?.addEventListener?.('change',()=>{page=1;void load();});
-  const panel=$('historyCollapse');
+  const panel=$('historyCollapse'),toggle=$('historyToggle');
   let refresco=null;
+  function syncToggle(){toggle.setAttribute('aria-expanded',String(Boolean(panel.open)));}
+  toggle.addEventListener('click',()=>{panel.open=!panel.open;syncToggle();});
+  syncToggle();
+  mobile?.addEventListener?.('change',()=>{page=1;if(panel.open)void load();});
   // Evitar reemplazar los detalles que el administrador está leyendo.
   function leyendoDiagnostico(){return Boolean($('historyRows').querySelector?.('.history-diagnosis[open]'));}
   function visibleLoad(){if(panel.open!==false&&!document.hidden&&!leyendoDiagnostico())void load();}
   panel.addEventListener('toggle',()=>{
+    syncToggle();
     if(panel.open){void load();if(!refresco)refresco=setInterval(visibleLoad,15000);}
     else{revision++;clearInterval(refresco);refresco=null;}
   });

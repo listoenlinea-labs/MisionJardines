@@ -95,7 +95,10 @@
  }
  open.addEventListener('click',async()=>{
   if(modal.open)return;
-  modal.showModal();$('houseHistorySearch').focus();
+  modal.showModal();
+  // Do not open the virtual keyboard automatically on phones: keep the
+  // dialog centered and let the user choose search or the select.
+  if(!mobile.matches)$('houseHistorySearch').focus({preventScroll:true});
   const rev=++catalogRevision;
   if(catalog.length){choices();return;}
   $('houseHistoryStatus').textContent='Cargando viviendas…';
