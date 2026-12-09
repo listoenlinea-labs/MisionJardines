@@ -1,5 +1,5 @@
 'use strict';
-const cuentaOficial=require('./pagos-cuenta-oficial.service');
+const destinoAviso=require('./banco-destino-aviso.service');
 // Solo lectura. El correo bancario es evidencia secundaria: la aprobación exige
 // IMAP TLS, remitente autorizado, importe, fecha, destino y relación única.
 // Si el OCR no leyó folio, puede relacionarse por hora/minuto de la operación.
@@ -16,6 +16,8 @@ function convertirTexto(html){
   .replace(/<\/(?:p|div|tr|td|li)>|<br\s*\/?\s*>/gi,'\n')
   .replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ')
   .replace(/&amp;/gi,'&').replace(/&quot;/gi,'"')
+  .replace(/&(?:bull|middot);/gi,'*').replace(/&#(?:0*42|0*8226|0*9679|0*183);|&#x(?:0*2a|0*2022|0*25cf|0*b7);/gi,'*')
+  .replace(/&(?:ensp|emsp|thinsp);|&#(?:0*8239|0*8194|0*8195|0*8201);/gi,' ')
   .replace(/&#0*36;|&#x0*24;|&dollar;/gi,'$')
   .replace(/&[a-z]+;|&#(?:\d+|x[0-9a-f]+);/gi,' ')
   .replace(/\r/g,'').slice(0,200000);
@@ -39,7 +41,7 @@ function fechaDeAviso(text){
 // del correo reenviado. Para comparar, los segundos son opcionales.
 function horaBancaria(text){
  const s=normal(text);
- const blocks=[...s.matchAll(/\bRECIBISTE\s+DE\s+(?:OTRO\s+BANCO|OTRA\s+CUENTA)\b([\s\S]{0,600}?)\bA\s+TU\s+CUENTA\b/g)];
+ const blocks=[...s.matchAll(new RegExp('\\bRECIBISTE\\s+DE\\s+(?:OTRO\\s+BANCO|OTRA\\s+CUENTA)\\b([\\s\\S]{0,600}?)'+destinoAviso.ETIQUETA_DESTINO,'g'))];
  const found=new Set();
  for(const block of blocks){
   // Buscar únicamente la hora a continuación de la fecha de depósito.
@@ -53,7 +55,7 @@ function fechaBancaria(text){
  // El encabezado «Enviado» del reenvío no es la fecha del depósito.
  // Leer solo la sección entre el importe recibido y la cuenta receptora.
  if(!/\bRECIBISTE\s+DE\s+(?:OTRO\s+BANCO|OTRA\s+CUENTA)\b/.test(s))return '';
- const bloques=[...s.matchAll(/\bRECIBISTE\s+DE\s+(?:OTRO\s+BANCO|OTRA\s+CUENTA)\b([\s\S]{0,600}?)\bA\s+TU\s+CUENTA\b/g)];
+ const bloques=[...s.matchAll(new RegExp('\\bRECIBISTE\\s+DE\\s+(?:OTRO\\s+BANCO|OTRA\\s+CUENTA)\\b([\\s\\S]{0,600}?)'+destinoAviso.ETIQUETA_DESTINO,'g'))];
  const fechas=bloques.map(m=>fechaDeAviso(m[1]));
  if(!fechas.length||fechas.some(f=>!f))return '';
  const unicas=new Set(fechas);
@@ -141,8 +143,7 @@ function datosAviso(mensaje,config=process.env){
  // El encabezado y el importe viven en filas HTML distintas. Admitir
  // espacios/saltos entre ellos sin saltar a Comisión, Saldo u otro campo.
  const monto=montoRecibido(upper);
- const cuentas=[...new Set([...upper.matchAll(/\bA\s+TU\s+CUENTA\s*\*{2,}\s*(\d{3,4})(?!\d)/g)].map(m=>m[1]))];
- const cuenta=cuentas.length===1?cuentas[0]:'';
+ const destino=destinoAviso.extraer(upper,config);
  const fecha=fechaBancaria(upper);
  const hora=horaBancaria(upper);
  const conceptoMatch=upper.match(/\bCONCEPTO\s*[:\-]?\s*([^\n]{2,150})/);
@@ -152,7 +153,7 @@ function datosAviso(mensaje,config=process.env){
  const received=Date.parse(mensaje?.receivedDateTime||'');
  const reciente=Number.isFinite(received)&&Date.now()-received<=Math.min(14,Math.max(1,limite))*86400000
   &&received<=Date.now()+300000;
- return {autorizado,origenVerificado:autorizado?origen:null,tracking:tracking.length>=12&&tracking.length<=90?tracking:'',referencia,folio,monto,cuenta,fecha,hora,concepto,id,reciente};
+ return {autorizado,origenVerificado:autorizado?origen:null,tracking:tracking.length>=12&&tracking.length<=90?tracking:'',referencia,folio,monto,...destino,fecha,hora,concepto,id,reciente};
 }
 function coincideCuenta(detectada,esperada){
  // Cuatro dígitos visibles deben coincidir completos; nunca reducir una
@@ -163,13 +164,13 @@ function coincideCuenta(detectada,esperada){
 // distinga un identificador ausente de una fecha/cuenta no coincidente.
 // Solo devuelven booleanos: nunca valores bancarios ni datos personales.
 function chequeosAviso(pago,noticia,config=process.env){
- const cuentas=cuentaOficial.obtener(config).destinosUltimos4;
+ const destino=destinoAviso.evidenciaDestino(pago,noticia,config);
  const fechaOperacion=String(pago?.fechaOperacion||'').slice(0,10);
  return {
   autenticado:Boolean(noticia?.autorizado),
   reciente:Boolean(noticia?.reciente),
   mensaje:Boolean(noticia?.id),
-  cuenta:cuentas.some(cuenta=>coincideCuenta(noticia?.cuenta,cuenta)),
+  cuenta:destino.ok,
   fecha:Boolean(noticia?.fecha&&(noticia.fecha===fechaOperacion
    ||equivaleFechaSpei(fechaOperacion,noticia.fecha,pago?.horaOperacion)
    ||equivaleFechaSpei(noticia.fecha,fechaOperacion,pago?.horaOperacion))),
