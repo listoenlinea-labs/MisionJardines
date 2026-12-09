@@ -1,40 +1,212 @@
-/* Misión Jardines: una X circular violeta para cerrar los modales.
-   Los eventos originales de cada sección se preservan en el botón existente. */
-.mj-modal-close-panel{--mj-close-lilac:#f8f2ff;--mj-close-border:#e5d4f5;--mj-close-ink:#744a9c}
+/* Misión Jardines · X cuadrada suave, compartida por modales.
+   Solo presentación: conservar el nodo, sus listeners, estados y posición.
+   El dibujo SVG de fondo queda centrado por CSS, sin depender de la fuente. */
 .mj-modal-close-panel .mj-modal-close-control{
   position:absolute!important;top:12px!important;right:12px!important;
   left:auto!important;bottom:auto!important;transform:none!important;
-  z-index:20!important;box-sizing:border-box!important;
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  flex:none!important;width:40px!important;min-width:40px!important;
-  max-width:40px!important;height:40px!important;min-height:40px!important;
-  max-height:40px!important;padding:0!important;margin:0!important;
-  border:1px solid var(--mj-close-border)!important;border-radius:50%!important;
-  background:var(--mj-close-lilac)!important;color:var(--mj-close-ink)!important;
-  font:500 25px/1 Inter,ui-sans-serif,system-ui,sans-serif!important;
-  text-decoration:none!important;text-align:center!important;cursor:pointer!important;
-  box-shadow:0 3px 10px rgba(112,70,153,.075)!important;
-  opacity:1!important;visibility:visible!important;
-  transition:background .15s ease,border-color .15s ease,box-shadow .15s ease!important;
+  z-index:20!important;display:inline-flex!important;
+  align-items:center!important;justify-content:center!important;
 }
-.mj-modal-close-panel .mj-modal-close-control:hover{
-  background:#efe2fb!important;border-color:#cba8e8!important;
-  box-shadow:0 5px 14px rgba(112,70,153,.13)!important;
+html body :is(
+  button.mj-modal-close-control,
+  button.mj-action-close,
+  #mjGlobalSearchDialog button.mj-search-close,
+  button.mj-tour-close,
+  button.fplan-close,
+  button.mj-missing-close,
+  button.receipt-close,
+  button.dialog-close,
+  button.xbtn,
+  #mcDialog button#mcClose,
+  #eventosDetail button#eventosClose,
+  button#clubAdminDateClose,
+  button#closePendingDetail,
+  button#closePendingPhotoZoom,
+  button#closeDebtModal,
+  button#segCuotasCloseIcon,
+  :is(dialog,[role="dialog"],.modal-backdrop,.modal-overlay,.modal-shell,.edit-modal,.modal-box,.modal-content) button.close
+){
+  box-sizing:border-box!important;flex:none!important;
+  width:40px!important;min-width:40px!important;max-width:40px!important;
+  height:40px!important;min-height:40px!important;max-height:40px!important;
+  padding:0!important;margin:0!important;
+  border:1px solid #e2e7eb!important;border-radius:11px!important;
+  background-color:#f4f7f8!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 5l10 10M15 5 5 15' fill='none' stroke='%23546370' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")!important;
+  background-position:center center!important;background-repeat:no-repeat!important;
+  background-size:20px 20px!important;
+  color:#546370!important;font-size:0!important;line-height:0!important;
+  text-decoration:none!important;text-align:center!important;
+  box-shadow:none!important;transition:background-color .15s ease,border-color .15s ease!important;
 }
-.mj-modal-close-panel .mj-modal-close-control:focus-visible{
-  outline:3px solid #ba96d8!important;outline-offset:3px!important;
+html body :is(
+  button.mj-modal-close-control,
+  button.mj-action-close,
+  #mjGlobalSearchDialog button.mj-search-close,
+  button.mj-tour-close,
+  button.fplan-close,
+  button.mj-missing-close,
+  button.receipt-close,
+  button.dialog-close,
+  button.xbtn,
+  #mcDialog button#mcClose,
+  #eventosDetail button#eventosClose,
+  button#clubAdminDateClose,
+  button#closePendingDetail,
+  button#closePendingPhotoZoom,
+  button#closeDebtModal,
+  button#segCuotasCloseIcon,
+  :is(dialog,[role="dialog"],.modal-backdrop,.modal-overlay,.modal-shell,.edit-modal,.modal-box,.modal-content) button.close
+) svg{opacity:0!important}
+html body :is(
+  button.mj-modal-close-control,
+  button.mj-action-close,
+  #mjGlobalSearchDialog button.mj-search-close,
+  button.mj-tour-close,
+  button.fplan-close,
+  button.mj-missing-close,
+  button.receipt-close,
+  button.dialog-close,
+  button.xbtn,
+  #mcDialog button#mcClose,
+  #eventosDetail button#eventosClose,
+  button#clubAdminDateClose,
+  button#closePendingDetail,
+  button#closePendingPhotoZoom,
+  button#closeDebtModal,
+  button#segCuotasCloseIcon,
+  :is(dialog,[role="dialog"],.modal-backdrop,.modal-overlay,.modal-shell,.edit-modal,.modal-box,.modal-content) button.close
+):not(:disabled):not([aria-disabled="true"]):hover{
+  background-color:#fff3e5!important;border-color:#e9bd89!important;
 }
+html body :is(
+  button.mj-modal-close-control,
+  button.mj-action-close,
+  #mjGlobalSearchDialog button.mj-search-close,
+  button.mj-tour-close,
+  button.fplan-close,
+  button.mj-missing-close,
+  button.receipt-close,
+  button.dialog-close,
+  button.xbtn,
+  #mcDialog button#mcClose,
+  #eventosDetail button#eventosClose,
+  button#clubAdminDateClose,
+  button#closePendingDetail,
+  button#closePendingPhotoZoom,
+  button#closeDebtModal,
+  button#segCuotasCloseIcon,
+  :is(dialog,[role="dialog"],.modal-backdrop,.modal-overlay,.modal-shell,.edit-modal,.modal-box,.modal-content) button.close
+):not(:disabled):not([aria-disabled="true"]):focus-visible{
+  outline:2px solid #b76a18!important;outline-offset:3px!important;
+}
+html body :is(
+  button.mj-modal-close-control,
+  button.mj-action-close,
+  #mjGlobalSearchDialog button.mj-search-close,
+  button.mj-tour-close,
+  button.fplan-close,
+  button.mj-missing-close,
+  button.receipt-close,
+  button.dialog-close,
+  button.xbtn,
+  #mcDialog button#mcClose,
+  #eventosDetail button#eventosClose,
+  button#clubAdminDateClose,
+  button#closePendingDetail,
+  button#closePendingPhotoZoom,
+  button#closeDebtModal,
+  button#segCuotasCloseIcon,
+  :is(dialog,[role="dialog"],.modal-backdrop,.modal-overlay,.modal-shell,.edit-modal,.modal-box,.modal-content) button.close
+):is(:disabled,[aria-disabled="true"]){cursor:not-allowed!important;opacity:.5!important}
 .mj-modal-close-panel .mj-modal-close-heading{
   padding-right:48px!important;min-height:42px!important;
 }
 @media(max-width:600px){
-  .mj-modal-close-panel .mj-modal-close-control{
+  html body :is(
+  button.mj-modal-close-control,
+  button.mj-action-close,
+  #mjGlobalSearchDialog button.mj-search-close,
+  button.mj-tour-close,
+  button.fplan-close,
+  button.mj-missing-close,
+  button.receipt-close,
+  button.dialog-close,
+  button.xbtn,
+  #mcDialog button#mcClose,
+  #eventosDetail button#eventosClose,
+  button#clubAdminDateClose,
+  button#closePendingDetail,
+  button#closePendingPhotoZoom,
+  button#closeDebtModal,
+  button#segCuotasCloseIcon,
+  :is(dialog,[role="dialog"],.modal-backdrop,.modal-overlay,.modal-shell,.edit-modal,.modal-box,.modal-content) button.close
+){
     width:38px!important;min-width:38px!important;max-width:38px!important;
     height:38px!important;min-height:38px!important;max-height:38px!important;
-    top:11px!important;right:11px!important;
   }
+  .mj-modal-close-panel .mj-modal-close-control{top:11px!important;right:11px!important}
   .mj-modal-close-panel .mj-modal-close-heading{padding-right:44px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .mj-modal-close-panel .mj-modal-close-control{transition:none!important}
+  html body :is(
+  button.mj-modal-close-control,
+  button.mj-action-close,
+  #mjGlobalSearchDialog button.mj-search-close,
+  button.mj-tour-close,
+  button.fplan-close,
+  button.mj-missing-close,
+  button.receipt-close,
+  button.dialog-close,
+  button.xbtn,
+  #mcDialog button#mcClose,
+  #eventosDetail button#eventosClose,
+  button#clubAdminDateClose,
+  button#closePendingDetail,
+  button#closePendingPhotoZoom,
+  button#closeDebtModal,
+  button#segCuotasCloseIcon,
+  :is(dialog,[role="dialog"],.modal-backdrop,.modal-overlay,.modal-shell,.edit-modal,.modal-box,.modal-content) button.close
+){transition:none!important}
+}
+@media(forced-colors:active){
+  html body :is(
+  button.mj-modal-close-control,
+  button.mj-action-close,
+  #mjGlobalSearchDialog button.mj-search-close,
+  button.mj-tour-close,
+  button.fplan-close,
+  button.mj-missing-close,
+  button.receipt-close,
+  button.dialog-close,
+  button.xbtn,
+  #mcDialog button#mcClose,
+  #eventosDetail button#eventosClose,
+  button#clubAdminDateClose,
+  button#closePendingDetail,
+  button#closePendingPhotoZoom,
+  button#closeDebtModal,
+  button#segCuotasCloseIcon,
+  :is(dialog,[role="dialog"],.modal-backdrop,.modal-overlay,.modal-shell,.edit-modal,.modal-box,.modal-content) button.close
+){background-image:none!important;background-color:ButtonFace!important;
+    color:ButtonText!important;border-color:ButtonText!important;font-size:24px!important;line-height:1!important}
+  html body :is(
+  button.mj-modal-close-control,
+  button.mj-action-close,
+  #mjGlobalSearchDialog button.mj-search-close,
+  button.mj-tour-close,
+  button.fplan-close,
+  button.mj-missing-close,
+  button.receipt-close,
+  button.dialog-close,
+  button.xbtn,
+  #mcDialog button#mcClose,
+  #eventosDetail button#eventosClose,
+  button#clubAdminDateClose,
+  button#closePendingDetail,
+  button#closePendingPhotoZoom,
+  button#closeDebtModal,
+  button#segCuotasCloseIcon,
+  :is(dialog,[role="dialog"],.modal-backdrop,.modal-overlay,.modal-shell,.edit-modal,.modal-box,.modal-content) button.close
+) svg{opacity:1!important}
 }

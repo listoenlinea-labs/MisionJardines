@@ -12,6 +12,8 @@ on:
       - "docs/pagos.html"
       - "docs/assets/js/pagos.js"
       - "docs/assets/js/action-dialogs.js"
+      - "docs/assets/css/modal-close-ui.css"
+      - "docs/assets/js/site-sidebar.js"
       - "docs/assets/js/verificacion-cuentas.js"
       - "docs/assets/js/finanzas-*.js"
       - "docs/assets/js/casa-club*.js"
@@ -39,6 +41,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Estilo compartido de cierre de modales
+        run: node --test backend/test/modal-close-square.test.js
       - name: Calendario comunitario (recurrencia, privacidad y roles)
         run: |
           node --check docs/assets/js/calendario-comunidad.js

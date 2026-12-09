@@ -247,7 +247,7 @@
       const link = document.createElement('link');
       link.id = 'mjModalCloseStyles';
       link.rel = 'stylesheet';
-      link.href = 'assets/css/modal-close-ui.css?v=20261021-purple-x';
+      link.href = 'assets/css/modal-close-ui.css?v=20261208-square';
       document.head.appendChild(link);
     }
     if (!document.getElementById('mjModalCloseScript')) {
