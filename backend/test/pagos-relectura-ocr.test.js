@@ -71,7 +71,7 @@ test('el modal expone etapas del OCR, banco, errores inline y sondeo automático
  assert.match(js,/retryFeedback/);
  assert.match(js,/receiptDetailsPolling/);
  assert.match(html,/receipt-retry-spinner/);
- assert.match(bank,/if\(datosReintento\(pago\.verificacionBancaria\)\.etapa==='REINTENTO_OCR'\)continue/);
+ assert.match(bank,/if\(datosReintento\(pago\.verificacionBancaria\)\.etapa==='REINTENTO_OCR'\)\{\s*require\('\.\/pagos-relectura-ocr\.service'\)\.programarRelectura\(pago\.id\);\s*continue;/);
 });
 
 test('no exige nombre ni cuenta de destino de la imagen para relectura cuando los datos se comprueban',async t=>{

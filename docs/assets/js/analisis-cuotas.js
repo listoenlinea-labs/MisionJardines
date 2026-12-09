@@ -4088,6 +4088,7 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
  // Seguimiento bancario independiente de los totales contables.
  let pendingBankRows=[],bankSummaryBusy=false,bankSummaryReady=false,bankNeedsFinanceRefresh=false;
  const reviewDialog=$('financeBankReviewModal');
+ const bankSyncStatus=$('financeBankSyncStatus');
  let reviewId=null,reviewBusy=false,reviewEpoch=0;
  function pendingBankFor(h){
   if(activeConcept!=='MANTENIMIENTO'||Number(h.saldoPendiente)<=0)return [];
@@ -4107,12 +4108,16 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
    if(!Array.isArray(rows))throw Error('Respuesta inválida.');
    const before=JSON.stringify(pendingBankRows),after=JSON.stringify(rows);
    if(bankSummaryReady&&pendingBankRows.some(p=>!rows.some(q=>String(q.id)===String(p.id))))bankNeedsFinanceRefresh=true;
-   pendingBankRows=rows;bankSummaryReady=true;
+   pendingBankRows=rows;bankSummaryReady=true;bankSyncStatus.hidden=true;
    if(bankNeedsFinanceRefresh&&!$('updateFinance').disabled&&!window.MJDialogs?.isOpen?.()&&!document.querySelector('.finance-pay-overlay:not([hidden]),#financeProjectRulesModal:not([hidden]),#financeProjectBulkModal:not([hidden])')){
     // Recargar datos, no la página; solo el servidor determina saldo y PAGADO.
     if(await load())bankNeedsFinanceRefresh=false;
    }else if(before!==after&&activeConcept==='MANTENIMIENTO')renderHouses();
-  }catch(_){/* Conservar los últimos estados si la red falla. */}
+  }catch(e){
+   // No confundir un error del endpoint con ausencia de comprobantes.
+   bankSyncStatus.hidden=false;
+   bankSyncStatus.textContent=(bankSummaryReady?'No se pudo actualizar la revisión bancaria. Se muestran los últimos datos conocidos. ':'No se pudo consultar si existen comprobantes en revisión. Los estados de pago aún no incluyen el seguimiento bancario. ')+e.message;
+  }
   finally{bankSummaryBusy=false;}
  }
  function bankReviewSteps(p){

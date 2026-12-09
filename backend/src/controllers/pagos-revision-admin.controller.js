@@ -13,8 +13,12 @@ function seguro(pago){
 }
 async function listar(req,res){
  try{
-  const rows=await PagoReportado.findAll({where:{tipoPago:'MANTENIMIENTO',estatus:'PENDIENTE_VALIDACION'},attributes:['id','casaId','fechaOperacion','monto'],order:[['id','ASC']]});
-  return respuesta(res,rows.map(p=>p.toJSON()));
+  const rows=await PagoReportado.findAll({where:{tipoPago:'MANTENIMIENTO',estatus:'PENDIENTE_VALIDACION'},attributes:['id','casaId','fechaOperacion','monto','aplicacionCuotas'],order:[['id','ASC']]});
+  return respuesta(res,rows.flatMap(row=>{
+   const {aplicacionCuotas,...p}=row.toJSON();
+   const reparto=require('../services/pagos-reparto-datos').resumen(aplicacionCuotas);
+   return reparto.length?reparto.map(d=>({...p,casaId:d.casaId,monto:d.monto})): [p];
+  }));
  }catch(e){return error(res,e);}
 }
 async function buscar(req){const id=idValido(req.params.id);if(!id)return null;return PagoReportado.findOne({where:{id,tipoPago:'MANTENIMIENTO'},attributes:attrs});}

@@ -15,3 +15,8 @@ test('revisión visual no acredita pagos ni sustituye el saldo',()=>{
  const ctrl=read('backend/src/controllers/pagos-revision-admin.controller.js');
  assert.doesNotMatch(ctrl,/confirmarPagoDesdeBanco|\.create\(|\.destroy\(/);
 });
+
+test('la falla de consulta bancaria no se oculta detrás de los estados contables',()=>{
+ const js=read('docs/assets/js/analisis-cuotas.js');const html=read('docs/analisis-cuotas.html');
+ assert.match(js,/bankSyncStatus\.hidden=false/);assert.match(html,/id="financeBankSyncStatus"/);
+});
