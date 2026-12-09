@@ -374,13 +374,19 @@ let expensePage=1;
   ];
   $('financialSummary').innerHTML=financialCards.slice(0,4).map(([n,v],i)=>downloadableFinancialCard(n,v,['padron','pagadas','pendientes','historicas'][i])).join('');
   $('financialSecondary').innerHTML=financialCards.slice(4).map(([n,v])=>financialCard(n,v)).join('');
-  $('financeDonut').style.setProperty('--percent',porcentajePagado+'%');
-  $('financeDonutText').innerHTML=esc(porcentajePagado.toFixed(2))+'%<small>Con pago registrado</small>';
-  $('financeLegend').innerHTML='<div>Con pago <b>'+conPago+'</b></div><div>Sin pago registrado <b>'+sinPago+'</b></div><div>Total <b>'+houses+'</b></div>';
+  // Cumplimiento: misma población y mismo criterio PAGADO que el desglose por calle.
+  // Un abono registrado no equivale a liquidar el período. Las tarjetas de
+  // ingresos/abonos conservan su semántica independiente.
+  const pagadas=Number(data.pagadas||0);
+  const pendientes=houses-pagadas;
+  const porcentajeCumplimiento=houses?Math.round(pagadas*10000/houses)/100:0;
+  $('financeDonut').style.setProperty('--percent',porcentajeCumplimiento+'%');
+  $('financeDonutText').innerHTML=esc(porcentajeCumplimiento.toFixed(2))+'%<small>Pagadas</small>';
+  $('financeLegend').innerHTML='<div>Pagadas <b>'+pagadas+'</b></div><div>Pendientes <b>'+pendientes+'</b></div><div>Total <b>'+houses+'</b></div>';
   $('financeStreetChart').innerHTML=data.calles.length?data.calles.map(c=>bar(c.calle,c.porcentaje,100,false,c.pagadas+'/'+c.total)).join(''):'Sin datos';
   const padronNote=$('financePadronNote');
   if(padronNote){padronNote.textContent=data.avisoPadron||'';padronNote.hidden=!data.avisoPadron;}
-  document.querySelector('#financeCompliancePanel h2').textContent='Casas que pagaron';
+  document.querySelector('#financeCompliancePanel h2').textContent='Casas con cuota pagada';
   document.querySelector('#financeStreetPanel h2').textContent='Porcentaje de viviendas pagadas';
  }
  function renderProjectDashboard(project){
