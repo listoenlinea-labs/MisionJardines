@@ -2,6 +2,7 @@
 const { Casa, Cuota } = require('../models');
 const { filtrarViviendasVisibles } = require('../services/viviendas-visibles.service');
 const { calcularAdeudoVivienda } = require('../services/adeudo-vivienda-analisis.service');
+const {adeudoVencido}=require('../services/morosidad-corte-seguridad.service');
 const { tarifaParaCasa } = require('../services/tarifa-mantenimiento.service');
 const { fechaMexico } = require('../services/vigencia-calculo');
 // El corte de Seguridad es distinto del cumplimiento mensual de Finanzas.
@@ -11,7 +12,6 @@ function resumenVivienda(casa, registros, fecha=new Date()) {
   const hoy = fechaMexico(fecha);
   const anio = Number(hoy.slice(0,4));
   const mes = Number(hoy.slice(5,7));
-  const dia=Number(hoy.slice(8,10));
 
   // La misma fuente de deuda que usa Análisis de cuotas y Pagos.
   // No se decide morosidad por una cuota histórica aislada ni por el C3.
@@ -22,11 +22,7 @@ function resumenVivienda(casa, registros, fecha=new Date()) {
   // Hasta el día 10 inclusive solamente las mensualidades anteriores
   // están vencidas. Usar el corte previo evita que un abono del mes actual
   // oculte una deuda anterior. No tocar el cálculo de Análisis de cuotas.
-  const corteVencido=dia<=10?new Date(Date.UTC(anio,mes-1,0)).toISOString().slice(0,10):hoy;
-  const vencido=dia<=10?calcularAdeudoVivienda(registros,{
-    anio:Number(corteVencido.slice(0,4)),mes:Number(corteVencido.slice(5,7)),hoy:corteVencido,
-    tarifa:tarifaParaCasa(casa),exencionesRecargo:casa.exencionesRecargo||[]
-  }):adeudo;
+  const vencido=adeudoVencido(registros,hoy,tarifaParaCasa(casa),casa.exencionesRecargo||[],adeudo);
   const estado=Number(vencido.saldoPendiente)>0?'DEUDOR':'AL_CORRIENTE';
 
   let fechaUltima=null;

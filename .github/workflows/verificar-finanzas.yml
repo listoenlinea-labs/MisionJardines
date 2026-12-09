@@ -102,7 +102,7 @@ jobs:
           node --check backend/src/services/casa-club-recordatorio-pago.service.js
           node --test backend/test/casa-club-recordatorio-pago.test.js
       - name: Diálogos de acción compartidos
-        run: node --test backend/test/action-dialogs.test.js backend/test/action-dialogs-concurrency.test.js backend/test/abono-boton-warning-20261209.test.js
+        run: node --test backend/test/action-dialogs.test.js backend/test/action-dialogs-concurrency.test.js backend/test/abono-boton-warning-20261209.test.js backend/test/abono-corte-dia10-20261209.test.js
       - name: Sintaxis de módulos de confirmación
         run: |
           for file in docs/assets/js/{action-dialogs,analisis-cuotas,verificacion-cuentas,finanzas-plan,finanzas-casa-club-conceptos,casa-club,casa-club-rojas-admin,seguridad-tarjetas-rojas,google-sheets-historicos}.js; do node --check "$file" || exit 1; done
