@@ -527,7 +527,16 @@
   #manualReceiptsModal .manual-receipt-view-buttons{display:flex;gap:8px;flex-wrap:wrap}
   #manualReceiptsModal #manualReceiptPdfPreview{width:100%;height:min(63dvh,680px);border:1px solid #dce3ef;border-radius:10px;background:white}
   @media(max-width:670px){
-    .finance-manual-trigger{width:100%;margin:0}
+    /* Solo móvil: ambas acciones en una fila, con altura común y texto adaptable. */
+    .finance-manual-heading > .finance-plan-top-actions{
+      display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);
+      width:100%;min-width:0;gap:8px;align-items:stretch
+    }
+    .finance-manual-heading > .finance-plan-top-actions > button{
+      box-sizing:border-box;width:100%;min-width:0;min-height:45px;
+      margin:0;padding:10px 8px;white-space:normal;overflow-wrap:anywhere;
+      line-height:1.3;text-align:center
+    }
     #manualReceiptsModal{padding:0;align-items:stretch;place-items:stretch}
     #manualReceiptsModal .manual-receipt-dialog{width:100%;max-height:100dvh;height:100dvh;border-radius:0;padding:14px 13px}
     #manualReceiptsModal .manual-receipt-section{grid-template-columns:minmax(0,1fr);padding:12px;gap:11px}
