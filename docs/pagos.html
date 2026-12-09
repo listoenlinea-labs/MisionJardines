@@ -1197,7 +1197,7 @@
   <link rel="stylesheet" href="assets/css/pagos-reparto.css?v=20261026-reparto">
 <link rel="stylesheet" href="assets/css/button-interaction.css?v=20261203-lov">
   <link id="mjModalCloseStyles" rel="stylesheet" href="assets/css/modal-close-ui.css?v=20261208-square">
-  <link rel="stylesheet" href="assets/css/pagos-historial-vivienda.css?v=20261209-modal-centrado">
+  <link rel="stylesheet" href="assets/css/pagos-historial-vivienda.css?v=20261209-filtros-lov">
 </head>
 
 <body class="payments-v2">
@@ -1518,17 +1518,21 @@
   <dialog id="houseHistoryModal" class="house-history-modal" aria-labelledby="houseHistoryTitle">
     <div class="house-history-head"><div><span class="eyebrow">CONSULTA ADMINISTRATIVA</span><h2 id="houseHistoryTitle">Historial por vivienda</h2><p>Consulta recibos, comprobantes originales y posibles duplicados.</p></div><button id="houseHistoryClose" type="button" class="mj-modal-close-control" aria-label="Cerrar" autofocus>×</button></div>
     <div class="house-history-body">
-      <div class="house-history-filters"><label>Buscar calle, casa o residente<input id="houseHistorySearch" type="search" placeholder="Ej. Jardines 241" autocomplete="off"></label><label>Vivienda<select id="houseHistorySelect"><option value="">Selecciona una vivienda</option></select></label></div>
+      <div class="house-history-filters">
+        <label>Buscar calle, casa o residente<input id="houseHistorySearch" type="search" placeholder="Ej. Jardines 241" autocomplete="off"></label>
+        <div class="house-lov" id="houseHistorySelectLov"><label id="houseHistorySelectLabel" for="houseHistorySelect">Vivienda</label><select id="houseHistorySelect"><option value="">Selecciona una vivienda</option></select></div>
+        <div class="house-lov" id="houseHistoryStateLov"><label id="houseHistoryStateLabel" for="houseHistoryState">Estado</label><select id="houseHistoryState"><option value="">Todos</option><option value="VALIDADO">Pagado</option><option value="PENDIENTE_VALIDACION">En revisión</option><option value="RECHAZADO">Rechazado</option><option value="duplicados">Posibles duplicados</option></select></div>
+      </div>
+      <div class="house-history-tools"><p id="houseHistoryStatus" role="status" aria-live="polite">Selecciona una vivienda.</p><button type="button" id="houseHistoryRefresh" class="house-history-trigger" disabled>Actualizar ↻</button></div>
       <div class="house-history-summary" id="houseHistorySummary" hidden></div>
-      <div class="house-history-tools"><label>Estado<select id="houseHistoryState"><option value="">Todos</option><option value="VALIDADO">Pagado</option><option value="PENDIENTE_VALIDACION">En revisión</option><option value="RECHAZADO">Rechazado</option><option value="duplicados">Posibles duplicados</option></select></label><button type="button" id="houseHistoryRefresh" class="house-history-trigger" disabled>Actualizar ↻</button></div>
-      <p id="houseHistoryStatus" role="status" aria-live="polite">Selecciona una vivienda.</p>
       <div id="houseHistoryList" class="house-history-list"></div>
       <div class="history-pages" id="houseHistoryPager" hidden><button type="button" id="houseHistoryPrev" class="btn admin-refresh">Anterior</button><span id="houseHistoryPage"></span><button type="button" id="houseHistoryNext" class="btn admin-refresh">Siguiente</button></div>
       <section id="houseHistoryDocument" class="house-history-document" hidden aria-labelledby="houseHistoryDocTitle"><div class="house-history-doc-head"><h3 id="houseHistoryDocTitle">Documento</h3><button id="houseHistoryDocClose" type="button" class="house-history-trigger">Cerrar documento</button></div><p id="houseHistoryDocStatus" role="status"></p><img id="houseHistoryImage" alt="Comprobante original del residente" hidden><a id="houseHistoryDownload" class="btn admin-refresh" hidden download>Descargar documento</a></section>
     </div>
   </dialog>
   <script src="assets/js/pagos-historial.js?v=20261209-toolbar"></script>
-  <script src="assets/js/pagos-historial-vivienda.js?v=20261209-modal-centrado"></script>
+  <script src="assets/js/pagos-historial-lov.js?v=20261209"></script>
+  <script src="assets/js/pagos-historial-vivienda.js?v=20261209-filtros-lov"></script>
 
   <script src="assets/js/site-sidebar.js?v=20261208-calendario"></script>
 </body>

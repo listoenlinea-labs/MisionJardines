@@ -39,3 +39,26 @@ test('toolbar alineada con controles hermanos y modal centrado sin header global
  assert.match(css,/rotate\(180deg\)/);
  assert.match(js,/if\(!mobile.matches\).*focus\(\{preventScroll:true\}\)/);
 });
+
+test('filtros del modal comparten una fila en escritorio, una columna en móvil y actualizar se oculta solo en móvil',()=>{
+ const read=p=>fs.readFileSync(path.resolve(__dirname,'../..',p),'utf8');
+ const html=read('docs/pagos.html'),css=read('docs/assets/css/pagos-historial-vivienda.css');
+ const filters=html.slice(html.indexOf('<div class="house-history-filters">'),html.indexOf('<div class="house-history-tools">'));
+ assert.match(filters,/id="houseHistorySearch"[\s\S]*id="houseHistorySelect"[\s\S]*id="houseHistoryState"/);
+ assert.match(css,/grid-template-columns:minmax\(0,1.05fr\) minmax\(0,1.25fr\) minmax\(0,.75fr\)/);
+ assert.match(css,/@media\(max-width:700px\)\{[\s\S]*?house-history-filters\{grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/#houseHistoryModal #houseHistoryRefresh\{display:none!important\}/);
+});
+test('LOV ordena por calle mostrada y número natural, sin mutar catálogo',()=>{
+ const {ordenar}=require('../../docs/assets/js/pagos-historial-lov.js');
+ const input=[{id:1,calle:'Valle de México',numero:'3614'},{id:2,calle:'Gardenias',numero:'10'},{id:3,calle:'Gardenias',numero:'2'},{id:4,calle:'Atotonilco',numero:'752'}];
+ assert.deepEqual(ordenar(input).map(x=>x.id),[4,3,2,1]);assert.equal(input[0].id,1);
+});
+test('LOV local conserva select y eventos, limita altura y no solicita red',()=>{
+ const read=p=>fs.readFileSync(path.resolve(__dirname,'../..',p),'utf8');
+ const js=read('docs/assets/js/pagos-historial-lov.js'),css=read('docs/assets/css/pagos-historial-vivienda.css'),main=read('docs/assets/js/pagos-historial-vivienda.js');
+ assert.match(js,/select\.value=o\.value/);assert.match(js,/dispatchEvent\(new Event\('change'/);
+ assert.match(js,/aria-activedescendant/);assert.match(js,/e\.key==='Escape'/);assert.match(js,/modal\.addEventListener\('cancel'/);
+ assert.match(js,/textContent=parts\.shift\(\)/);assert.doesNotMatch(js,/fetch\(/);
+ assert.match(css,/max-height: min\(244px,35dvh\)/);assert.match(main,/catalog=lov\?lov\.ordenar\(rows\):rows/);assert.match(main,/syncLov\(\)/);
+});

@@ -11,6 +11,15 @@
  const money=v=>Number(v||0).toLocaleString('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:2});
  const mobile=matchMedia('(max-width:700px)');
  let catalog=[],records=[],casaId='',page=1,revision=0,docRevision=0,docUrl=null,catalogRevision=0;
+ const lov=window.MJHouseHistoryLov;
+ const dropdowns=[];
+ if(lov){
+  for(const id of ['houseHistorySelect','houseHistoryState']){
+   dropdowns.push(lov.crear($(id),$(id+'Lov'),$(id+'Label'),modal,()=>dropdowns.forEach(d=>d.close())));
+  }
+ }
+ function syncLov(){dropdowns.forEach(d=>d.sync());}
+ function closeLov(){dropdowns.forEach(d=>d.close());}
  async function request(path){
   const res=await fetch(API+'/pagos/historial-viviendas'+path,{headers:headers(),cache:'no-store'});
   if(!res.ok){let msg='No se pudo consultar la información.';try{msg=(await res.json()).message||msg;}catch(_){}throw Error(msg);}
@@ -25,6 +34,7 @@
   if(matches.some(c=>String(c.id)===selected))$('houseHistorySelect').value=selected;
   else if(matches.length===1){$('houseHistorySelect').value=String(matches[0].id);void loadHouse();}
   else if(casaId){void loadHouse();}
+  syncLov();
  }
  function closeDoc(){
   docRevision++;if(docUrl)URL.revokeObjectURL(docUrl);docUrl=null;
@@ -102,10 +112,10 @@
   const rev=++catalogRevision;
   if(catalog.length){choices();return;}
   $('houseHistoryStatus').textContent='Cargando viviendas…';
-  try{const rows=await json('');if(rev!==catalogRevision||!modal.open)return;catalog=rows;choices();$('houseHistoryStatus').textContent='Selecciona una vivienda.';}catch(e){if(rev===catalogRevision)$('houseHistoryStatus').textContent=e.message;}
+  try{const rows=await json('');if(rev!==catalogRevision||!modal.open)return;catalog=lov?lov.ordenar(rows):rows;choices();if(!casaId)$('houseHistoryStatus').textContent='Selecciona una vivienda.';}catch(e){if(rev===catalogRevision)$('houseHistoryStatus').textContent=e.message;}
  });
  $('houseHistoryClose').addEventListener('click',()=>modal.close());
- modal.addEventListener('close',()=>{revision++;catalogRevision++;closeDoc();records=[];casaId='';$('houseHistorySearch').value='';$('houseHistorySelect').value='';$('houseHistoryState').value='';$('houseHistoryList').innerHTML='';$('houseHistoryPager').hidden=true;$('houseHistorySummary').hidden=true;$('houseHistoryRefresh').disabled=true;$('houseHistoryStatus').textContent='Selecciona una vivienda.';});
+ modal.addEventListener('close',()=>{revision++;catalogRevision++;closeLov();closeDoc();records=[];casaId='';$('houseHistorySearch').value='';$('houseHistorySelect').value='';$('houseHistoryState').value='';syncLov();$('houseHistoryList').innerHTML='';$('houseHistoryPager').hidden=true;$('houseHistorySummary').hidden=true;$('houseHistoryRefresh').disabled=true;$('houseHistoryStatus').textContent='Selecciona una vivienda.';});
  $('houseHistorySearch').addEventListener('input',choices);
  $('houseHistorySelect').addEventListener('change',loadHouse);
  $('houseHistoryRefresh').addEventListener('click',loadHouse);
