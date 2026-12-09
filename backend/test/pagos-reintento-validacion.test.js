@@ -91,3 +91,13 @@ test('actualizar un reporte pendiente con lectura incierta relee el original y n
  const r=await solicitarActualizacionPendiente({pagoId:32,casaId:738,ahora:new Date('2026-10-26T23:02:00Z')});
  assert.equal(r.releer,true);assert.equal(pago.estatus,'PENDIENTE_VALIDACION');assert.equal(pago.verificacionBancaria.etapa,'REINTENTO_OCR');assert.equal(pago.verificacionBancaria.horaNoInformada,true);assert.equal(relectura.programarRelectura.mock.callCount(),1);
 });
+
+test('reintento administrativo de mantenimiento con CPO guardado consulta Titan sin repetir OCR',async t=>{
+ stub(t);const worker=require('../src/services/banco-correo-worker.service');
+ t.mock.method(worker,'programarRevision',()=>{});
+ const pago=row({tipoPago:'MANTENIMIENTO',folioOperacion:'CP0123456789012',estatus:'PENDIENTE_VALIDACION',identificadoresVerificados:{revisionManual:true},verificacionBancaria:{etapa:'DATOS_INCOMPLETOS',horaNoInformada:true}});
+ t.mock.method(PagoReportado,'findOne',async()=>pago);
+ const r=await solicitarActualizacionPendiente({pagoId:32,casaId:738,administracion:true,ahora:new Date('2026-10-26T23:02:00Z')});
+ assert.equal(r.releer,false);assert.equal(pago.verificacionBancaria.etapa,'REINTENTO_TITAN');
+ assert.equal(pago.estatus,'PENDIENTE_VALIDACION');assert.equal(worker.programarRevision.mock.callCount(),1);assert.equal(relectura.programarRelectura.mock.callCount(),0);
+});

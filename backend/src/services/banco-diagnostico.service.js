@@ -3,6 +3,7 @@
 // Solo un aviso de REMITENTE AUTORIZADO y enlazado por identificador del MISMO tipo puede causar
 // un rechazo automático por discrepancia material. La falta de correo NO es prueba de fraude.
 const banco=require('./banco-correo.service');
+const rastreoCompleto=require('./banco-rastreo-completo.service');
 const destinoAviso=require('./banco-destino-aviso.service');
 const ids=require('./identificadores-bancarios.service');
 const {equivaleFechaSpei}=require('./fecha-operativa-spei.service');
@@ -31,7 +32,28 @@ function coincidenciasCompletas(pago,autenticados=[]){
 }
 function evaluar(pago,avisos,autenticados){
  const base={avisosConsultados:avisos.length,avisosAutenticados:autenticados.length};
- if(pago?.identificadoresVerificados?.revisionManual===true)return resultado('DATOS_INCOMPLETOS','El comprobante está guardado. La lectura requiere revisión; no se acreditará automáticamente hasta comprobar los datos.',base);
+ // Un rastreo explícito permite consultar el banco aun si OCR quedó pendiente.
+ if(rastreoCompleto.elegible(pago)){
+  const completos=coincidenciasCompletas(pago,autenticados);
+  const exactos=completos.filter(a=>rastreoCompleto.evaluar(pago,a).ok);
+  if(exactos.length&&completos.length>1)return resultado('COINCIDENCIA_AMBIGUA','Más de un aviso cumple las verificaciones. No se reutilizará un depósito.',{...base,coincidencias:completos.length});
+  if(exactos.length===1)return resultado('COINCIDENCIA_VERIFICADA',
+   'Se cotejó el rastreo SPEI completo con un aviso único del remitente autorizado: importe, cuenta destino, titular y fecha compatibles. No fue necesario repetir el OCR.',
+   {...base,coincidencias:1,metodoVinculo:'RASTREO_COMPLETO_TITAN',metodoDestino:'TERMINACION_Y_TITULAR',
+    verificaciones:rastreoCompleto.evaluar(pago,exactos[0]).checks,
+    fechaAviso:exactos[0].fecha,fechaReporte:fecha(pago)});
+  if(pago?.identificadoresVerificados?.revisionManual===true&&autenticados.length){
+   const relacionados=autenticados.filter(a=>rastreoCompleto.clave(a.tracking)===rastreoCompleto.clave(pago.folioOperacion));
+   if(relacionados.length===1){
+    const checks=rastreoCompleto.evaluar(pago,relacionados[0]).checks;
+    const motivos=Object.entries(checks).filter(([,v])=>!v).map(([k])=>({identificador:'rastreo',importe:'importe',fecha:'fecha u hora de carga',destino:'cuenta destino o titular'}[k]));
+    return resultado('DATOS_INCOMPLETOS','Se encontró el rastreo completo en Titan, pero falta comprobar: '+(motivos.join(', ')||'identidad del aviso')+'. No se acreditó el depósito.',{...base,coincidencias:1,verificaciones:checks});
+   }
+   if(relacionados.length>1)return resultado('COINCIDENCIA_AMBIGUA','Hay varios avisos con el mismo rastreo; no se acreditó.',{...base,coincidencias:relacionados.length});
+   return resultado('SIN_COINCIDENCIA','Se consultó Titan a pesar del OCR inconcluso, pero ningún aviso reciente del remitente autorizado contiene el rastreo completo reportado.',{...base,codigoError:'CORREO_NO_ENCONTRADO'});
+  }
+ }
+ if(pago?.identificadoresVerificados?.revisionManual===true&&!rastreoCompleto.elegible(pago))return resultado('DATOS_INCOMPLETOS','El comprobante está guardado. La lectura requiere revisión; no se acreditará automáticamente hasta comprobar los datos.',base);
  if(!avisos.length)return resultado('BUZON_SIN_AVISOS',
   'Se consultó Titan, pero todavía no hay notificaciones bancarias recientes para cotejar este comprobante.',base);
  if(!autenticados.length)return resultado('SIN_AUTENTICACION',
