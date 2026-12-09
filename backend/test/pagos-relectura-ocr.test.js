@@ -20,6 +20,9 @@ const base=()=>({
 const extraido={referencia:'0910260',claveRastreo:'',folio:'',amount:'10.00',date:'2026-10-26',time:'17:53:00'};
 function stub(t,pago,ext=extraido){
  const changes=[];
+ // La bitácora usa transacción real en producción; aislarla en esta prueba unitaria.
+ const bitacora=require('../src/services/pagos-bitacora-validacion.service');
+ t.mock.method(bitacora,'actualizarPendiente',async(id,data,codigo,origen)=>{changes.push({data,options:{id,codigo,origen}});return 1;});
  t.mock.method(PagoReportado,'findByPk',async()=>pago);
  t.mock.method(PagoReportado,'update',async(data,options)=>{
    changes.push({data,options});
@@ -71,10 +74,20 @@ test('el modal expone etapas del OCR, banco, errores inline y sondeo automático
  assert.match(js,/retryFeedback/);
  assert.match(js,/receiptDetailsPolling/);
  assert.match(html,/receipt-retry-spinner/);
- assert.match(bank,/if\(datosReintento\(pago\.verificacionBancaria\)\.etapa==='REINTENTO_OCR'\)continue/);
+ assert.match(bank,/if\(datosReintento\(pago\.verificacionBancaria\)\.etapa==='REINTENTO_OCR'\)\{\s*require\('\.\/pagos-relectura-ocr\.service'\)\.programarRelectura\(pago\.id\);\s*continue;/);
 });
 
 test('no exige nombre ni cuenta de destino de la imagen para relectura cuando los datos se comprueban',async t=>{
  const changes=stub(t,base());
  const result=await releerComprobante(32);assert.equal(result.etapa,'REINTENTO_TITAN');assert.equal(changes[0].data.identificadoresVerificados.revisionManual,undefined);
+});
+
+test('si OCR no concluye pero el rastreo completo está guardado, consulta Titan sin acreditar ni alterar importe',async t=>{
+ const changes=stub(t,{...base(),tipoPago:'MANTENIMIENTO',folioOperacion:'CP0123456789012'},{...extraido,amount:'20.00'});
+ const result=await releerComprobante(32);
+ assert.equal(result.etapa,'REINTENTO_TITAN');
+ assert.equal(changes[0].data.estatus,undefined);
+ assert.equal(changes[0].data.monto,undefined);
+ assert.equal(changes[0].data.identificadoresVerificados.revisionManual,true);
+ assert.equal(bankWorker.programarRevision.mock.callCount(),1);
 });
