@@ -4,6 +4,7 @@
 const sequelize=require('../config/database');
 const {PagoReportado}=require('../models');
 const banco=require('./banco-correo.service');
+const rastreoCompleto=require('./banco-rastreo-completo.service');
 
 const MAX_REINTENTOS=3;
 const ESPERA_MS=60*1000;
@@ -77,7 +78,7 @@ async function solicitarActualizacionPendiente({pagoId,casaId,usuarioId,administ
  const data=await sequelize.transaction({isolationLevel:'READ COMMITTED'},async transaction=>{
   const pago=await PagoReportado.findOne({
    where:{id:pagoId,...(administracion?{casaId,tipoPago:'MANTENIMIENTO'}:require('./pagos-reparto.service').condicionLectura(casaId,usuarioId))},
-   attributes:['id','estatus','verificacionBancaria','identificadoresVerificados','correoBancarioHash','fechaValidacion'],
+   attributes:['id','tipoPago','folioOperacion','estatus','verificacionBancaria','identificadoresVerificados','correoBancarioHash','fechaValidacion'],
    transaction,lock:transaction.LOCK.UPDATE
   });
   if(!pago)throw fail(404,'Comprobante no encontrado.');
@@ -86,18 +87,18 @@ async function solicitarActualizacionPendiente({pagoId,casaId,usuarioId,administ
   if(pago.estatus!=='PENDIENTE_VALIDACION')
    throw fail(409,'Este pago no está en revisión. Si fue rechazado utiliza Reintentar validación.');
   const previo=diagnosticoAnterior(pago.verificacionBancaria);
-  if(previo.etapa==='REINTENTO_OCR')
+  if(previo.etapa==='REINTENTO_OCR'&&!rastreoCompleto.elegible(pago))
    return {id:pago.id,estatus:pago.estatus,programada:false,reanudarOcr:true,
     mensaje:'Se recuperará la lectura OCR si está interrumpida; Titan se consultará después.'};
   const ultima=Date.parse(String(previo.ultimaConsultaManualEn||''));
   if(Number.isFinite(ultima)&&ahora.getTime()-ultima<ESPERA_CONSULTA_MANUAL_MS)
    return {id:pago.id,estatus:pago.estatus,programada:false,
     mensaje:'Ya se solicitó una consulta recientemente. El seguimiento se actualizará automáticamente.'};
-  const releer=pago.identificadoresVerificados?.revisionManual===true;
+  const releer=pago.identificadoresVerificados?.revisionManual===true&&!rastreoCompleto.elegible(pago);
   await pago.update({
    verificacionBancaria:{
     ...previo,version:1,etapa:releer?'REINTENTO_OCR':'REINTENTO_TITAN',
-    detalle:releer?'Releyendo la imagen original sin volver a registrar el pago.':'Se conservan las verificaciones previas. Reintentando exclusivamente el cotejo bancario pendiente con Titan.',
+    detalle:releer?'Releyendo la imagen original sin volver a registrar el pago.':'Se conservan los datos originales. Consultando Titan directamente para cotejar el depósito por identificador disponible.',
     fasePendiente:'COMPARACION_BANCARIA',
     ultimaConsultaManualEn:ahora.toISOString()
    },

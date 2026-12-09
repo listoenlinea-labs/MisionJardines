@@ -1,5 +1,6 @@
 'use strict';
 const destinoAviso=require('./banco-destino-aviso.service');
+const rastreoCompleto=require('./banco-rastreo-completo.service');
 // Solo lectura. El correo bancario es evidencia secundaria: la aprobación exige
 // IMAP TLS, remitente autorizado, importe, fecha, destino y relación única.
 // Si el OCR no leyó folio, puede relacionarse por hora/minuto de la operación.
@@ -33,14 +34,14 @@ function bloquesAbono(text){
   const cut=tail.search(stop);return cut<0?tail:tail.slice(0,cut);
  });
 }
-const mesNumero={ENE:1,FEB:2,MAR:3,ABR:4,MAY:5,JUN:6,JUL:7,AGO:8,SEP:9,OCT:10,NOV:11,DIC:12};
+const mesNumero={ENE:1,FEB:2,MAR:3,ABR:4,MAY:5,JUN:6,JUL:7,AGO:8,SEP:9,OCT:10,NOV:11,DIC:12,DEC:12};
 function fechaDeAviso(text){
  const s=normal(text);
  let m=s.match(/\b(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(20\d{2})\b/);
  let day,month,year;
  if(m){day=+m[1];month=+m[2];year=+m[3];}
  else {
-  m=s.match(/\b(\d{1,2})\s*(?:[\/.\-]|DE\s+|\s+)(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)[A-Z]*\s*(?:[\/.\-]|DE\s+|\s+)(20\d{2})\b/);
+  m=s.match(/\b(\d{1,2})\s*(?:[\/.\-]|DE\s+|\s+)(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC|DEC)[A-Z]*\s*(?:[\/.\-]|DE\s+|\s+)(20\d{2})\b/);
   if(!m)return '';
   day=+m[1];month=mesNumero[m[2]==='SET'?'SEP':m[2]];year=+m[3];
  }
@@ -56,7 +57,7 @@ function horaBancaria(text){
  const found=new Set();
  for(const block of blocks){
   // Buscar únicamente la hora a continuación de la fecha de depósito.
-  const m=block.match(/\b\d{1,2}\s*(?:[\/.-]|\s+DE\s+|\s+)(?:\d{1,2}|NOV(?:IEMBRE)?|ENE(?:RO)?|FEB(?:RERO)?|MAR(?:ZO)?|ABR(?:IL)?|MAY(?:O)?|JUN(?:IO)?|JUL(?:IO)?|AGO(?:STO)?|SEP(?:TIEMBRE)?|OCT(?:UBRE)?|DIC(?:IEMBRE)?)\s*(?:[\/.-]|\s+DE\s+|\s+)20\d{2}\s*(?:,|A\s+LAS)?\s*(\d{1,2}):([0-5]\d)(?::[0-5]\d)?\b/);
+  const m=block.match(/\b\d{1,2}\s*(?:[\/.-]|\s+DE\s+|\s+)(?:\d{1,2}|NOV(?:IEMBRE)?|ENE(?:RO)?|FEB(?:RERO)?|MAR(?:ZO)?|ABR(?:IL)?|MAY(?:O)?|JUN(?:IO)?|JUL(?:IO)?|AGO(?:STO)?|SEP(?:TIEMBRE)?|OCT(?:UBRE)?|DIC(?:IEMBRE)?|DEC(?:EMBER)?)\s*(?:[\/.-]|\s+DE\s+|\s+)20\d{2}\s*(?:,|A\s+LAS)?\s*(\d{1,2}):([0-5]\d)(?::[0-5]\d)?\b/);
   if(m&&Number(m[1])<=23)found.add(String(Number(m[1])).padStart(2,'0')+':'+m[2]);
  }
  return found.size===1?[...found][0]:'';
@@ -144,9 +145,16 @@ function datosAviso(mensaje,config=process.env){
  const asuntoExigido=normal(config.PAGOS_BANK_MAIL_SUBJECT||'Notificación Banco Azteca');
  // Confianza explícita solicitada: solo From exacto del administrador.
  // No autentica la identidad; el remitente puede falsificarse.
- const autorizado=Boolean(administrador&&remitente===administrador&&asunto.includes(asuntoExigido));
- const origen=autorizado?'ADMINISTRADOR':'';
  const body=convertirTexto(mensaje?.body?.content||'');
+ // El asunto real del reenvío puede conservar el título del banco.
+ // No autorizar a otro remitente ni usar esta variante en cotejos débiles.
+ const asuntoAlternativo=/^(?:(?:RV|FW|FWD|RE):\s*)*RECIBISTE DINERO (?:A|DE) OTRO BANCO$/.test(asunto.trim());
+ const origenBanco=String(config.PAGOS_BANK_FROM_ADDRESS||'notificaciones@bazdigital.com').trim().toLowerCase();
+ const origenDeclarado=body.split(/\n/).some(line=>/^\s*(?:DE|FROM)\s*:/i.test(line)&&
+  (line.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]+/ig)||[]).some(v=>v.toLowerCase()===origenBanco));
+ const formatoReenvioAlternativo=asuntoAlternativo&&origenDeclarado;
+ const autorizado=Boolean(administrador&&remitente===administrador&&(asunto.includes(asuntoExigido)||formatoReenvioAlternativo));
+ const origen=autorizado?'ADMINISTRADOR':'';
  const upper=normal(body);
  const tracking=rastreoEtiquetado(upper);
  const referencia=valorEtiquetado(upper,/\b(?:REFERENCIA(?:\s+(?:NUMERICA|BANCARIA|SPEI))?|NUMERO\s+DE\s+REFERENCIA)\b/,/^\s*(\d{5,20})(?!\d)(?:\s|$)/);
@@ -164,7 +172,7 @@ function datosAviso(mensaje,config=process.env){
  const received=Date.parse(mensaje?.receivedDateTime||'');
  const reciente=Number.isFinite(received)&&Date.now()-received<=Math.min(14,Math.max(1,limite))*86400000
   &&received<=Date.now()+300000;
- return {autorizado,origenVerificado:autorizado?origen:null,tracking:tracking.length>=12&&tracking.length<=90?tracking:'',referencia,folio,monto,...destino,fecha,hora,concepto,id,reciente};
+ return {autorizado,formatoReenvioAlternativo,origenVerificado:autorizado?origen:null,tracking:tracking.length>=12&&tracking.length<=90?tracking:'',referencia,folio,monto,...destino,fecha,hora,concepto,id,reciente};
 }
 function coincideCuenta(detectada,esperada){
  // Cuatro dígitos visibles deben coincidir completos; nunca reducir una
@@ -222,6 +230,8 @@ function coincideHoraOperacion(pago,noticia){
   capturada.slice(0,5)===visible);
 }
 function corresponde(pago,noticia,config=process.env){
+ if(rastreoCompleto.evaluar(pago,noticia,config).ok)return true;
+ if(noticia?.formatoReenvioAlternativo)return false;
  const meta=pago?.identificadoresVerificados;
  if(meta?.revisionManual===true)return false;
  if(!coincideDatosBancarios(pago,noticia,config))return false;

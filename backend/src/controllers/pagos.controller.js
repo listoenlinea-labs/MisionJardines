@@ -731,21 +731,39 @@ async function listarPendientes(req, res) {
     } catch (error) { return res.status(503).json({ ok: false, message: 'No fue posible consultar los comprobantes pendientes' }); }
 }
 // Única vía para validar un comprobante reportado: conciliación contra el buzón.
-async function confirmarPagoDesdeBanco(pagoId, correoHash, claveRastreo) {
+async function confirmarPagoDesdeBanco(pagoId, correoHash, claveRastreo, avisoRastreo=null) {
     if (!Number.isSafeInteger(Number(pagoId)) || Number(pagoId) <= 0
         || typeof correoHash !== 'string' || !/^[a-f0-9]{64}$/.test(correoHash))
         throw Object.assign(new Error('Confirmación bancaria inválida'), { status: 400 });
     return sequelize.transaction({ isolationLevel: 'READ COMMITTED' }, async transaction => {
             const pago = await PagoReportado.findByPk(pagoId, { transaction, lock: transaction.LOCK.UPDATE });
             if (!pago) throw Object.assign(new Error('Pago no encontrado'), { status: 404 });
-            if (admision.revisionManual(pago.identificadoresVerificados))throw Object.assign(new Error('La lectura del comprobante aún requiere revisión.'),{status:409});
+            const rastreoCompleto=require('../services/banco-rastreo-completo.service');
+            const porRastreo=Boolean(avisoRastreo&&rastreoCompleto.evaluar(pago,avisoRastreo).ok&&
+                require('../services/banco-correo.service').huellaMensaje(avisoRastreo.id)===correoHash&&
+                rastreoCompleto.clave(avisoRastreo.tracking)===rastreoCompleto.clave(claveRastreo));
+            if(avisoRastreo&&!porRastreo)throw Object.assign(new Error('El cotejo completo dejó de ser compatible.'),{status:409});
+            if (admision.revisionManual(pago.identificadoresVerificados)&&!porRastreo)throw Object.assign(new Error('La lectura del comprobante aún requiere revisión.'),{status:409});
+            if(porRastreo){
+                const {Op}=require('sequelize'),directo=require('../services/pagos-confirmacion-directa.service');
+                const clave=rastreoCompleto.clave(claveRastreo);
+                const previos=await PagoReportado.findAll({where:{id:{[Op.ne]:pago.id},estatus:{[Op.in]:['VALIDADO','PENDIENTE_VALIDACION']},
+                  [Op.or]:[{folioOperacion:{[Op.in]:rastreoCompleto.variantes(clave)}},{operacionBancariaHash:directo.huella(clave)},{estatus:'VALIDADO',monto:pago.monto}]},
+                  attributes:['id','folioOperacion','operacionBancariaHash','identificadoresVerificados','textoOcr'] ,transaction});
+                if(previos.some(q=>q.operacionBancariaHash===directo.huella(clave)||
+                 [q.folioOperacion,idsBanco.identificadoresPago(q).claveRastreo,idsBanco.identificadoresPago(q).folio].some(v=>rastreoCompleto.clave(v)===clave||directo.claveNormal(v)===directo.claveNormal(clave))))
+                    throw Object.assign(new Error('Otro reporte usa el mismo rastreo; se requiere conciliación.'),{status:409});
+                // No reescribir folio, fecha ni evidencia OCR. La huella de
+                // operación canónica y el plan de cuotas se validan en la
+                // misma transacción de siempre.
+            }
             if (pago.estatus !== 'PENDIENTE_VALIDACION')
                 throw Object.assign(new Error('El pago ya no está pendiente de validación bancaria'), { status: 409 });
             // El recargo calculado al reportar el pago queda protegido.
             const recargo = pago.recargo;
             if (centavos(recargo) > centavos(pago.monto)) throw Object.assign(new Error('El recargo no puede superar el pago'), { status: 400 });
             if (pago.tipoPago !== 'MANTENIMIENTO' && centavos(recargo) !== 0) throw Object.assign(new Error('Este concepto no lleva recargo de mantenimiento'), { status: 400 });
-            const operacionBancariaHash=require('../services/pagos-confirmacion-directa.service').huella(claveRastreo);
+            const operacionBancariaHash=require('../services/pagos-confirmacion-directa.service').huella(porRastreo?rastreoCompleto.clave(claveRastreo):claveRastreo);
             await pago.update({ ...recibosConfirmacion.camposConfirmacion(pago),estatus: 'VALIDADO', recargo, correoBancarioHash: correoHash, operacionBancariaHash, validadoPorUsuarioId: null,
                 fechaValidacion: new Date(), actualizadoEn: new Date(),
                 verificacionBancaria: {...(pago.verificacionBancaria||{}),version:1,etapa:'VALIDADO',

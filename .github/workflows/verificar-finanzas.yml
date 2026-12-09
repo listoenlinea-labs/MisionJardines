@@ -273,7 +273,7 @@ jobs:
           DB_NAME: mision_test_ci
           DB_USER: ci_test
           DB_PASSWORD: ci_only_no_connection
-        run: node --test backend/test/pagos-reintento-validacion.test.js backend/test/pagos-relectura-ocr.test.js
+        run: node --test backend/test/pagos-reintento-validacion.test.js backend/test/pagos-relectura-ocr.test.js backend/test/banco-rastreo-completo-20261209.test.js
       - name: Abonos parciales a recargos antes del mantenimiento
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node --test --test-name-pattern="Cualquier abono positivo|Complementos a varios recargos|20 \+ 30|Reporte acepta abono" backend/test/cuotas-mantenimiento-calculo.test.js backend/test/cuotas-mantenimiento-integracion.test.js backend/test/pagos-cuotas-reporte.test.js

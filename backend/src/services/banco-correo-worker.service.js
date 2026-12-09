@@ -138,7 +138,7 @@ async function ejecutarRevision(){
   pendientes=await PagoReportado.findAll({
    where:{estatus:'PENDIENTE_VALIDACION'},
    include:[{model:Casa,as:'casa',required:true,attributes:['calle','calleCorrecta','numero']}],
-   attributes:['id','casaId','estatus','folioOperacion','identificadoresVerificados','textoOcr','fechaOperacion','horaOperacion','monto','verificacionBancaria'],
+   attributes:['id','casaId','tipoPago','creadoEn','estatus','folioOperacion','identificadoresVerificados','textoOcr','fechaOperacion','horaOperacion','monto','verificacionBancaria'],
    order:[['actualizadoEn','ASC'],['id','ASC']],limit:100
   });
   if(!pendientes.length)return;
@@ -212,7 +212,7 @@ async function ejecutarRevision(){
     }
     if(!await persistir(pago,revision))continue; // una relectura o confirmación concurrente ganó
     const {confirmarPagoDesdeBanco}=require('../controllers/pagos.controller');
-    await confirmarPagoDesdeBanco(pago.id,hash,aviso.tracking||'');
+    await confirmarPagoDesdeBanco(pago.id,hash,aviso.tracking||'',revision.metodoVinculo==='RASTREO_COMPLETO_TITAN'?aviso:null);
     console.info('[Bancos] Pago conciliado por aviso de remitente autorizado, id:',pago.id);
    }catch(error){
     // Los fallos del proceso NO significan que la transferencia haya fallado.
