@@ -54,3 +54,10 @@ test('tres viviendas con abonos no convierten 126 pagadas en 129; ingresos no se
  const $=render(snapshot);assert.match($('financialSummary').innerHTML,/Cuotas pagadas:126 · 54\.55%/);assert.match($('financialSummary').innerHTML,/Total de cuotas recaudadas:38550/);
  assert.equal(Object.fromEntries(prepararReporte(snapshot,'padron').resumen)['Cuotas pagadas'],126);
 });
+
+test('mantenimiento oculta el aviso auxiliar sin modificar los indicadores oficiales',()=>{
+ const $=render({...data,avisoPadron:'El porcentaje de cumplimiento excluye 3 registros auxiliares y de prueba. TEST-001 puede verse en esta tabla para pruebas.'});
+ assert.equal($('financePadronNote').hidden,true);
+ assert.equal($('financePadronNote').textContent,'');
+ assert.match($('financialSummary').innerHTML,/Cuotas pagadas:126/);
+});
