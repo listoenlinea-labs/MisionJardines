@@ -71,7 +71,7 @@
 
 /* Local LOV: in-flow panel avoids native OS menus and clipping by the dialog. */
 #houseHistoryModal .house-history-filters>label,#houseHistoryModal .house-lov{display:grid;gap:5px;min-width:0;align-content:start}
-#houseHistoryModal .house-lov>label{line-height:1.3}
+#houseHistoryModal .house-history-filters>label,#houseHistoryModal .house-lov>label{line-height:1.3;margin:0}
 #houseHistoryModal #houseHistorySearch,#houseHistoryModal .house-lov-trigger{height:46px;min-height:46px;box-sizing:border-box;margin:0}
 #houseHistoryModal .house-lov-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;border:1px solid #dfe4eb;border-radius:11px;padding:9px 11px;background:#fff;color:#26354b;font:inherit;font-size:13px;font-weight:700;text-align:left;text-transform:none;box-shadow:none;cursor:pointer}
 #houseHistoryModal .house-lov-trigger:hover,#houseHistoryModal .house-lov-trigger[aria-expanded="true"]{border-color:#cbb9db;background:#fdfaff}
@@ -80,7 +80,7 @@
 #houseHistoryModal .house-lov-arrow{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#f6f2fa;color:#78618c}
 #houseHistoryModal .house-lov-arrow svg{display:block;transition:transform .15s ease}
 #houseHistoryModal .house-lov-trigger[aria-expanded="true"] .house-lov-arrow svg{transform:rotate(180deg)}
-#houseHistoryModal .house-lov-list{max-height: min(244px,35dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cfbedf #f8f5fb;padding:4px;border:1px solid #e6dfed;border-radius:12px;background:#fff;box-shadow:0 5px 16px #26354b0d;box-sizing:border-box;min-width:0}
+#houseHistoryModal .house-lov-list{position:relative;max-height: min(244px,35dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cfbedf #f8f5fb;padding:4px;border:1px solid #e6dfed;border-radius:12px;background:#fff;box-shadow:0 5px 16px #26354b0d;box-sizing:border-box;min-width:0}
 #houseHistoryModal .house-lov-option{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;min-height:38px;border-radius:8px;cursor:pointer;outline:none;color:#34445a;line-height:1.3}
 #houseHistoryModal .house-lov-option>span:first-child{min-width:0;overflow-wrap:anywhere}
 #houseHistoryModal .house-lov-option strong{display:block;font-size:13px;font-weight:700}
