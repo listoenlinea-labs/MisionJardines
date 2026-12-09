@@ -13,3 +13,6 @@ Inspirado en Casa Club: calendario lunes a domingo, verde suave para recolecció
 
 ## Corrección visual posterior al PR #525
 La hoja global aplica `header { position: fixed !important; ... }` a todos los encabezados; el título y el encabezado del diálogo heredaban dimensiones de la barra lateral. Se sustituyen por section/div con clases propias, se acota tipografía, tamaño y grid de una columna, se compactan celdas y se adapta el modal a móvil. Caché de hoja y shell renovada. No se modifica el motor de eventos, permisos, datos, Casa Club ni lógica backend.
+
+## Paridad visual con Casa Club
+Se reutilizan las clases `club-card`, `calendar-nav`, `weekdays`, `calendar-days` y `calendar-blank` y las reglas compactas de product-ui.css. Medidas base reales de casa-club.css (64/53/44 px, separación 5/3 px, flechas 36×32 px, dígitos centrados 14 px y contorno de hoy #88c5e9). En el shell se usan alturas mínimas 44/39 px según el viewport, como Casa Club. Iconos fuera del flujo del número, detalles en modal y «Hoy» al pie para dejar el mes en una línea. Ancho de cada fecha depende del espacio disponible: Comunidad sigue a una columna completa. No cambia Casa Club, permisos, recurrencia, consultas ni backend. Validación visual pendiente.

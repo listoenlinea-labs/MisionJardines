@@ -12,23 +12,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Calendario | Misión Jardines</title>
   <link rel="stylesheet" href="assets/css/style.css?v=20260730-3" />
-  <link rel="stylesheet" href="assets/css/calendario-comunidad.css?v=20261208-ui2">
+  <link rel="stylesheet" href="assets/css/calendario-comunidad.css?v=20261208-club-parity">
 </head>
 <body class="page-calendario">
   <main class="mc-main">
     <section class="mc-hero" aria-labelledby="mcPageTitle"><div class="mc-hero-copy"><span class="mc-eyebrow">COMUNIDAD · MISIÓN JARDINES</span><h1 id="mcPageTitle">Calendario de la comunidad</h1><p>Consulta la recolección de basura y las actividades del fraccionamiento.</p></div><span class="mc-hero-icon" data-icon="calendar"></span></section>
     <section class="mc-schedule" aria-label="Horario habitual de recolección"><span class="mc-schedule-icon" data-icon="truck"></span><div class="mc-schedule-copy"><h2>Recolección de basura</h2><p>Horario habitual: <strong>08:00 h</strong> · Saca tu basura antes de la hora indicada.</p></div><div class="mc-week"><span>Lunes</span><span>Miércoles</span><span>Viernes</span></div></section>
-    <section class="mc-card" aria-label="Calendario mensual">
+    <section class="mc-card club-card mc-month-card" aria-label="Calendario mensual">
       <div class="mc-head"><div><span class="mc-eyebrow">AGENDA COMUNITARIA</span><h2>Eventos del mes</h2><p id="mcHint">Selecciona una fecha para consultar sus actividades.</p></div><div class="mc-legend"><span><i class="mc-dot trash"></i> Recolección</span><span><i class="mc-dot other"></i> Evento vecinal</span><span><i class="mc-dot today"></i> Hoy</span></div></div>
-      <div class="mc-nav"><button type="button" id="mcPrev" aria-label="Mes anterior" data-icon="left"></button><h3 id="mcMonth" aria-live="polite"></h3><button type="button" id="mcToday">Hoy</button><button type="button" id="mcNext" aria-label="Mes siguiente" data-icon="right"></button></div>
-      <div class="mc-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
-      <div id="mcGrid" class="mc-grid" aria-label="Días del mes"></div>
-      <div class="mc-foot"><span id="mcSummary" aria-live="polite"></span><span id="mcStatus" role="status"></span><button type="button" id="mcRetry" hidden>Reintentar</button></div>
+      <div class="mc-nav calendar-nav"><button type="button" id="mcPrev" aria-label="Mes anterior">‹</button><strong id="mcMonth" aria-live="polite"></strong><button type="button" id="mcNext" aria-label="Mes siguiente">›</button></div>
+      <div class="mc-weekdays weekdays" aria-hidden="true"><b>L</b><b>M</b><b>M</b><b>J</b><b>V</b><b>S</b><b>D</b></div>
+      <div id="mcGrid" class="mc-grid calendar-days" role="group" aria-label="Días del mes"></div>
+      <div class="mc-foot"><span id="mcSummary" aria-live="polite"></span><span id="mcStatus" role="status"></span><button type="button" id="mcToday" aria-label="Volver al mes actual">Hoy</button><button type="button" id="mcRetry" hidden>Reintentar</button></div>
     </section>
     <section class="mc-card mc-upcoming"><div class="mc-head"><div><span class="mc-eyebrow">EN ESTE MES</span><h2>Actividades programadas</h2><p>Revisa los detalles de cada actividad.</p></div></div><div id="mcList"></div></section>
   </main>
   <dialog id="mcDialog" class="mc-dialog" aria-labelledby="mcDialogTitle"><div class="mc-dialog-head"><div><span class="mc-eyebrow">CALENDARIO COMUNITARIO</span><h2 id="mcDialogTitle"></h2></div><button type="button" id="mcClose" aria-label="Cerrar" data-icon="close"></button></div><div id="mcDialogBody" class="mc-dialog-body"></div></dialog>
-  <script src="assets/js/calendario-comunidad.js?v=20261208-v1" defer></script>
+  <script src="assets/js/calendario-comunidad.js?v=20261208-club-parity" defer></script>
   <script src="assets/js/site-sidebar.js?v=20261208-calendario" defer></script>
 </body>
 </html>
