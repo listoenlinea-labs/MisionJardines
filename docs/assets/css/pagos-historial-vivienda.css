@@ -50,13 +50,13 @@
 #houseHistoryModal .house-history-filters,#houseHistoryModal .house-history-tools{min-width:0}
 #houseHistoryModal .house-history-filters input,#houseHistoryModal .house-history-filters select{min-height:44px}
 #houseHistoryModal .house-history-list:empty{display:none}
-.house-history-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.house-history-filters{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,.75fr);gap:10px;align-items:start}
 .house-history-modal label{display:grid;gap:5px;color:#56667c;font-weight:700;font-size:12px;min-width:0}
 .house-history-modal input,.house-history-modal select{box-sizing:border-box;width:100%;min-width:0;border:1px solid #dfe4eb;border-radius:10px;padding:10px;color:#27374b;background:#fff;font-size:14px}
 .house-history-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .house-history-summary div{padding:10px;border:1px solid #e7e9ef;background:#f7f8fb;border-radius:12px;min-width:0}.house-history-summary div:nth-child(2){background:#edf8f2;border-color:#d9eee2}.house-history-summary div:nth-child(3),.house-history-summary div:nth-child(4){background:#fff7e9;border-color:#f1e4cb}
 .house-history-summary small{display:block;color:#637186;font-size:11px}.house-history-summary strong{display:block;margin-top:5px;font-size:21px}
-.house-history-tools{display:flex;justify-content:space-between;align-items:end;gap:10px}.house-history-tools label{flex:1;max-width:240px}
+.house-history-tools{display:flex;justify-content:space-between;align-items:center;gap:10px}.house-history-tools p{flex:1;min-width:0}
 #houseHistoryStatus{margin:0;color:#637186;font-size:12px}
 .house-history-list{display:grid;gap:8px}
 .house-history-record{border:1px solid #e4e7ed;border-radius:13px;padding:12px;display:grid;gap:7px;background:#fff}
@@ -67,4 +67,34 @@
 .house-history-warning{background:#fff6e6;border-radius:9px;padding:8px 10px;color:#875b23;font-size:12px;overflow-wrap:anywhere}.house-history-warning summary{cursor:pointer;font-weight:700}.house-history-warning ul{padding-left:18px;margin:5px 0}
 .house-history-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.house-history-actions button{min-height:34px}.house-history-actions small{color:#738197;font-size:11px}
 .house-history-document{border:1px solid #e2e6ed;border-radius:13px;padding:12px;background:#f8fafb}.house-history-doc-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.house-history-doc-head h3{margin:0;font-size:15px}.house-history-document img{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:8px auto}.house-history-document a{display:inline-block;margin-top:8px}
-@media(max-width:650px){#houseHistoryModal.house-history-modal[open]{width:calc(100vw - 20px);max-width:calc(100vw - 20px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);border-radius:17px}#houseHistoryModal .house-history-head{padding:15px 13px 11px}.house-history-head h2{font-size:19px}#houseHistoryModal .house-history-body{padding:12px;gap:10px}.house-history-filters{grid-template-columns:1fr}.house-history-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.house-history-record{padding:10px}.house-history-record-head b{font-size:16px}.house-history-actions button{min-height:44px}.house-history-trigger{min-height:38px}}
+@media(max-width:650px){#houseHistoryModal.house-history-modal[open]{width:calc(100vw - 20px);max-width:calc(100vw - 20px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);border-radius:17px}#houseHistoryModal .house-history-head{padding:15px 13px 11px}.house-history-head h2{font-size:19px}#houseHistoryModal .house-history-body{padding:12px;gap:10px}.house-history-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.house-history-record{padding:10px}.house-history-record-head b{font-size:16px}.house-history-actions button{min-height:44px}.house-history-trigger{min-height:38px}}
+
+/* Local LOV: in-flow panel avoids native OS menus and clipping by the dialog. */
+#houseHistoryModal .house-history-filters>label,#houseHistoryModal .house-lov{display:grid;gap:5px;min-width:0;align-content:start}
+#houseHistoryModal .house-history-filters>label,#houseHistoryModal .house-lov>label{line-height:1.3;margin:0}
+#houseHistoryModal #houseHistorySearch,#houseHistoryModal .house-lov-trigger{height:46px;min-height:46px;box-sizing:border-box;margin:0}
+#houseHistoryModal .house-lov-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;border:1px solid #dfe4eb;border-radius:11px;padding:9px 11px;background:#fff;color:#26354b;font:inherit;font-size:13px;font-weight:700;text-align:left;text-transform:none;box-shadow:none;cursor:pointer}
+#houseHistoryModal .house-lov-trigger:hover,#houseHistoryModal .house-lov-trigger[aria-expanded="true"]{border-color:#cbb9db;background:#fdfaff}
+#houseHistoryModal .house-lov-trigger:focus-visible,#houseHistoryModal .house-lov-list:focus-visible{outline:2px solid #b79acb;outline-offset:2px}
+#houseHistoryModal .house-lov-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#houseHistoryModal .house-lov-arrow{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#f6f2fa;color:#78618c}
+#houseHistoryModal .house-lov-arrow svg{display:block;transition:transform .15s ease}
+#houseHistoryModal .house-lov-trigger[aria-expanded="true"] .house-lov-arrow svg{transform:rotate(180deg)}
+#houseHistoryModal .house-lov-list{position:relative;max-height: min(244px,35dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cfbedf #f8f5fb;padding:4px;border:1px solid #e6dfed;border-radius:12px;background:#fff;box-shadow:0 5px 16px #26354b0d;box-sizing:border-box;min-width:0}
+#houseHistoryModal .house-lov-option{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;min-height:38px;border-radius:8px;cursor:pointer;outline:none;color:#34445a;line-height:1.3}
+#houseHistoryModal .house-lov-option>span:first-child{min-width:0;overflow-wrap:anywhere}
+#houseHistoryModal .house-lov-option strong{display:block;font-size:13px;font-weight:700}
+#houseHistoryModal .house-lov-option small{display:block;font-size:11px;color:#69788b;margin-top:2px}
+#houseHistoryModal .house-lov-option:hover,#houseHistoryModal .house-lov-option.is-active{background:#f7f1fa}
+#houseHistoryModal .house-lov-option[aria-selected="true"]{background:#eee6f5;color:#624a7c}
+#houseHistoryModal .house-lov-check{flex:none;color:#71558b;visibility:hidden;font-size:15px}
+#houseHistoryModal .house-lov-option[aria-selected="true"] .house-lov-check{visibility:visible}
+#houseHistoryModal .house-lov-option[aria-disabled="true"]{cursor:default;color:#7a879a}
+@media(max-width:700px){
+ #houseHistoryModal .house-history-filters{grid-template-columns:minmax(0,1fr);gap:10px}
+ #houseHistoryModal #houseHistoryRefresh{display:none!important}
+ #houseHistoryModal .house-lov-trigger,#houseHistoryModal #houseHistorySearch{font-size:16px}
+ #houseHistoryModal .house-lov-option{min-height:44px}
+ #houseHistoryModal .house-lov-option strong{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){#houseHistoryModal .house-lov-arrow svg{transition:none}}
