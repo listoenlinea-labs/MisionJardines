@@ -379,7 +379,7 @@ let expensePage=1;
   $('financeLegend').innerHTML='<div>Pagadas <b>'+conPago+'</b></div><div>Pendientes <b>'+sinPago+'</b></div><div>Total <b>'+houses+'</b></div>';
   $('financeStreetChart').innerHTML=data.calles.length?data.calles.map(c=>bar(c.calle,c.porcentaje,100,false,c.pagadas+'/'+c.total)).join(''):'Sin datos';
   const padronNote=$('financePadronNote');
-  if(padronNote){padronNote.textContent=data.avisoPadron||'';padronNote.hidden=!data.avisoPadron;}
+  if(padronNote){padronNote.textContent='';padronNote.hidden=true;}
   document.querySelector('#financeCompliancePanel h2').textContent='Casas con cuota pagada';
   document.querySelector('#financeStreetPanel h2').textContent='Porcentaje de viviendas pagadas';
  }
