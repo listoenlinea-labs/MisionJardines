@@ -8,6 +8,7 @@ const { Casa, Cuota, PagoReportado } = require('../models');
 const { Op } = require('sequelize');
 const { fechaMexico } = require('../services/vigencia-calculo');
 const { calcularAdeudoVivienda } = require('../services/adeudo-vivienda-analisis.service');
+const {adeudoVencido}=require('../services/morosidad-corte-seguridad.service');
 const { tarifaParaCasa } = require('../services/tarifa-mantenimiento.service');
 const { exentoEn } = require('../services/recargos-exenciones.service');
 const { RECARGO } = require('../services/mensualidades-mantenimiento');
@@ -33,13 +34,25 @@ async function consultar(req,res) {
     const casa=await Casa.findByPk(casaId);
     if(!casa)throw error(404,'La vivienda no existe');
     const cuotas=await Cuota.findAll({where:{casaId}});
-    const r=reglas(fechaMexico(),casa,cuotas);
+    const hoy=fechaMexico();
+    const r=reglas(hoy,casa,cuotas);
+    const vencido=adeudoVencido(cuotas,hoy,tarifaParaCasa(casa),casa.exencionesRecargo||[]);
+    const deudor=Number(vencido.saldoPendiente)>0;
     const existe=cuotas.some(c=>Number(c.anio)===r.anio&&String(c.mes)===r.nombreMes&&
-      (Number(c.montoPagado)>0||['PAGADO','CONDONADO','CANCELADO'].includes(String(c.estatusPago))));
+      (Number(c.montoPagado)>0||c.referencia||c.folio||!['PENDIENTE','PAGO_PARCIAL'].includes(String(c.estatusPago))));
+    // El estado EN REVISIÓN tiene precedencia en la tabla de mantenimiento.
+    // No ofrecer un abono manual mientras exista un comprobante pendiente.
+    const banco=deudor?await PagoReportado.findOne({where:{
+      casaId,tipoPago:'MANTENIMIENTO',estatus:{[Op.in]:['PENDIENTE_VALIDACION','PENDIENTE']}
+    },attributes:['id']}):null;
+    const mostrarBoton=deudor&&!banco;
     res.set('Cache-Control','private, no-store');
-    return res.json({ok:true,data:{disponible:r.moroso&&!existe,anio:r.anio,mes:r.mes,
-      nombreMes:r.nombreMes,importe:r.importe, motivo:!r.moroso?'La vivienda no presenta deuda de meses anteriores':existe?
-        'Existe un pago o movimiento para este mes. Revisa el historial antes de registrar otro':'Se conservarán los adeudos anteriores y no se modificarán los TAGs'}});
+    return res.json({ok:true,data:{mostrarBoton,disponible:mostrarBoton&&r.moroso&&!existe,anio:r.anio,mes:r.mes,
+      nombreMes:r.nombreMes,importe:r.importe, motivo:banco?'Hay un comprobante bancario en revisión. Concilia antes de registrar otro pago.':!deudor?
+        'La vivienda está al corriente según el corte del día 10.':existe?
+        'Existe un pago o movimiento para este mes. Revisa el historial antes de registrar otro.':!r.moroso?
+        'Solo está vencida la mensualidad actual. Utiliza el pago ordinario para liquidarla y actualizar la vigencia.':
+        'Se conservarán los adeudos anteriores y no se modificarán los TAGs'}});
   } catch(e) {if(!e.status)console.error('cotizar abono con adeudo',e);return res.status(e.status||503).json({ok:false,message:e.status?e.message:'No fue posible comprobar el adeudo'});}
 }
 

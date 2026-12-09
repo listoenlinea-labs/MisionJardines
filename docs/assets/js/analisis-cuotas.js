@@ -1110,16 +1110,17 @@ function renderHouses(){
    const seq=++abonoSequence,house=activePaymentHouse;
    currentAbonoAdeudo=null;
    const maintenance=Boolean(house&&$('housePaymentType').value==='MANTENIMIENTO');
-   $('houseAbonoAdeudoOpen').hidden=!maintenance;
+   $('houseAbonoAdeudoOpen').hidden=true;
    $('houseAbonoAdeudoOpen').title='Consulta las condiciones del abono con adeudo';
    if(!maintenance){abonoPending=null;return Promise.resolve(null);}
-   // La elegibilidad controla el registro, nunca la visibilidad del botón.
-   // Reutilizar la consulta iniciada al abrir el formulario.
+   // El servidor usa el mismo corte vencido que Seguridad, no el mes
+   // elegido en el análisis. La disponibilidad de cobro es independiente.
    abonoPending=(async()=>{
      try{
        const response=await request('/pagos-vivienda/'+Number(house.casaId)+'/abono-con-adeudo');
        if(seq!==abonoSequence||activePaymentHouse!==house||$('housePaymentType').value!=='MANTENIMIENTO')return null;
        currentAbonoAdeudo=response.data||null;
+       $('houseAbonoAdeudoOpen').hidden=currentAbonoAdeudo?.mostrarBoton!==true;
        return currentAbonoAdeudo;
      }catch(_){return null;}
      finally{if(seq===abonoSequence)abonoPending=null;}
@@ -1139,7 +1140,7 @@ function renderHouses(){
      const quote=currentAbonoAdeudo||await pending;
      const same=()=>seq===abonoSequence&&activePaymentHouse===house&&!paymentModal.hidden&&
        $('housePaymentType').value==='MANTENIMIENTO'&&window.MJSectionActive!==false;
-     if(!same())return;
+     if(!same()||quote?.mostrarBoton!==true)return;
      const warning='Un abono con adeudo reconoce únicamente el pago del mes actual.\n\n'+
        'Los adeudos de meses anteriores seguirán pendientes, la vivienda no quedará al corriente y no se ampliarán las vigencias de los TAGs. El recibo indicará “Deudas pendientes por aclarar”.';
      if(!quote?.disponible){
@@ -2451,7 +2452,7 @@ function renderHouses(){
    $('housePaymentMethod').value='EFECTIVO';
    $('housePaymentType').value=activeConcept;
    backFromAbonoAdeudo();
-   $('houseAbonoAdeudoOpen').hidden=activeConcept!=='MANTENIMIENTO';
+   $('houseAbonoAdeudoOpen').hidden=true;
    selectAnnualPayment(false);
    $('housePaymentStatus').textContent='';
    paymentModal.hidden=false;

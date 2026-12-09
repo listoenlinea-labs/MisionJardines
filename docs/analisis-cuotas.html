@@ -433,16 +433,20 @@
   </div>
 </section>
 <style>
-  .house-payment-type-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px;align-items:end}
+  .house-payment-type-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:end}
+  .house-payment-type-row:has(.house-abono-open:not([hidden])){grid-template-columns:minmax(0,1fr) auto}
   .house-payment-type-row>label{min-width:0}
-  .house-abono-open{align-self:end;min-height:51px;margin:0;white-space:nowrap;background:#fff6e9!important;border-color:#ecbc85!important;color:#ad600c!important}
+  #housePaymentForm .house-abono-open{align-self:end;justify-self:end;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:38px;height:38px;padding:6px 12px;margin:0 0 7px;white-space:nowrap;font-size:12px;font-weight:700;line-height:1.2;border-radius:10px;box-shadow:none;background:#fff8ee!important;border:1px solid #edd8b9!important;color:#a56621!important}
+  #housePaymentForm .house-abono-open:hover{background:#ffefd8!important;border-color:#dfbc8f!important}
+  #housePaymentForm .house-abono-open svg{flex:none;width:15px;height:15px}
+  #housePaymentForm .house-abono-open:focus-visible{outline:2px solid #bb782b;outline-offset:2px}
   .house-abono-heading{padding:14px;border-radius:12px;background:#fff6ec;border:1px solid #f1d7ba}
   .house-abono-heading h3{margin:0 0 4px;color:#ab5a0b}
   .house-abono-heading p{margin:0;line-height:1.5}
   .house-abono-confirm{display:flex!important;align-items:flex-start;gap:10px;line-height:1.5}
   .house-abono-confirm input{width:18px!important;min-width:18px;height:18px;flex:0 0 18px;margin-top:3px}
   .house-abono-panel[hidden],.house-payment-form[hidden],.house-abono-open[hidden]{display:none!important}
-  @media(max-width:650px){.house-payment-type-row{grid-template-columns:minmax(0,1fr)}.house-abono-open{justify-self:start;margin-bottom:7px}.house-abono-panel{padding:0 2px}}
+  @media(max-width:650px){.house-payment-type-row,.house-payment-type-row:has(.house-abono-open:not([hidden])){grid-template-columns:minmax(0,1fr);gap:7px}#housePaymentForm .house-abono-open{justify-self:end;height:44px;min-height:44px;margin:0;padding:7px 12px}.house-abono-panel{padding:0 2px}}
 
   /* Alta rápida de residentes sin abandonar el análisis ni sus filtros. */
   .finance-resident-register{display:inline-flex;align-items:center;justify-content:center;gap:5px;
@@ -829,7 +833,7 @@
       <button type="button" id="housePaymentClose" class="soft" aria-label="Cerrar formulario">Cerrar</button>
     </div>
     <form id="housePaymentForm" class="house-payment-form">
-      <div class="house-payment-type-row"><label>Concepto de pago<select id="housePaymentType"><option value="MANTENIMIENTO">Cuota de mantenimiento</option><option value="EXTRAORDINARIO">Cuota extraordinaria</option><option value="CASA_CLUB">Casa club</option></select></label><button type="button" id="houseAbonoAdeudoOpen" class="soft house-abono-open" aria-haspopup="dialog" hidden>Abono con adeudo</button></div>
+      <div class="house-payment-type-row"><label>Concepto de pago<select id="housePaymentType"><option value="MANTENIMIENTO">Cuota de mantenimiento</option><option value="EXTRAORDINARIO">Cuota extraordinaria</option><option value="CASA_CLUB">Casa club</option></select></label><button type="button" id="houseAbonoAdeudoOpen" class="soft house-abono-open" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>Abono con adeudo</button></div>
       <label id="houseConceptWrap" hidden>Proyecto o reservación pendiente<select id="houseConceptSelect"></select></label>
       <div class="house-last-payment" id="houseLastPayment" data-maintenance-only role="status">Consultando último mes pagado…</div>
       <label data-maintenance-only>¿Hasta qué mes está pagando?
@@ -1030,4 +1034,4 @@
    <button type="button" class="fplan-btn" id="fplanSave">Guardar plan</button></div>
   </footer>
  </div>
-</dialog><script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script><script src="assets/js/analisis-balance.js?v=20261116-club-balance-anual-v1" defer></script><script src="assets/js/analisis-excel-charts.js?v=20261022-recuperar-graficas-20261109-pesos-enteros" defer></script><script src="assets/js/analisis-excel.js?v=20261209-cumplimiento-unificado" defer></script><script src="assets/js/analisis-excel-proyectos.js?v=20261117-cargos-sin-bloqueo-v2" defer></script><script src="assets/js/analisis-orden-viviendas.js?v=20261021-registro-pago" defer></script><script src="assets/js/proyectos-presupuesto.js?v=20261116-cuota-meta-v4" defer></script><script src="assets/js/costos-presupuesto-proyecto.js?v=20261115-meta" defer></script><script src="assets/js/finanzas-ambitos-vista.js?v=20261116-club-total-sin-limpieza-v2" defer></script><script src="assets/js/finanzas-egresos-ambito.js?v=20261116-desglose-proyectos-v4" defer></script><script src="assets/js/analisis-cuotas.js?v=20261209-abono-warning" defer></script><script src="assets/js/finanzas-casa-club-conceptos.js?v=20261206-action-guard-v2" defer></script><script src="assets/js/recibos-manuales.js?v=20261206-action-dialogs" defer></script><script src="assets/js/finanzas-recomendacion.js?v=20261115-explicable-v1" defer></script><script src="assets/js/finanzas-plan.js?v=20261206-action-guard-v2" defer></script><script src="assets/js/site-sidebar.js?v=20261208-calendario" defer></script></body></html>
+</dialog><script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script><script src="assets/js/analisis-balance.js?v=20261116-club-balance-anual-v1" defer></script><script src="assets/js/analisis-excel-charts.js?v=20261022-recuperar-graficas-20261109-pesos-enteros" defer></script><script src="assets/js/analisis-excel.js?v=20261209-cumplimiento-unificado" defer></script><script src="assets/js/analisis-excel-proyectos.js?v=20261117-cargos-sin-bloqueo-v2" defer></script><script src="assets/js/analisis-orden-viviendas.js?v=20261021-registro-pago" defer></script><script src="assets/js/proyectos-presupuesto.js?v=20261116-cuota-meta-v4" defer></script><script src="assets/js/costos-presupuesto-proyecto.js?v=20261115-meta" defer></script><script src="assets/js/finanzas-ambitos-vista.js?v=20261116-club-total-sin-limpieza-v2" defer></script><script src="assets/js/finanzas-egresos-ambito.js?v=20261116-desglose-proyectos-v4" defer></script><script src="assets/js/analisis-cuotas.js?v=20261209-abono-corte" defer></script><script src="assets/js/finanzas-casa-club-conceptos.js?v=20261206-action-guard-v2" defer></script><script src="assets/js/recibos-manuales.js?v=20261206-action-dialogs" defer></script><script src="assets/js/finanzas-recomendacion.js?v=20261115-explicable-v1" defer></script><script src="assets/js/finanzas-plan.js?v=20261206-action-guard-v2" defer></script><script src="assets/js/site-sidebar.js?v=20261208-calendario" defer></script></body></html>
