@@ -143,7 +143,7 @@
         const d = await api('/pagos/mios', { headers: headers(), cache: 'no-store' });
         if(sequence!==receiptsRequestSequence)return true;
         renderReceipts(d.data || []);
-        if (receiptItems.some(p => old.get(Number(p.id)) === 'PENDIENTE_VALIDACION' && p.estatus !== 'PENDIENTE_VALIDACION')) {
+        if (receiptItems.some(p => (old.get(Number(p.id)) === 'PENDIENTE_VALIDACION' && p.estatus !== 'PENDIENTE_VALIDACION') || (old.size>0&&!old.has(Number(p.id))&&p.estatus==='VALIDADO'))) {
           if ($('receiptDetailsModal').open && activeReceiptId !== null) {
             const actual = receiptItems.find(p => Number(p.id) === activeReceiptId);
             if (actual) renderReceiptStatus(actual);

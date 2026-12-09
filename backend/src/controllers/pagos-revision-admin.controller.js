@@ -11,9 +11,11 @@ function idValido(raw){const id=Number(raw);return Number.isSafeInteger(id)&&id>
 function seguro(pago){
  const p=pago.toJSON();const v=servicio.diagnosticoAnterior(p.verificacionBancaria);
  const b=bitacora.objeto(p.bitacoraValidacion);
- const codigo=bitacora.causa(v);
+ const ultimo=Array.isArray(b.historial)?b.historial.at(-1):null;
+ const codigo=bitacora.causa(v)||(v.etapa==='DATOS_INCOMPLETOS'&&ultimo?.origen?.startsWith('OCR')?ultimo.codigo:null);
  return {...p,verificacionBancaria:v,buzonConfigurado:banco.configurado(),bitacoraValidacion:b,
-  causaActual:codigo?{codigo,etiqueta:bitacora.etiquetas[codigo]}:null};
+  causaActual:codigo?{codigo,etiqueta:bitacora.etiquetas[codigo]}:null,
+  incidenciasRecientes:(Array.isArray(b.historial)?b.historial:[]).slice().reverse().map(x=>({...x,etiqueta:bitacora.etiquetas[x.codigo]||x.codigo}))};
 }
 async function listar(req,res){
  try{

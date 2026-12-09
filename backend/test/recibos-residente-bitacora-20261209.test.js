@@ -43,3 +43,9 @@ test('confirmación directa y bancaria regeneran PDF al commit; rutas de estadí
  assert.match(read('backend/src/routes/pagos.routes.js'),/router.get\('\/revision-admin\/estadisticas',soloAdministracion/);
  assert.match(read('docs/assets/js/pagos.js'),/if\(p.tieneComprobante===false\)return/);
 });
+
+test('un acuse pendiente no puede sobrescribir el PDF final durante una confirmación concurrente',()=>{
+ const ctrl=fs.readFileSync(path.resolve(__dirname,'../src/controllers/pagos.controller.js'),'utf8');
+ assert.match(ctrl,/where:\{id:pago.id,estatus:pago.estatus\}/);assert.match(ctrl,/if\(!guardado\)return res.status\(409\)/);
+ const worker=fs.readFileSync(path.resolve(__dirname,'../src/services/banco-correo-worker.service.js'),'utf8');assert.match(worker,/if\(!await persistir\(pago,revision\)\)continue/);
+});

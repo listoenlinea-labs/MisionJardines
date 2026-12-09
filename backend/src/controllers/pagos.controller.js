@@ -611,13 +611,16 @@ async function descargarRecibo(req, res) {
         if (!pago.reciboPdfData || (pago.estatus === 'VALIDADO' && (!pago.reciboFolio || String(pago.reciboPdfNombre||'').startsWith('Acuse_Revision_')))) {
             if(pago.estatus==='VALIDADO'&&!pago.reciboFolio)await pago.update(recibosConfirmacion.camposConfirmacion(pago));
             const pdf = await generarReciboPagoReportado(pago);
-            await pago.update({
+            const [guardado]=await PagoReportado.update({
                 reciboPdfData: pdf.buffer,
                 reciboPdfNombre: pdf.fileName,
                 reciboPdfMime: pdf.mimeType,
                 reciboPdfUrl: construirUrlRecibo(req, pago.id),
                 actualizadoEn: new Date()
-            });
+            },{where:{id:pago.id,estatus:pago.estatus}});
+            // El acuse pendiente no puede sobrescribir un recibo confirmado.
+            if(!guardado)return res.status(409).json({ok:false,message:'El estado del pago cambió. Abre nuevamente el recibo actualizado.'});
+            await pago.reload();
         }
 
         const fileName = pago.reciboPdfNombre ||

@@ -4147,6 +4147,9 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
   $('financeBankReviewReason').textContent=p.buzonConfigurado===false&&!ok?'La validación bancaria está desactivada o falta configuración del buzón. '+(v.detalle||''):v.detalle||p.observacionesRevision||'Esperando diagnóstico de la conciliación bancaria.';
   const b=p.bitacoraValidacion||{};
   $('financeBankReviewIncidents').textContent=(p.causaActual&&!ok?'Motivo específico: '+p.causaActual.etiqueta+'. ':'')+'Incidencias registradas: '+Number(b.total||0)+(b.ultimoEn?' · Última incidencia: '+new Date(b.ultimoEn).toLocaleString('es-MX',{timeZone:'America/Mexico_City'}):'');
+  const history=Array.isArray(p.incidenciasRecientes)?p.incidenciasRecientes:[];
+  $('financeBankReviewHistory').hidden=!history.length;
+  $('financeBankReviewHistoryRows').innerHTML=history.map(x=>'<li><strong>'+esc(x.etiqueta)+'</strong><span>'+esc(new Date(x.fecha).toLocaleString('es-MX',{timeZone:'America/Mexico_City'}))+' · '+esc(x.origen)+'</span></li>').join('');
   $('financeBankReviewMeta').textContent=fmt(p.monto)+' · '+(p.fechaOperacion||'')+' · '+(ok?'PAGADO / VALIDADO':failed?'FALLIDO':'EN REVISIÓN')+(v.fechaRevision?' · Última consulta: '+new Date(v.fechaRevision).toLocaleString('es-MX',{timeZone:'America/Mexico_City'}):'');
   $('financeBankReviewRetry').disabled=ok||failed||reviewBusy||p.buzonConfigurado===false;
   $('financeBankDirect').hidden=ok||failed;

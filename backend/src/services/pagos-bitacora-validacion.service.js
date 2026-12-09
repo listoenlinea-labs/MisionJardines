@@ -54,7 +54,14 @@ async function actualizarPendiente(id,cambios,codigo,origen){
   if(!p||p.estatus!=='PENDIENTE_VALIDACION')return 0;
   // No sobrescribir una relectura iniciada mientras Titan consultaba.
   if(origen==='TITAN'&&objeto(p.verificacionBancaria).etapa==='REINTENTO_OCR')return 0;
-  await p.update({...cambios,...(codigo?{bitacoraValidacion:agregar(p.bitacoraValidacion,codigo,origen)}:{})},{transaction});
+  const actual=objeto(p.verificacionBancaria);
+  const nueva=objeto(cambios.verificacionBancaria);
+  const revision={...nueva};
+  // Una consulta periódica nunca reinicia los contadores de solicitudes manuales.
+  for(const k of ['ultimaConsultaManualEn','ultimoReintentoEn','reintentos','historialReintentos']){
+   if(Object.hasOwn(actual,k))revision[k]=actual[k];
+  }
+  await p.update({...cambios,verificacionBancaria:revision,...(codigo?{bitacoraValidacion:agregar(p.bitacoraValidacion,codigo,origen)}:{})},{transaction});
   return 1;
  });
 }

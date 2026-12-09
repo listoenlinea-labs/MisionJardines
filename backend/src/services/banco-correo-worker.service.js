@@ -128,7 +128,7 @@ async function persistir(pago,revision,fallido=false){
   cambios.observacionesRevision=String(revision.detalle||'No fue posible conciliar el depósito.').slice(0,600);
  }
  const codigo=pago.identificadoresVerificados?.revisionManual===true&&revision.etapa==='DATOS_INCOMPLETOS'?null:bitacora.causa(revision);
- await bitacora.actualizarPendiente(pago.id,cambios,codigo,'TITAN');
+ return bitacora.actualizarPendiente(pago.id,cambios,codigo,'TITAN');
 }
 async function ejecutarRevision(){
  if(ocupado||!banco.configurado())return;
@@ -210,7 +210,7 @@ async function ejecutarRevision(){
       {avisosConsultados:avisos.length,avisosAutenticados:autenticados.length,coincidencias:1,codigoError:'AVISO_YA_UTILIZADO'}),true);
      continue;
     }
-    await persistir(pago,revision);
+    if(!await persistir(pago,revision))continue; // una relectura o confirmación concurrente ganó
     const {confirmarPagoDesdeBanco}=require('../controllers/pagos.controller');
     await confirmarPagoDesdeBanco(pago.id,hash,aviso.tracking||'');
     console.info('[Bancos] Pago conciliado por aviso de remitente autorizado, id:',pago.id);
