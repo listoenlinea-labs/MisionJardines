@@ -28,10 +28,11 @@ function fechaCompatible(p,a){
  return local.fecha===f&&Math.abs(min(local.hora)-min(a.hora))<=15;
 }
 function evaluar(p,a,config=process.env){
+ if(!elegible(p))return {ok:false,checks:{}};
  const capturada=clave(p?.folioOperacion),notificada=clave(a?.tracking);
  const typed=ids.identificadoresPago(p||{});
  const declarada=typed.claveRastreo;
- const contradiccion=Boolean(declarada&&declarada!==capturada&&clave(declarada)!==capturada);
+ const contradiccion=Boolean(declarada&&declarada!==capturada&&clave(declarada)!==capturada&&declarada!==capturada.slice(3));
  const cuenta=String(a?.cuenta||'');
  const destino=a?.estadoDestino==='COINCIDE'&&/^\d{3,4}$/.test(cuenta)&&oficial.obtener(config).destinosUltimos4.some(s=>s.endsWith(cuenta));
  const importe=Number(p?.monto)>0&&Number.isFinite(a?.monto)&&Math.round(Number(p.monto)*100)===Math.round(a.monto*100);

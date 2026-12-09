@@ -21,7 +21,7 @@ function causa(revision){
  if(v.etapa==='BUZON_SIN_AVISOS')return 'CORREO_NO_ENCONTRADO';
  if(v.etapa==='SIN_AUTENTICACION')return 'REMITENTE_NO_AUTORIZADO';
  if(v.etapa==='COINCIDENCIA_AMBIGUA')return 'COINCIDENCIA_AMBIGUA';
- if(v.codigoError==='AVISO_YA_UTILIZADO')return v.codigoError;
+ if(['AVISO_YA_UTILIZADO','CORREO_NO_ENCONTRADO'].includes(v.codigoError))return v.codigoError;
  if(!['SIN_COINCIDENCIA','DATOS_INCOMPLETOS','FALLIDO'].includes(v.etapa))return null;
  if(checks.identificador===true){
   if(checks.importe===false)return 'IMPORTE_NO_COINCIDE';

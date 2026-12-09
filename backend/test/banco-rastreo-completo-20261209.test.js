@@ -26,3 +26,10 @@ test('diagnóstico llega a Titan y conserva bloqueo de avisos ambiguos',()=>{
   assert.equal(diag.evaluar(pago,[],[]).etapa,'BUZON_SIN_AVISOS');
  }finally{for(const k of Object.keys(config)){if(original[k]===undefined)delete process.env[k];else process.env[k]=original[k];}}
 });
+
+test('reenvío de texto plano con correo entre ángulos y variante HTML conserva el origen',()=>{
+ for(const address of ['<notificaciones@bazdigital.com>','&lt;notificaciones@bazdigital.com&gt;','<a href="mailto:notificaciones@bazdigital.com">notificaciones@bazdigital.com</a>']){
+  const a=banco.datosAviso(mensaje(body.replace('notificaciones@bazdigital.com',address)),config);
+  assert.equal(a.autorizado,true);assert.equal(banco.corresponde(pago,a,config),true);
+ }
+});

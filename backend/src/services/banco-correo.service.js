@@ -145,7 +145,10 @@ function datosAviso(mensaje,config=process.env){
  const asuntoExigido=normal(config.PAGOS_BANK_MAIL_SUBJECT||'Notificación Banco Azteca');
  // Confianza explícita solicitada: solo From exacto del administrador.
  // No autentica la identidad; el remitente puede falsificarse.
- const body=convertirTexto(mensaje?.body?.content||'');
+ // Preservar direcciones entre ángulos de reenvíos de texto plano:
+ // no son etiquetas HTML. Los vínculos HTML conservan su texto visible.
+ const rawBody=String(mensaje?.body?.content||'').replace(/<([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]+)>/gi,' $1 ').replace(/&lt;([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]+)&gt;/gi,' $1 ');
+ const body=convertirTexto(rawBody);
  // El asunto real del reenvío puede conservar el título del banco.
  // No autorizar a otro remitente ni usar esta variante en cotejos débiles.
  const asuntoAlternativo=/^(?:(?:RV|FW|FWD|RE):\s*)*RECIBISTE DINERO (?:A|DE) OTRO BANCO$/.test(asunto.trim());

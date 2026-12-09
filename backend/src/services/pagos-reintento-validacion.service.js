@@ -87,7 +87,7 @@ async function solicitarActualizacionPendiente({pagoId,casaId,usuarioId,administ
   if(pago.estatus!=='PENDIENTE_VALIDACION')
    throw fail(409,'Este pago no está en revisión. Si fue rechazado utiliza Reintentar validación.');
   const previo=diagnosticoAnterior(pago.verificacionBancaria);
-  if(previo.etapa==='REINTENTO_OCR'&&!rastreoCompleto.elegible(pago))
+  if(previo.etapa==='REINTENTO_OCR')
    return {id:pago.id,estatus:pago.estatus,programada:false,reanudarOcr:true,
     mensaje:'Se recuperará la lectura OCR si está interrumpida; Titan se consultará después.'};
   const ultima=Date.parse(String(previo.ultimaConsultaManualEn||''));
