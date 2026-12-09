@@ -137,9 +137,14 @@ async function ejecutarRevision(){
    where:{estatus:'PENDIENTE_VALIDACION'},
    include:[{model:Casa,as:'casa',required:true,attributes:['calle','calleCorrecta','numero']}],
    attributes:['id','casaId','estatus','folioOperacion','identificadoresVerificados','textoOcr','fechaOperacion','horaOperacion','monto','verificacionBancaria'],
-   order:[['creadoEn','DESC']],limit:100
+   order:[['actualizadoEn','ASC'],['id','ASC']],limit:100
   });
   if(!pendientes.length)return;
+  // Recuperar lecturas persistidas incluso después de reiniciar Node.
+  for(const pago of pendientes){
+   if(datosReintento(pago.verificacionBancaria).etapa==='REINTENTO_OCR')
+    require('./pagos-relectura-ocr.service').programarRelectura(pago.id);
+  }
   // Mantener TODOS los avisos: los descartados por autenticación también
   // cuentan para explicar por qué el pago sigue pendiente.
   const avisos=await banco.obtenerAvisos();
@@ -149,7 +154,10 @@ async function ejecutarRevision(){
    try{
     // No evaluar contra Titan antes de concluir la lectura OCR del reintento.
     // Evita que un worker periódico use datos bancarios anteriores.
-    if(datosReintento(pago.verificacionBancaria).etapa==='REINTENTO_OCR')continue;
+    if(datosReintento(pago.verificacionBancaria).etapa==='REINTENTO_OCR'){
+     require('./pagos-relectura-ocr.service').programarRelectura(pago.id);
+     continue;
+    }
     let revision=diagnostico.evaluar(pago,avisos,autenticados);
     if(await rescatarRastreoOcr(pago,autenticados,revision)){
      revision=diagnostico.evaluar(pago,avisos,autenticados);
@@ -216,7 +224,10 @@ async function ejecutarRevision(){
   // Contraseña, DNS, TLS, IMAP, lectura incompleta: sin señales de rechazo bancario.
   console.error('[Bancos] Verificación buzón IMAP no disponible:',error.message);
   for(const pago of pendientes){
-   if(datosReintento(pago.verificacionBancaria).etapa==='REINTENTO_OCR')continue;
+   if(datosReintento(pago.verificacionBancaria).etapa==='REINTENTO_OCR'){
+    require('./pagos-relectura-ocr.service').programarRelectura(pago.id);
+    continue;
+   }
    try{await persistir(pago,diagnostico.resultado('ERROR_BUZON',
     'No fue posible consultar el buzón bancario Titan. El depósito sigue en revisión y se reintentará.'))}
    catch(e){console.error('[Bancos] Error guardando estado IMAP, pago ID='+pago.id+': '+e.name)}

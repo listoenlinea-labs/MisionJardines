@@ -1,0 +1,32 @@
+'use strict';
+// Solo se monta en rutas de Administración. No se acredita ningún pago aquí.
+const {PagoReportado}=require('../models');
+const banco=require('../services/banco-correo.service');
+const servicio=require('../services/pagos-reintento-validacion.service');
+const attrs=['id','casaId','tipoPago','estatus','fechaOperacion','monto','folioReporte','reciboFolio','calleSnapshot','numeroCasaSnapshot','verificacionBancaria','observacionesRevision','actualizadoEn'];
+function respuesta(res,data){res.setHeader('Cache-Control','private, no-store');return res.json({ok:true,data});}
+function error(res,e){return res.status(e.status||503).json({ok:false,message:e.status?e.message:'No fue posible consultar o reintentar el pago.'});}
+function idValido(raw){const id=Number(raw);return Number.isSafeInteger(id)&&id>0&&String(id)===String(raw)?id:null;}
+function seguro(pago){
+ const p=pago.toJSON();const v=servicio.diagnosticoAnterior(p.verificacionBancaria);
+ return {...p,verificacionBancaria:v,buzonConfigurado:banco.configurado()};
+}
+async function listar(req,res){
+ try{
+  const rows=await PagoReportado.findAll({where:{tipoPago:'MANTENIMIENTO',estatus:'PENDIENTE_VALIDACION'},attributes:['id','casaId','fechaOperacion','monto'],order:[['id','ASC']]});
+  return respuesta(res,rows.map(p=>p.toJSON()));
+ }catch(e){return error(res,e);}
+}
+async function buscar(req){const id=idValido(req.params.id);if(!id)return null;return PagoReportado.findOne({where:{id,tipoPago:'MANTENIMIENTO'},attributes:attrs});}
+async function detalle(req,res){
+ try{const p=await buscar(req);if(!p)return res.status(404).json({ok:false,message:'Comprobante no encontrado.'});return respuesta(res,seguro(p));}
+ catch(e){return error(res,e);}
+}
+async function reintentar(req,res){
+ try{
+  const p=await buscar(req);if(!p)return res.status(404).json({ok:false,message:'Comprobante no encontrado.'});
+  const data=await servicio.solicitarActualizacionPendiente({pagoId:Number(p.id),casaId:Number(p.casaId),administracion:true});
+  return respuesta(res,data);
+ }catch(e){return error(res,e);}
+}
+module.exports={listar,detalle,reintentar};

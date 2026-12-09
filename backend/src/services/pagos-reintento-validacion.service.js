@@ -69,14 +69,14 @@ async function solicitarReintento({pagoId,casaId,usuarioId,reservaCasaClubId=nul
 // Actualizar estado de un pago EN REVISIÓN debe solicitar una nueva lectura
 // del buzón Titan. No se vuelve a cargar el archivo, ni se aplica la cuota aquí.
 const ESPERA_CONSULTA_MANUAL_MS=8*1000;
-async function solicitarActualizacionPendiente({pagoId,casaId,usuarioId,ahora=new Date()}){
+async function solicitarActualizacionPendiente({pagoId,casaId,usuarioId,administracion=false,ahora=new Date()}){
  if(!Number.isSafeInteger(pagoId)||pagoId<=0||!Number.isSafeInteger(casaId)||casaId<=0)
   throw fail(404,'Comprobante no encontrado.');
  if(!banco.configurado())
   throw fail(503,'La consulta bancaria no está disponible. Se conserva tu comprobante en revisión.');
  const data=await sequelize.transaction({isolationLevel:'READ COMMITTED'},async transaction=>{
   const pago=await PagoReportado.findOne({
-   where:{id:pagoId,...require('./pagos-reparto.service').condicionLectura(casaId,usuarioId)},
+   where:{id:pagoId,...(administracion?{casaId,tipoPago:'MANTENIMIENTO'}:require('./pagos-reparto.service').condicionLectura(casaId,usuarioId))},
    attributes:['id','estatus','verificacionBancaria','identificadoresVerificados','correoBancarioHash','fechaValidacion'],
    transaction,lock:transaction.LOCK.UPDATE
   });
@@ -87,8 +87,8 @@ async function solicitarActualizacionPendiente({pagoId,casaId,usuarioId,ahora=ne
    throw fail(409,'Este pago no está en revisión. Si fue rechazado utiliza Reintentar validación.');
   const previo=diagnosticoAnterior(pago.verificacionBancaria);
   if(previo.etapa==='REINTENTO_OCR')
-   return {id:pago.id,estatus:pago.estatus,programada:false,
-    mensaje:'Ya está releyéndose el comprobante; Titan se consultará después.'};
+   return {id:pago.id,estatus:pago.estatus,programada:false,reanudarOcr:true,
+    mensaje:'Se recuperará la lectura OCR si está interrumpida; Titan se consultará después.'};
   const ultima=Date.parse(String(previo.ultimaConsultaManualEn||''));
   if(Number.isFinite(ultima)&&ahora.getTime()-ultima<ESPERA_CONSULTA_MANUAL_MS)
    return {id:pago.id,estatus:pago.estatus,programada:false,
@@ -105,7 +105,8 @@ async function solicitarActualizacionPendiente({pagoId,casaId,usuarioId,ahora=ne
   },{transaction});
   return {id:pago.id,estatus:pago.estatus,programada:true,releer};
  });
- if(data.programada){if(data.releer)require('./pagos-relectura-ocr.service').programarRelectura(pagoId);else require('./banco-correo-worker.service').programarRevision();}
+ if(data.releer||data.reanudarOcr)require('./pagos-relectura-ocr.service').programarRelectura(pagoId);
+ else if(data.programada)require('./banco-correo-worker.service').programarRevision();
  return data;
 }
 

@@ -135,10 +135,13 @@
       renderExtras();
       if(paymentType==='EXTRAORDINARIO')updatePaymentSummary();
     }catch(e){$('extraList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'} }
+    let receiptsRequestSequence=0;
     async function loadReceipts({ preserveOnError = false } = {}) {
+      const sequence=++receiptsRequestSequence;
       try {
         const old = new Map(receiptItems.map(p => [Number(p.id), p.estatus]));
         const d = await api('/pagos/mios', { headers: headers(), cache: 'no-store' });
+        if(sequence!==receiptsRequestSequence)return true;
         renderReceipts(d.data || []);
         if (receiptItems.some(p => old.get(Number(p.id)) === 'PENDIENTE_VALIDACION' && p.estatus !== 'PENDIENTE_VALIDACION')) {
           if ($('receiptDetailsModal').open && activeReceiptId !== null) {
@@ -149,7 +152,7 @@
         }
         return true;
       } catch (e) {
-        if (!preserveOnError) $('receiptList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+        if (sequence===receiptsRequestSequence&&!preserveOnError) $('receiptList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
         return false;
       }
     }
@@ -278,7 +281,7 @@
       return {month:'',year:'',label:'Período no especificado'};
     }
     function receiptHtml(p){
-      const period=receiptPeriod(p),status=({PENDIENTE_VALIDACION:'En revisión',VALIDADO:'Validado',RECHAZADO:'Fallido'})[p.estatus]||p.estatus||'';
+      const period=receiptPeriod(p),status=({PENDIENTE_VALIDACION:'En revisión',VALIDADO:'Pagado',RECHAZADO:'Fallido'})[p.estatus]||p.estatus||'';
       return '<article class="receipt-item"><div class="receipt-main"><strong>'+esc(p.reciboFolio||p.folioReporte||'Recibo')+
         '</strong><p><b class="receipt-period-label">'+esc(period.label)+'</b><br>'+esc(p.concepto||'Pago registrado')+'<br>'+
         (p.reparto?.length?p.reparto.map(d=>esc(d.calle)+' · Casa '+esc(d.numero)+': '+money(d.monto)).join('<br>'):esc((p.casa?.calleCorrecta || p.calleSnapshot))+' · Casa '+esc(p.numeroCasaSnapshot))+'</p><div class="receipt-meta"><span class="pill '+esc(p.estatus||'')+'">'+esc(status)+
@@ -1010,7 +1013,7 @@
         try { await loadReceipts({preserveOnError:true}); }
         finally { syncBusy = false; }
       }
-      setInterval(syncPendingReceipts,10000);
+      setInterval(syncPendingReceipts,4000);
       // Los pagos manuales y validaciones realizadas desde otro dispositivo
       // también deben retirar su burbuja sin recargar la página.
       setInterval(()=>{if(!document.hidden)void loadDebts().catch(()=>{});},30000);
