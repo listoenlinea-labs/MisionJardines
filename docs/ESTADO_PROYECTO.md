@@ -2426,3 +2426,7 @@ Base `5634d0a1b6c429e55b8a02e3ef8934cf606bb6c9`. Ajuste de ancho local, filas un
 ### 2026-12-08 — Listado mensual sin recolección
 
 Base `d46d5590904b5590323c2ab0463c1a949543ab22`. Filtro por tipo únicamente en Actividades programadas; conserva fechas, iconos, horarios, ajustes y conteo de recolección en calendario y detalles. Estado vacío y errores diferenciados. Prueba de regresión y caché de JS/shell renovadas. Sin cambios de backend, permisos, MySQL, Casa Club, pagos o C3. Validación aislada y sintaxis revisadas; CI y navegador pendientes.
+
+### 2026-12-08 — X de cierre de modales
+
+Base `5757954a4cba577abf8159f70c90124354c0edcb`. Estilo compartido cuadrado 40/38px, radio 11px, X SVG centrada mediante fondo CSS, grises neutros y foco naranja. Se conserva la posición de los controles existentes y sus listeners, diálogos y botones de acción. Carga por hoja compartida, caché renovada; no se cambia la lógica de cierre ni el backend. Incluye confirmaciones, búsqueda, recorridos y variantes de secciones. Pruebas estructurales y de diálogos; CI y comprobación visual en navegador pendientes.
