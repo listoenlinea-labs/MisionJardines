@@ -40,6 +40,12 @@ async function iniciarServidor() {
         await require('./services/cuentas-schema.service').asegurarCuentas();
         await require('./models/RecuperacionContrasena').sync();
         await require('./services/casa-club-schema.service').asegurarCasaClub();
+        try {
+            await require('./services/calendario-iconos-schema.service').asegurarIconosCalendario(sequelize.getQueryInterface(), require('sequelize').DataTypes);
+        } catch (error) {
+            // Calendar still reads/writes legacy columns; custom icons remain disabled.
+            console.warn('Iconos del calendario pendientes de migración:', error.message);
+        }
         await require('./models/AvisoOficial').sync();
         // Fotografías de identificación cifradas y aisladas del padrón de visitas.
         await require('./models/VisitaIdentificacionFoto').sync();

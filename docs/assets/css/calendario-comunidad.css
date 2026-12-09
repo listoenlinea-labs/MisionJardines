@@ -36,9 +36,9 @@ body.page-calendario{display:block!important;place-items:initial!important;width
 .page-calendario .mc-month-card .mc-day.is-today{outline:2px solid #88c5e9;outline-offset:-3px;box-shadow:none}
 .page-calendario .mc-month-card .mc-day.has-trash{background:#f0fbf4;border-color:#d0e7d7;color:#266748}
 .page-calendario .mc-month-card .mc-day.has-event:not(.has-trash){background:#fff6e9;border-color:#efdbbb;color:#976321}
-.page-calendario .mc-month-card .mc-day-indicators{position:absolute;right:5px;bottom:4px;display:flex;align-items:center;gap:2px;pointer-events:none}
+ .page-calendario .mc-month-card .mc-day-indicators{display:flex;align-items:center;justify-content:center;gap:3px;pointer-events:none;min-width:0;max-width:100%}
 .page-calendario .mc-month-card .mc-day-chip{display:grid;place-items:center;gap:0}
-.page-calendario .mc-month-card .mc-day-chip svg{width:13px;height:13px}
+.page-calendario .mc-month-card .mc-day-chip svg{width:18px;height:18px}
 .page-calendario .mc-month-card .mc-foot{font-size:11px;color:#8793a6;line-height:1.6;margin-top:14px}
 .page-calendario .mc-month-card #mcToday{margin-left:auto;min-height:32px;padding:5px 10px!important;border-radius:9px!important;font-size:11px!important;color:#a97940;background:white;border:1px solid #e2e7ef}
 .page-calendario .mc-month-card .mc-day:focus-visible{outline:2px solid #b76a18!important;outline-offset:2px}
@@ -52,10 +52,54 @@ body.page-calendario{display:block!important;place-items:initial!important;width
  .page-calendario .mc-month-card :is(.mc-weekdays,.mc-grid){gap:3px}
  .page-calendario .mc-month-card :is(.mc-day,.mc-blank){min-height:44px;border-radius:7px!important}
  .page-calendario .mc-month-card .mc-legend span{font-size:11px}
- .page-calendario .mc-month-card .mc-day-indicators{right:2px;bottom:2px;gap:1px}
- .page-calendario .mc-month-card .mc-day-chip svg{width:10px;height:10px}
+ .page-calendario .mc-month-card .mc-day-indicators{gap:2px}
+ .page-calendario .mc-month-card .mc-day-chip svg{width:13px;height:13px}
 }
 @media(max-width:820px){
  .page-calendario .mc-main{padding-inline:10px}
  body.page-calendario.mj-shared-sidebar-enabled .mc-month-card .mc-grid .mc-day{min-height:39px!important;padding:4px!important}
+}
+
+/* Calendar only: symmetric outer gutter; no viewport-width overflow in iframe.
+   Match row heights including empty leading/trailing cells. */
+.page-calendario .mc-main{justify-items:stretch}
+.page-calendario .mc-main>section{width:100%;justify-self:stretch}
+body.page-calendario .mc-month-card .mc-grid{grid-auto-rows:minmax(54px,auto)}
+body.page-calendario .mc-month-card .mc-grid :is(.mc-day,.mc-blank){min-height:54px!important;height:100%;box-sizing:border-box}
+body.page-calendario .mc-month-card .mc-day{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px}
+body.page-calendario .mc-month-card .mc-day-number{flex:none}
+body.page-calendario .mc-month-card .mc-day-indicators{position:static;flex:none}
+body.page-calendario .mc-month-card .mc-day-chip.trash{color:#266748}
+body.page-calendario .mc-month-card .mc-more{font-size:10px;font-weight:750;color:#976321;line-height:1}
+.mc-icon-field{min-width:0;margin:0;padding:12px;border:1px solid #e3e8ee;border-radius:13px}
+.mc-icon-field legend{padding:0 6px;color:#425267;font-size:13px;font-weight:700}
+.mc-icon-field p{margin:0 0 10px;color:#738093;font-size:12px;line-height:1.4}
+.mc-icon-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mc-dialog .mc-icon-option{position:relative;display:block;cursor:pointer;min-width:0}
+.mc-dialog .mc-icon-option input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0;margin:0}
+.mc-icon-option>span{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-height:61px;padding:6px 3px;text-align:center;border:1px solid #e3e8ee;border-radius:10px;color:#64748b;background:#f8fafc}
+.mc-icon-option svg{width:22px;height:22px}
+.mc-icon-option small{font-size:10px;font-weight:650;line-height:1.15;overflow-wrap:anywhere}
+.mc-icon-option input:checked+span{background:#fff3e5;border-color:#e89a48;color:#a65f19;box-shadow:inset 0 0 0 1px #e89a48}
+.mc-icon-option input:focus-visible+span{outline:2px solid #b76a18;outline-offset:2px}
+.mc-icon-option input:disabled+span{opacity:.45;cursor:not-allowed}
+@media(max-width:820px){
+ html:has(body.page-calendario){overflow-x:hidden}
+ body.page-calendario,html body.page-calendario.mj-shared-sidebar-enabled{width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding-inline:0!important;margin-inline:0!important}
+ body.page-calendario .mc-main,body.page-calendario.mj-shared-sidebar-enabled .mc-main{width:100%!important;max-width:none!important;box-sizing:border-box!important;padding-inline:6px!important;margin-inline:0!important}
+ body.page-calendario .mc-main>section{width:100%!important;max-width:100%!important;margin-inline:0!important}
+ body.page-calendario.mj-shared-sidebar-enabled .mc-month-card,body.page-calendario .mc-month-card{padding-inline:9px!important}
+ body.page-calendario .mc-month-card :is(.mc-weekdays,.mc-grid){width:100%;gap:3px}
+ body.page-calendario .mc-month-card .mc-grid{grid-auto-rows:minmax(46px,auto)}
+ body.page-calendario.mj-shared-sidebar-enabled .mc-month-card .mc-grid :is(.mc-day,.mc-blank),body.page-calendario .mc-month-card .mc-grid :is(.mc-day,.mc-blank){min-height:46px!important;height:100%;padding:2px!important;border-radius:7px!important}
+ body.page-calendario .mc-month-card .mc-day{flex-direction:column;gap:2px}
+ body.page-calendario .mc-month-card .mc-day-indicators{gap:2px}
+ body.page-calendario .mc-month-card .mc-day-chip svg{width:13px;height:13px}
+ body.page-calendario .mc-month-card .mc-more{font-size:9px}
+ .mc-icon-picker{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:350px){
+ body.page-calendario .mc-main,body.page-calendario.mj-shared-sidebar-enabled .mc-main{padding-inline:4px!important}
+ body.page-calendario.mj-shared-sidebar-enabled .mc-month-card,body.page-calendario .mc-month-card{padding-inline:7px!important}
+ body.page-calendario .mc-month-card .mc-day-chip svg{width:12px;height:12px}
 }
