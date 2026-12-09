@@ -23,3 +23,19 @@ test('rutas y archivos protegidos por casa y administración; modal separado sin
  const html=read('docs/pagos.html'),js=read('docs/assets/js/pagos-historial-vivienda.js');
  assert.match(html,/<dialog id="houseHistoryModal"/);assert.match(js,/mobile.matches\?3:6/);assert.match(js,/URL.revokeObjectURL/);assert.doesNotMatch(js,/method:\s*['"](?:POST|DELETE|PATCH|PUT)/);
 });
+
+test('toolbar alineada con controles hermanos y modal centrado sin header global de sidebar',()=>{
+ const read=p=>fs.readFileSync(path.resolve(__dirname,'../..',p),'utf8');
+ const html=read('docs/pagos.html'),css=read('docs/assets/css/pagos-historial-vivienda.css'),js=read('docs/assets/js/pagos-historial-vivienda.js');
+ const toolbar=html.slice(html.indexOf('class="history-toolbar"'),html.indexOf('<details id="historyCollapse"'));
+ assert.match(toolbar,/id="houseHistoryOpen"[\s\S]*?<\/button>[\s\S]*?id="historyToggle"/);
+ assert.match(toolbar,/aria-expanded="false"/);
+ assert.match(html,/<details id="historyCollapse" class="history-collapse">/);
+ const modal=html.slice(html.indexOf('<dialog id="houseHistoryModal"'),html.indexOf('</dialog>',html.indexOf('<dialog id="houseHistoryModal"')));
+ assert.match(modal,/<div class="house-history-head">/);assert.doesNotMatch(modal,/<header\b/);
+ assert.match(css,/#houseHistoryModal\.house-history-modal\[open\]\{\s*position:fixed!important;inset:0!important;margin:auto!important/);
+ assert.match(css,/#houseHistoryModal:not\(\[open\]\)\{display:none!important\}/);
+ assert.match(css,/grid-template-columns:minmax\(0,1fr\) auto/);
+ assert.match(css,/rotate\(180deg\)/);
+ assert.match(js,/if\(!mobile.matches\).*focus\(\{preventScroll:true\}\)/);
+});

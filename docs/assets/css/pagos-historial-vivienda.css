@@ -1,14 +1,55 @@
 
-.house-history-entry{display:flex;justify-content:flex-end;margin-top:9px}
+/* Toolbar: independent sibling buttons, never nested in a summary. */
+#adminPaymentHistory .history-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+#adminPaymentHistory .history-toolbar-title{flex:1;min-width:0}
+#adminPaymentHistory .history-toolbar-title h2{margin:4px 0 0;font-size:16px;line-height:1.3}
+#adminPaymentHistory .history-toolbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex:0 0 auto}
+#adminPaymentHistory .history-toolbar-actions button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 12px;margin:0;white-space:nowrap;font:inherit;font-size:12px;font-weight:750;line-height:1.2;cursor:pointer;border-radius:11px;box-shadow:none;text-transform:none}
+#adminPaymentHistory #houseHistoryOpen{background:#faf7fc;color:#705987;border:1px solid #e5dbea}
+#adminPaymentHistory #houseHistoryOpen:hover{background:#f1e9f7;border-color:#d6c5e0}
+#adminPaymentHistory #historyToggle{background:#fff9f1;color:#955c24;border:1px solid #f0dfcb}
+#adminPaymentHistory #historyToggle:hover{background:#fff0df;border-color:#e6c39b}
+#adminPaymentHistory .history-chevron{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;background:#f8ead8}
+#adminPaymentHistory .history-chevron svg{transition:transform .16s ease;display:block}
+#adminPaymentHistory #historyToggle[aria-expanded="true"] .history-chevron svg{transform:rotate(180deg)}
+#adminPaymentHistory .history-hide,#adminPaymentHistory #historyToggle[aria-expanded="true"] .history-show{display:none}
+#adminPaymentHistory #historyToggle[aria-expanded="true"] .history-hide{display:inline}
+#adminPaymentHistory .history-toolbar-actions button:focus-visible{outline:2px solid #a678b5;outline-offset:2px}
+#adminPaymentHistory #historyCollapse>summary[hidden]{display:none!important}
+#adminPaymentHistory #historyCollapse:not([open]){margin:0;padding:0;border:0}
+@media(max-width:760px){
+ #adminPaymentHistory .history-toolbar{flex-direction:column;align-items:stretch;gap:9px}
+ #adminPaymentHistory .history-toolbar-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ #adminPaymentHistory .history-toolbar-actions button{min-height:44px;padding:8px 10px}
+ #adminPaymentHistory #houseHistoryOpen{white-space:normal;min-width:0;text-align:center}
+ #adminPaymentHistory .history-toolbar-title h2{font-size:15px}
+}
+@media(max-width:360px){#adminPaymentHistory .history-toolbar-actions button{padding:7px 8px;font-size:11px;gap:4px}#adminPaymentHistory #houseHistoryOpen svg{flex:none;width:14px;height:14px}}
+@media(prefers-reduced-motion:reduce){#adminPaymentHistory .history-chevron svg{transition:none}}
 .house-history-trigger{border:1px solid #e5dbea;background:#faf7fc;color:#705987;border-radius:9px;padding:7px 12px;font-weight:700;font-size:12px;cursor:pointer}
 .house-history-trigger:hover{background:#f1e9f7}.house-history-trigger:disabled{opacity:.5;cursor:default}
 #houseHistoryModal[hidden],#houseHistoryModal [hidden]{display:none!important}
-.house-history-modal{width:min(820px,94vw);max-width:94vw;max-height:88dvh;padding:0;border:1px solid #e6e0eb;border-radius:22px;overflow:auto;background:#fff;color:#26354b;box-shadow:0 20px 65px #26354b30;box-sizing:border-box}
-.house-history-modal::backdrop{background:#26354b88}
-.house-history-head{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 22px 13px;background:#fff;border-bottom:1px solid #eee9f0}
+/* The global style.css positions every header as a sidebar and dialog as
+   relative. Use a div for the modal heading and center the actual dialog
+   in the viewport (not the content column beside the sidebar). */
+#houseHistoryModal:not([open]){display:none!important}
+#houseHistoryModal.house-history-modal[open]{
+ position:fixed!important;inset:0!important;margin:auto!important;transform:none!important;
+ display:flex;flex-direction:column;width:min(820px,calc(100vw - 36px));max-width:calc(100vw - 36px);
+ height:fit-content;max-height:min(820px,calc(100vh - 40px));max-height:min(820px,calc(100dvh - 40px));
+ padding:0;border:1px solid #e6e0eb;border-radius:22px;overflow:hidden;box-sizing:border-box;
+ background:#fff;color:#26354b;text-align:left;box-shadow:0 24px 80px #26354b35;
+}
+#houseHistoryModal::backdrop{background:#26354b88}
+#houseHistoryModal .house-history-head{position:static;flex:0 0 auto;width:100%;height:auto;min-height:0;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px 22px 15px;background:linear-gradient(110deg,#fffaf4,#fff 52%,#f9f6fc);border-bottom:1px solid #eee9f0;box-sizing:border-box}
+#houseHistoryModal .house-history-head>div{min-width:0}
+#houseHistoryModal #houseHistoryClose{position:static!important;inset:auto!important;transform:none!important;flex:none!important}
 .house-history-head h2{margin:4px 0;font-size:22px;line-height:1.2}.house-history-head p{margin:5px 0 0;font-size:12px;color:#66768a}
 .house-history-head button{flex:none;position:static!important;min-width:38px;min-height:38px;border:1px solid #e2e8ee;border-radius:10px;background:#f5f7f9;color:#53647a;font-size:24px;line-height:1;cursor:pointer}
-.house-history-body{padding:16px 22px 20px;display:grid;gap:12px}
+#houseHistoryModal .house-history-body{padding:16px 22px 20px;display:grid;gap:12px;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;flex:1 1 auto}
+#houseHistoryModal .house-history-filters,#houseHistoryModal .house-history-tools{min-width:0}
+#houseHistoryModal .house-history-filters input,#houseHistoryModal .house-history-filters select{min-height:44px}
+#houseHistoryModal .house-history-list:empty{display:none}
 .house-history-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .house-history-modal label{display:grid;gap:5px;color:#56667c;font-weight:700;font-size:12px;min-width:0}
 .house-history-modal input,.house-history-modal select{box-sizing:border-box;width:100%;min-width:0;border:1px solid #dfe4eb;border-radius:10px;padding:10px;color:#27374b;background:#fff;font-size:14px}
@@ -26,4 +67,4 @@
 .house-history-warning{background:#fff6e6;border-radius:9px;padding:8px 10px;color:#875b23;font-size:12px;overflow-wrap:anywhere}.house-history-warning summary{cursor:pointer;font-weight:700}.house-history-warning ul{padding-left:18px;margin:5px 0}
 .house-history-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.house-history-actions button{min-height:34px}.house-history-actions small{color:#738197;font-size:11px}
 .house-history-document{border:1px solid #e2e6ed;border-radius:13px;padding:12px;background:#f8fafb}.house-history-doc-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.house-history-doc-head h3{margin:0;font-size:15px}.house-history-document img{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:8px auto}.house-history-document a{display:inline-block;margin-top:8px}
-@media(max-width:650px){.house-history-modal{width:94vw;max-height:90dvh;border-radius:17px}.house-history-head{padding:15px 13px 10px}.house-history-head h2{font-size:19px}.house-history-body{padding:12px;gap:10px}.house-history-filters{grid-template-columns:1fr}.house-history-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.house-history-record{padding:10px}.house-history-record-head b{font-size:16px}.house-history-actions button{min-height:44px}.house-history-trigger{min-height:38px}}
+@media(max-width:650px){#houseHistoryModal.house-history-modal[open]{width:calc(100vw - 20px);max-width:calc(100vw - 20px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);border-radius:17px}#houseHistoryModal .house-history-head{padding:15px 13px 11px}.house-history-head h2{font-size:19px}#houseHistoryModal .house-history-body{padding:12px;gap:10px}.house-history-filters{grid-template-columns:1fr}.house-history-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.house-history-record{padding:10px}.house-history-record-head b{font-size:16px}.house-history-actions button{min-height:44px}.house-history-trigger{min-height:38px}}
