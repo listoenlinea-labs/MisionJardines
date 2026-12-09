@@ -4,7 +4,7 @@ const ids=require('./identificadores-bancarios.service');
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 function claveNormal(raw){
  const v=String(raw||'').trim().toUpperCase().replace(/[\s-]/g,'');
- if(!/^[A-Z0-9]{12,90}$/.test(v)||!/\d/.test(v)||/^SINREF/.test(v))return '';
+ if(!/^(?:\d{10,17}|[A-Z0-9]{12,90})$/.test(v)||!/\d/.test(v)||/^SINREF/.test(v))return '';
  return /^CPO\d{10,17}$/.test(v)?v.slice(3):v;
 }
 function huella(raw){
