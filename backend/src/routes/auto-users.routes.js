@@ -56,7 +56,7 @@ router.post('/prueba/:id/enlace', handle(req => {
     }
     return service.enlacePrueba(positive(req.params.id), configured || req.body.frontendUrl);
 }));
-router.get('/', handle(req => service.listar(Math.max(1, number(req.query.pagina, 1)), Math.max(1, number(req.query.paginaReportes, 1)))));
+router.get('/', handle(req => service.listar(Math.max(1, number(req.query.pagina, 1)), Math.max(1, number(req.query.paginaReportes, 1)), req.query.vista==='directorio')));
 router.get('/viviendas', handle(async () => ({ viviendas: filtrarViviendasVisibles(await Casa.findAll({ attributes: ['id', 'calle', 'calleCorrecta', 'numero'], order: [['calle', 'ASC'], ['numero', 'ASC']] })) })));
 router.get('/config', handle(async () => {
     try { require('../services/auto-users-email.service').configuracion(); return { correoDisponible: true }; }

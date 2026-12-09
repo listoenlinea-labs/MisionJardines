@@ -11,7 +11,7 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const labels = { PRUEBA_SIN_ENVIO: 'Prueba sin envío', CREADO: 'Creadas', EXISTENTE: 'Ya existentes', VINCULADO_EXISTENTE: 'Vinculadas a cuenta existente', ENVIADO: 'Enviado a correo', ERROR: 'Error', REVISAR: 'Revisar', ACEPTADA_O_NO_ELEGIBLE: 'Cuenta ya aceptada o no disponible', SIN_ENVIAR: 'Sin enviar', ENVIANDO: 'Enviando', REQUIERE_CORRECCION: 'Corrección pendiente', ABIERTO: 'Abierto', CORREGIDO: 'Corregido' };
   const name = u => [u.nombre, u.apellidoPaterno, u.apellidoMaterno].filter(Boolean).join(' ');
-  let page = 1, total = 0, reportPage = 1, reportTotal = 0, busy = false, rows = [], reports = [], houses = [];
+  let page = 1, total = 0, filteredTotal = 0, reportPage = 1, reportTotal = 0, busy = false, rows = [], reports = [], houses = [];
   async function api(path, body, method = 'GET', namespace = '/auto-users') {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), /invitacion/.test(path) ? 90000 : 45000);
@@ -60,7 +60,7 @@
       $('singleStatus').textContent = 'Cuenta #' + singleUserId + (singleEligible
         ? ' preparada para ' + data.correo + '. Presiona Enviar invitación para mandarle el enlace.'
         : ' ya registrada. Su estado actual no permite enviar una invitación.');
-      page = Math.max(1, Math.ceil((total + (result.resultado === 'CREADO' ? 1 : 0)) / 50));
+      page = 1;
       try { await load(); }
       catch (error) { $('singleStatus').textContent += ' No se pudo actualizar la tabla: ' + error.message; }
     } catch (error) { $('singleStatus').textContent = error.message; }
@@ -186,30 +186,71 @@
       $('pendingRequestsList').innerHTML = (data.solicitudes || []).map(request => '<p><strong>' + esc(name(request.usuario || {})) + '</strong> · ' + esc(request.calle || request.tipoCuenta) + ' ' + esc(request.numeroCasa || '') + '<small>' + esc(request.usuario?.telefono || 'Sin teléfono') + ' · ' + esc(request.usuario?.correo || '') + '</small></p>').join('');
     } catch (error) { $('pendingRequestsState').textContent = 'No se pudieron consultar las solicitudes. ' + error.message; }
   }
+  // El directorio completo se descarga una vez por actualización real.
+  // Filtrar y paginar no dispara consultas de red ni reordena cada tecla.
+  const collator=new Intl.Collator('es-MX',{numeric:true,sensitivity:'base'});
+  const normalSearch=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const address=c=>String(c.calleCorrecta||c.calle||'');
+  const compareHouse=(a,b)=>collator.compare(address(a),address(b))||collator.compare(String(a.numero||''),String(b.numero||''));
+  const housesOf=u=>(u.viviendas?.length?u.viviendas:[u.casa].filter(Boolean));
+  const accepted=u=>[true,1,'1'].includes(u.cuentaAceptada);
+  let directory=[];
+  function indexDirectory(){
+    directory=rows.map(u=>{
+      const viviendas=[...housesOf(u)].sort(compareHouse);
+      u.viviendas=viviendas;
+      const text=normalSearch([name(u),u.nombreUsuario,u.correo,u.telefono,...viviendas.map(c=>address(c)+' '+c.numero)].filter(Boolean).join(' '));
+      return {u,viviendas,text,phone:String(u.telefono||'').replace(/\D/g,'')};
+    }).sort((a,b)=>(a.viviendas.length&&b.viviendas.length?compareHouse(a.viviendas[0],b.viviendas[0]):b.viviendas.length-a.viviendas.length)||collator.compare(name(a.u),name(b.u))||Number(a.u.id)-Number(b.u.id));
+    const select=$('accountStreet'),previous=select.value,streets=new Map();
+    for(const {viviendas} of directory)for(const c of viviendas)if(address(c))streets.set(normalSearch(address(c)),address(c));
+    select.innerHTML='<option value="">Todas las calles</option>'+[...streets].sort((a,b)=>collator.compare(a[1],b[1])).map(([key,label])=>'<option value="'+esc(key)+'">'+esc(label)+'</option>').join('');
+    select.value=streets.has(previous)?previous:'';
+  }
+  function renderUsers(){
+    const words=normalSearch($('accountSearch').value).split(/\s+/).filter(Boolean);
+    const street=$('accountStreet').value,accept=$('accountAccepted').value,invite=$('accountInvite').value;
+    const matches=directory.filter(({u,viviendas,text,phone})=>
+      (!street||viviendas.some(c=>normalSearch(address(c))===street))&&
+      (!accept||(accept==='si')===accepted(u))&&
+      (!invite||(u.invitacion?.envioEstado||'SIN_INVITACION')===invite)&&
+      words.every(w=>text.includes(w)||(/^\d{7,}$/.test(w)&&phone.includes(w))));
+    filteredTotal=matches.length;
+    const max=Math.max(1,Math.ceil(filteredTotal/50));page=Math.max(1,Math.min(page,max));
+    const visible=matches.slice((page-1)*50,page*50).map(x=>x.u);
+    $('userCount').textContent=filteredTotal===total?total+' cuenta(s) vinculadas a condóminos':filteredTotal+' de '+total+' cuenta(s)';
+    $('usersPage').textContent='Página '+page+' de '+max;
+    $('usersPrevious').disabled=busy||page<=1;$('usersNext').disabled=busy||page*50>=filteredTotal;
+    $('autoUserRows').innerHTML = visible.length ? visible.map(u => '<tr><td>' + esc(name(u)) + '<small>Condómino #' + esc(u.condominoId) + '</small></td><td>' + (u.viviendas || []).map(c => esc(c.calleCorrecta || c.calle) + ' ' + esc(c.numero)).join('<br>') + '</td><td>' + esc(u.nombreUsuario || u.correo) + '<small>' + esc(u.correo || 'Sin e-mail') + '</small></td><td>' + esc(u.telefono || 'Sin teléfono') + '</td><td>' + ([true, 1, '1'].includes(u.cuentaAceptada) ? 'Sí' : 'No') + '</td><td>' + esc(labels[u.invitacion?.envioEstado] || 'Sin invitación') + '<small>' + esc(u.invitacion?.ultimoError || '') + '</small></td><td>' + buttons(u) + deleteButton(u) + '</td></tr>').join('') : '<tr><td colspan="7">No hay cuentas que coincidan con los filtros.</td></tr>';
+    const container=$('autoUserRows');
+    for(const button of container.querySelectorAll('[data-delete-preregistration]'))button.addEventListener('click',()=>deletePreregistration(button.dataset.deletePreregistration));
+    for(const button of container.querySelectorAll('[data-edit]'))button.addEventListener('click',()=>edit(button.dataset.edit));
+    for(const button of container.querySelectorAll('[data-invite]'))button.addEventListener('click',()=>individual(button.dataset.invite));
+    if(busy)for(const button of container.querySelectorAll('button'))button.disabled=true;
+  }
+  function applyFilters(){page=1;renderUsers();}
+  $('accountSearch').addEventListener('input',applyFilters);
+  for(const id of ['accountStreet','accountAccepted','accountInvite'])$(id).addEventListener('change',applyFilters);
+  $('accountClear').addEventListener('click',()=>{for(const id of ['accountSearch','accountStreet','accountAccepted','accountInvite'])$(id).value='';applyFilters();});
   async function load() {
-    await loadRequests();
-    await loadTrials();
-    const data = await api('?pagina=' + page + '&paginaReportes=' + reportPage);
+    const [data]=await Promise.all([api('?vista=directorio&paginaReportes=' + reportPage),loadRequests(),loadTrials()]);
     rows = data.registros; reports = data.reportes; total = Number(data.total);
+    indexDirectory();
     reportTotal = Number(data.totalReportes);
     if (!reports.length && reportPage > 1 && reportTotal <= (reportPage - 1) * 50) { reportPage = Math.max(1, Math.ceil(reportTotal / 50)); return load(); }
-    if (!rows.length && page > 1 && total <= (page - 1) * 50) { page = Math.max(1, Math.ceil(total / 50)); return load(); }
-    $('userCount').textContent = total + ' cuenta(s) vinculadas a condóminos';
-    $('usersPage').textContent = 'Página ' + page + ' de ' + Math.max(1, Math.ceil(total / 50));
-    $('usersPrevious').disabled = busy || page <= 1; $('usersNext').disabled = busy || page * 50 >= total;
     $('reportsPage').textContent = 'Reportes: ' + reportTotal + ' · Página ' + reportPage + ' de ' + Math.max(1, Math.ceil(reportTotal / 50));
     $('reportsPrevious').disabled = busy || reportPage <= 1; $('reportsNext').disabled = busy || reportPage * 50 >= reportTotal;
-    $('autoUserRows').innerHTML = rows.length ? rows.map(u => '<tr><td>' + esc(name(u)) + '<small>Condómino #' + esc(u.condominoId) + '</small></td><td>' + (u.viviendas || []).map(c => esc(c.calleCorrecta || c.calle) + ' ' + esc(c.numero)).join('<br>') + '</td><td>' + esc(u.nombreUsuario || u.correo) + '<small>' + esc(u.correo || 'Sin e-mail') + '</small></td><td>' + esc(u.telefono || 'Sin teléfono') + '</td><td>' + ([true, 1, '1'].includes(u.cuentaAceptada) ? 'Sí' : 'No') + '</td><td>' + esc(labels[u.invitacion?.envioEstado] || 'Sin invitación') + '<small>' + esc(u.invitacion?.ultimoError || '') + '</small></td><td>' + buttons(u) + deleteButton(u) + '</td></tr>').join('') : '<tr><td colspan="7">Aún no hay cuentas asociadas. Presiona Crear usuarios.</td></tr>';
+    renderUsers();
     $('errorReports').innerHTML = reports.length ? reports.map(r => '<article class="report-card"><strong>' + esc(name(r.usuario || {})) + ' · Usuario #' + esc(r.usuarioId) + '</strong><p>Datos reportados: ' + (r.datosReportados?.viviendas || [{ calle: r.datosReportados?.calle, numero: r.datosReportados?.numero }]).map(c => esc(c.calle) + ' ' + esc(c.numero)).join('<br>') + '<br>' + esc(r.datosReportados?.nombreUsuario) + ' · ' + esc(r.datosReportados?.correo || 'Sin e-mail') + '</p><p class="report-comment">' + esc(r.comentario) + '</p><small>' + esc(labels[r.estatus] || r.estatus) + ' · ' + esc(new Date(r.creadoEn).toLocaleString('es-MX')) + '</small><div class="actions">' + buttons(r.usuario || { id: r.usuarioId }) + '</div></article>').join('') : '<p>No hay reportes de errores.</p>';
-    for (const button of document.querySelectorAll('[data-delete-preregistration]')) button.addEventListener('click', () => deletePreregistration(button.dataset.deletePreregistration));
-    for (const button of document.querySelectorAll('[data-edit]')) button.addEventListener('click', () => edit(button.dataset.edit));
-    for (const button of document.querySelectorAll('[data-invite]')) button.addEventListener('click', () => individual(button.dataset.invite));
+    for (const button of $('errorReports').querySelectorAll('[data-edit]')) button.addEventListener('click', () => edit(button.dataset.edit));
+    for (const button of $('errorReports').querySelectorAll('[data-invite]')) button.addEventListener('click', () => individual(button.dataset.invite));
   }
   function setBusy(value) {
     busy = value;
     $('adminWorkspace').setAttribute('aria-busy', String(value));
     for (const button of document.querySelectorAll('#adminWorkspace button')) button.disabled = value;
-    if (!value) { $('usersPrevious').disabled = page <= 1; $('usersNext').disabled = page * 50 >= total;
+    for(const id of ['accountSearch','accountStreet','accountAccepted','accountInvite'])$(id).disabled=value;
+    if (!value) { $('usersPrevious').disabled = page <= 1; $('usersNext').disabled = page * 50 >= filteredTotal;
       $('reportsPrevious').disabled = reportPage <= 1; $('reportsNext').disabled = reportPage * 50 >= reportTotal; }
     trialButtons();
     singleButtons();
@@ -298,8 +339,8 @@
   $('createUsers').addEventListener('click', () => confirmBatch('/crear'));
   $('sendInvitations').addEventListener('click', () => confirmBatch('/invitaciones'));
   $('reloadUsers').addEventListener('click', () => load().catch(e => { $('adminStatus').textContent = e.message; }));
-  $('usersPrevious').addEventListener('click', () => { if (!busy && page > 1) { page--; load().catch(e => { $('adminStatus').textContent = e.message; }); } });
-  $('usersNext').addEventListener('click', () => { if (!busy && page * 50 < total) { page++; load().catch(e => { $('adminStatus').textContent = e.message; }); } });
+  $('usersPrevious').addEventListener('click', () => { if (!busy && page > 1) { page--; renderUsers(); } });
+  $('usersNext').addEventListener('click', () => { if (!busy && page * 50 < filteredTotal) { page++; renderUsers(); } });
   $('reportsPrevious').addEventListener('click', () => { if (!busy && reportPage > 1) { reportPage--; load().catch(e => { $('adminStatus').textContent = e.message; }); } });
   $('reportsNext').addEventListener('click', () => { if (!busy && reportPage * 50 < reportTotal) { reportPage++; load().catch(e => { $('adminStatus').textContent = e.message; }); } });
   try {
@@ -309,7 +350,7 @@
     for (const casa of trials.viviendas) { const option = document.createElement('option'); option.value = casa.id; option.textContent = (casa.calleCorrecta || casa.calle) + ' · ' + casa.numero; $('trialHouse').append(option); }
     if (!trialAvailable) $('trialStatus').textContent = 'Primero registra una vivienda dedicada a pruebas: calle con la palabra Prueba o número TEST-001. No selecciones viviendas reales.';
     trialButtons();
-    houses = list.viviendas;
+    houses = [...list.viviendas].sort(compareHouse);
     for (const casa of houses) { const option = document.createElement('option'); option.value = casa.id; option.textContent = (casa.calleCorrecta || casa.calle) + ' · ' + casa.numero; $('singleHouse').append(option); }
     singleButtons();
     for (const casa of houses) { const option = document.createElement('option'); option.value = casa.id; option.textContent = (casa.calleCorrecta || casa.calle) + ' · ' + casa.numero; $('editHouse').append(option); }
