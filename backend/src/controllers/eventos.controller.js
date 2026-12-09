@@ -1,5 +1,17 @@
 const { Op } = require('sequelize');
 const { Evento } = require('../models');
+const { iconosDisponibles } = require('../services/calendario-iconos-schema.service');
+const ICONOS = Object.freeze(['calendar','truck','users','shield','wrench','alert','home','star','water','light','tree','bell']);
+const ICONO_TIPO = Object.freeze({basura:'truck',mantenimiento:'wrench',asamblea:'users',seguridad:'shield',evento:'calendar'});
+function iconoEvento(type,value){return type==='basura'?'truck':ICONOS.includes(value)?value:(ICONO_TIPO[type]||'calendar');}
+function camposPersistibles(fields){
+ if(iconosDisponibles())return fields;
+ const {icono,...rest}=fields;
+ return rest;
+}
+function iconoPersonalizado(body,fields){
+ return body?.icon != null && body.icon !== '' && fields.icono !== iconoEvento(body.type,null);
+}
 
 const TIPOS_FRONTEND_A_DB = {
     mantenimiento: 'MANTENIMIENTO',
@@ -37,15 +49,15 @@ function diaRecoleccion(date) {
     return fechaValida(date) && [1,3,5].includes(new Date(date+'T12:00:00Z').getUTCDay());
 }
 function validarEvento(body) {
-    const { title, date, time = '', type, location, description = '' } = body || {};
+    const { title, date, time = '', type, location, description = '', icon = null } = body || {};
     if (typeof title !== 'string' || !title.trim() || title.trim().length > 200 ||
         typeof location !== 'string' || !location.trim() || location.trim().length > 250 ||
         typeof description !== 'string' || description.length > 5000 || !fechaValida(date) ||
         typeof time !== 'string' || (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) ||
-        !Object.hasOwn(TIPOS_FRONTEND_A_DB,type)) return null;
+        !Object.hasOwn(TIPOS_FRONTEND_A_DB,type) || (icon !== null && icon !== '' && !ICONOS.includes(icon))) return null;
     if (type === 'basura' && !diaRecoleccion(date)) return null;
     const { inicio, fin, todoElDia } = construirRango(date,time);
-    return { titulo:title.trim(), descripcion:description.trim()||null, tipoEvento:TIPOS_FRONTEND_A_DB[type], ubicacion:location.trim(), fechaInicio:inicio, fechaFin:fin, todoElDia };
+    return { titulo:title.trim(), descripcion:description.trim()||null, tipoEvento:TIPOS_FRONTEND_A_DB[type], icono:icon == null || icon === '' ? null : iconoEvento(type,icon), ubicacion:location.trim(), fechaInicio:inicio, fechaFin:fin, todoElDia };
 }
 
 function construirRango(date, time) {
@@ -71,6 +83,7 @@ function serializarEvento(evento) {
         date,
         time: evento.todoElDia ? '' : time,
         type: TIPOS_DB_A_FRONTEND[evento.tipoEvento] || 'evento',
+        icon: iconoEvento(TIPOS_DB_A_FRONTEND[evento.tipoEvento] || 'evento',evento.icono),
         location: evento.ubicacion || 'Sin ubicación',
         description: evento.descripcion || '',
         status: evento.estatus,
@@ -117,12 +130,13 @@ async function obtenerEventos(req, res) {
 
         const eventos = await Evento.findAll({
             where,
+            ...(!iconosDisponibles()?{attributes:{exclude:['icono']}}:{}),
             order: [['fechaInicio', 'ASC']]
         });
 
         const data = eventos.map(serializarEvento).filter(e => e.type !== 'basura' || diaRecoleccion(e.date));
         res.set('Cache-Control','private, no-store');
-        return res.json({ok:true,total:data.length,data,canManage:['SUPER_ADMIN','ADMINISTRADOR'].includes(req.usuario.rol)});
+        return res.json({ok:true,total:data.length,data,iconsAvailable:iconosDisponibles(),canManage:['SUPER_ADMIN','ADMINISTRADOR'].includes(req.usuario.rol)});
     } catch (error) {
         return res.status(500).json({
             ok: false,
@@ -135,7 +149,9 @@ async function crearEvento(req, res) {
     const fields = validarEvento(req.body);
     if (!fields) return res.status(400).json({ok:false,message:'Revisa título, fecha, hora y ubicación. La recolección se programa solo lunes, miércoles y viernes.'});
     try {
-        const evento = await Evento.create({...fields,casaId:null,creadoPorUsuarioId:req.usuario.usuarioId,visibilidad:'TODOS',estatus:'PROGRAMADO',activo:true});
+        if(!iconosDisponibles() && iconoPersonalizado(req.body,fields)) return res.status(503).json({ok:false,message:'Los iconos personalizados requieren la actualización de MySQL.'});
+        const values={...camposPersistibles(fields),casaId:null,creadoPorUsuarioId:req.usuario.usuarioId,visibilidad:'TODOS',estatus:'PROGRAMADO',activo:true};
+        const evento = await Evento.create(values, iconosDisponibles()?{}:{fields:Object.keys(values)});
         return res.status(201).json({ ok: true, data: serializarEvento(evento) });
     } catch (error) {
         console.error('Error al crear evento:', error);
@@ -154,7 +170,10 @@ async function actualizarEvento(req,res) {
     const fields = validarEvento(req.body);
     if (!fields || !/^[1-9]\d{0,19}$/.test(req.params.id)) return res.status(400).json({ok:false,message:'Revisa los datos y días de recolección.'});
     try {
-        const [updated] = await Evento.update({...fields,actualizadoEn:new Date()}, {where:{id:req.params.id,activo:true}});
+        if(!iconosDisponibles() && iconoPersonalizado(req.body,fields)) return res.status(503).json({ok:false,message:'Los iconos personalizados requieren la actualización de MySQL.'});
+        const changes=camposPersistibles(fields);
+        if(!Object.hasOwn(req.body,'icon'))delete changes.icono; // older clients preserve an existing choice
+        const [updated] = await Evento.update({...changes,actualizadoEn:new Date()}, {where:{id:req.params.id,activo:true}});
         if (!updated) return res.status(404).json({ok:false,message:'Evento no encontrado'});
         return res.json({ok:true});
     } catch (error) {
@@ -182,4 +201,4 @@ async function eliminarEvento(req, res) {
     }
 }
 
-module.exports = { obtenerEventos, crearEvento, actualizarEvento, eliminarEvento, fechaValida, diaRecoleccion, validarEvento };
+module.exports = { obtenerEventos, crearEvento, actualizarEvento, eliminarEvento, fechaValida, diaRecoleccion, validarEvento, iconoEvento, ICONOS };

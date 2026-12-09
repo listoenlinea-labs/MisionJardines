@@ -2418,3 +2418,7 @@ Propuesta sobre main `caae56ed523c13eab3f49a9b492db0fdd0f08127`: calendario insp
 ### 2026-12-08 — Paridad de calendario comunitario con Casa Club
 
 Base main `db22e4933e9ee1ae0f0d9f14e3b08592441c7add`. Se comparten clases de geometría y las reglas compactas existentes de product-ui.css, se igualan dimensiones reales de navegación y fechas, y se conserva el significado comunitario. «Hoy» al pie, iconos fuera del flujo de números y nueva versión de caché. Prueba de paridad estructural; siete comprobaciones aisladas y sintaxis revisada. CI y navegador pendientes. Sin modificaciones de Casa Club, backend, permisos, MySQL, C3 ni recurrencia. Ver [Calendario comunitario](CALENDARIO_COMUNIDAD.md).
+
+### 2026-12-08 — Ancho móvil e iconos del calendario comunitario
+
+Base `5634d0a1b6c429e55b8a02e3ef8934cf606bb6c9`. Ajuste de ancho local, filas uniformes, iconos centrados y selector de 12 claves con persistencia nullable en calendario.icono. Migración de arranque aditiva; si falla se mantiene calendario legado y se deshabilita personalización. Permisos, recurrencia, Casa Club, Avisos, pagos y C3 sin cambios. CI, visualización real y ALTER de Hostinger pendientes. [Documentación](CALENDARIO_COMUNIDAD.md).

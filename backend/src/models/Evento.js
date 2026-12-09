@@ -40,6 +40,10 @@ const Evento = sequelize.define(
             allowNull: false,
             field: 'tipo_evento'
         },
+        icono: {
+            type: DataTypes.STRING(24),
+            allowNull: true
+        },
         ubicacion: {
             type: DataTypes.STRING(250),
             allowNull: true
