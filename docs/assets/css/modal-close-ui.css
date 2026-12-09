@@ -224,3 +224,27 @@ html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading > butt
   position:static!important;
   align-self:flex-end;
 }
+
+/* Escritorio: primera fila fija para alinear el borde inferior de etiqueta y X
+   junto al borde superior del encabezado, sin depender de la altura del título. */
+@media (min-width:821px) and (hover:hover) and (pointer:fine){
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading.mj-modal-close-heading{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-rows:40px auto;
+    column-gap:10px;
+    row-gap:0;
+  }
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading > div:first-child{
+    grid-column:1;
+    grid-row:1 / span 2;
+  }
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading > .finance-recipient-label{
+    grid-column:2;
+    grid-row:1;
+  }
+  html body :is(#housePaymentModal,#houseReceiptModal) .finance-pay-heading > button.mj-modal-close-control{
+    grid-column:3;
+    grid-row:1;
+  }
+}
