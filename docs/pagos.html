@@ -1081,6 +1081,11 @@
     .history-table small{display:block;color:#69768a;margin-top:2px;line-height:1.25;font-size:11px}
     .history-tag{white-space:nowrap;font-size:11px}.history-tag-read{white-space:normal}
     .history-table td[data-label="Estado"]{min-width:92px}
+    .history-diagnosis{margin-top:4px;max-width:290px;font-size:11px;line-height:1.4;color:#6e587d}
+    .history-diagnosis summary{cursor:pointer;font-weight:700;white-space:nowrap}
+    .history-diagnosis[open]{min-width:180px;padding:6px 8px;border:1px solid #e6ddec;border-radius:8px;background:#faf7fc;white-space:normal}
+    .history-diagnosis p{margin:4px 0;overflow-wrap:anywhere;color:#34445a}
+    @media(max-width:700px){.history-diagnosis[open]{min-width:0;max-width:100%}}
     .history-table td[data-label="Monto"]{white-space:nowrap;font-weight:700}
     .history-pages{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:15px}
     .history-pages button:disabled{opacity:.45;cursor:default}
@@ -1250,6 +1255,7 @@
       <div class="history-scroll" role="region" aria-label="Historial de pagos" tabindex="0"><table class="history-table"><thead><tr><th scope="col">Folio de pago</th><th scope="col">Depósito</th><th scope="col">Monto</th><th scope="col">Meses aplicados</th><th scope="col">Fecha anterior al pago</th><th scope="col">Reportado por / vivienda</th><th scope="col">Subido al sistema</th><th scope="col">Estado</th><th scope="col">Vigencia TAG (última lectura)</th></tr></thead><tbody id="historyRows"></tbody></table></div>
       <div class="history-pages"><button id="historyPrev" class="btn admin-refresh" type="button" disabled>Anterior</button><span id="historyPage" aria-live="polite"></span><button id="historyNext" class="btn admin-refresh" type="button" disabled>Siguiente</button></div>
       </details>
+      <div class="house-history-entry"><button id="houseHistoryOpen" type="button" class="house-history-trigger"><span aria-hidden="true">⌕</span> Historial por vivienda</button></div>
     </article>
     <div class="tabs">
       <button class="tab active" type="button" data-tab="MANTENIMIENTO">Pago de mantenimiento</button>
@@ -1505,7 +1511,21 @@
   <script src="assets/js/pagos-reparto-calculo.js?v=20261026-reparto"></script>
   <script src="assets/js/pagos-reparto-ui.js?v=20261109-pesos-enteros-v1"></script>
   <script src="assets/js/pagos.js?v=20261209-recibos-confirmados"></script>
-  <script src="assets/js/pagos-historial.js?v=20261209-compacto-auto"></script>
+  <dialog id="houseHistoryModal" class="house-history-modal" aria-labelledby="houseHistoryTitle">
+    <header class="house-history-head"><div><span class="eyebrow">CONSULTA ADMINISTRATIVA</span><h2 id="houseHistoryTitle">Historial por vivienda</h2><p>Consulta recibos, comprobantes originales y posibles duplicados.</p></div><button id="houseHistoryClose" type="button" class="mj-modal-close-control" aria-label="Cerrar">×</button></header>
+    <div class="house-history-body">
+      <div class="house-history-filters"><label>Buscar calle, casa o residente<input id="houseHistorySearch" type="search" placeholder="Ej. Jardines 241" autocomplete="off"></label><label>Vivienda<select id="houseHistorySelect"><option value="">Selecciona una vivienda</option></select></label></div>
+      <div class="house-history-summary" id="houseHistorySummary" hidden></div>
+      <div class="house-history-tools"><label>Estado<select id="houseHistoryState"><option value="">Todos</option><option value="VALIDADO">Pagado</option><option value="PENDIENTE_VALIDACION">En revisión</option><option value="RECHAZADO">Rechazado</option><option value="duplicados">Posibles duplicados</option></select></label><button type="button" id="houseHistoryRefresh" class="house-history-trigger" disabled>Actualizar ↻</button></div>
+      <p id="houseHistoryStatus" role="status" aria-live="polite">Selecciona una vivienda.</p>
+      <div id="houseHistoryList" class="house-history-list"></div>
+      <div class="history-pages" id="houseHistoryPager" hidden><button type="button" id="houseHistoryPrev" class="btn admin-refresh">Anterior</button><span id="houseHistoryPage"></span><button type="button" id="houseHistoryNext" class="btn admin-refresh">Siguiente</button></div>
+      <section id="houseHistoryDocument" class="house-history-document" hidden aria-labelledby="houseHistoryDocTitle"><div class="house-history-doc-head"><h3 id="houseHistoryDocTitle">Documento</h3><button id="houseHistoryDocClose" type="button" class="house-history-trigger">Cerrar documento</button></div><p id="houseHistoryDocStatus" role="status"></p><img id="houseHistoryImage" alt="Comprobante original del residente" hidden><a id="houseHistoryDownload" class="btn admin-refresh" hidden download>Descargar documento</a></section>
+    </div>
+  </dialog>
+  <link rel="stylesheet" href="assets/css/pagos-historial-vivienda.css?v=20261209">
+  <script src="assets/js/pagos-historial.js?v=20261209-diagnostico-reales"></script>
+  <script src="assets/js/pagos-historial-vivienda.js?v=20261209"></script>
 
   <script src="assets/js/site-sidebar.js?v=20261208-calendario"></script>
 </body>

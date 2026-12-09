@@ -125,7 +125,16 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Historial de pagos y paginación (dependencias instaladas)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: node --test backend/test/pagos-historial.test.js
+        run: |
+          node --check backend/src/controllers/pagos-historial-vivienda.controller.js
+          node --check docs/assets/js/pagos-historial-vivienda.js
+          node --test backend/test/pagos-historial.test.js backend/test/pagos-historial-vivienda-20261209.test.js
+      - name: Auto-users directorio ordenado y filtros sin red
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          node --check docs/assets/js/auto-users.js
+          node --check backend/src/services/auto-users.service.js
+          node --test backend/test/auto-users-directorio-20261209.test.js backend/test/auto-users-individual-ui.test.js backend/test/auto-users-routes.test.js
       - name: "Banco: relación parcial no bloquea coincidencia completa; ZKTeco TCP"
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |

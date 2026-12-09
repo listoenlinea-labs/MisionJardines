@@ -31,6 +31,11 @@ const listarHistorial = crearHistorialController({ PagoReportado, ZkTarjeta,
     PagoAccesoTagC3: require('../models/PagoAccesoTagC3') });
 
 router.get('/historial', soloAdministracion, listarHistorial);
+const historialVivienda=require('../controllers/pagos-historial-vivienda.controller');
+router.get('/historial-viviendas',soloAdministracion,historialVivienda.catalogo);
+router.get('/historial-viviendas/:casaId',soloAdministracion,historialVivienda.historial);
+router.get('/historial-viviendas/:casaId/:id/comprobante',soloAdministracion,historialVivienda.comprobante);
+router.get('/historial-viviendas/:casaId/:id/recibo',soloAdministracion,historialVivienda.recibo);
 const reparto=require('../services/pagos-reparto.service');
 router.get('/reparto',lecturaPagos,reparto.obtenerCatalogo);
 router.post('/reparto/cotizacion',lecturaPagos,reparto.cotizacion);

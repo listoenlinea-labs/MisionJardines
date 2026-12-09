@@ -12,3 +12,13 @@ dialog{max-height:90vh;overflow:auto}
 /* Individual registration uses the existing card/grid, including on mobile. */
 #singleRegistrationFields{border:0;padding:0;margin:0;min-width:0}
 #singleRegistrationFields legend{font-weight:600;color:#637187}
+
+/* Scope: only the accounts directory. No new fonts, images or libraries. */
+.account-directory-filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(110px,1fr)) auto;gap:10px;align-items:end;margin:0 0 16px;padding:12px;background:#f8f6fa;border:1px solid #ebe4f0;border-radius:13px}
+.account-directory-filters label{font-size:12px;color:#53627a;margin:0;gap:5px;min-width:0}
+.account-directory-filters input,.account-directory-filters select{height:42px;font-size:13px;padding:9px 11px;min-width:0;background:#fff;border-color:#e0dce7}
+.account-search-field{position:relative;display:block}.account-search-field svg{position:absolute;top:12px;left:11px;color:#7d708e;pointer-events:none}.account-search-field input{padding-left:35px}
+.account-directory-filters button{height:42px;background:#f2edf7;color:#6d5588;border:1px solid #e1d7e9;font-size:13px;padding:8px 14px}
+#userCount{font-size:13px;color:#637187;text-align:right}
+@media(max-width:1050px){.account-directory-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.account-search{grid-column:1/-1}}
+@media(max-width:520px){.account-directory-filters{gap:8px;padding:10px}.account-directory-filters input,.account-directory-filters select{font-size:14px;min-height:44px}.account-directory-filters button{min-height:44px}.section-title:has(#userCount){align-items:flex-start;flex-direction:column;gap:0}.section-title:has(#userCount) h2{margin-bottom:5px}#userCount{text-align:left;margin-bottom:12px}}

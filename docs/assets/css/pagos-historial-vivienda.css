@@ -1,0 +1,29 @@
+
+.house-history-entry{display:flex;justify-content:flex-end;margin-top:9px}
+.house-history-trigger{border:1px solid #e5dbea;background:#faf7fc;color:#705987;border-radius:9px;padding:7px 12px;font-weight:700;font-size:12px;cursor:pointer}
+.house-history-trigger:hover{background:#f1e9f7}.house-history-trigger:disabled{opacity:.5;cursor:default}
+#houseHistoryModal[hidden],#houseHistoryModal [hidden]{display:none!important}
+.house-history-modal{width:min(820px,94vw);max-width:94vw;max-height:88dvh;padding:0;border:1px solid #e6e0eb;border-radius:22px;overflow:auto;background:#fff;color:#26354b;box-shadow:0 20px 65px #26354b30;box-sizing:border-box}
+.house-history-modal::backdrop{background:#26354b88}
+.house-history-head{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 22px 13px;background:#fff;border-bottom:1px solid #eee9f0}
+.house-history-head h2{margin:4px 0;font-size:22px;line-height:1.2}.house-history-head p{margin:5px 0 0;font-size:12px;color:#66768a}
+.house-history-head button{flex:none;position:static!important;min-width:38px;min-height:38px;border:1px solid #e2e8ee;border-radius:10px;background:#f5f7f9;color:#53647a;font-size:24px;line-height:1;cursor:pointer}
+.house-history-body{padding:16px 22px 20px;display:grid;gap:12px}
+.house-history-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.house-history-modal label{display:grid;gap:5px;color:#56667c;font-weight:700;font-size:12px;min-width:0}
+.house-history-modal input,.house-history-modal select{box-sizing:border-box;width:100%;min-width:0;border:1px solid #dfe4eb;border-radius:10px;padding:10px;color:#27374b;background:#fff;font-size:14px}
+.house-history-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.house-history-summary div{padding:10px;border:1px solid #e7e9ef;background:#f7f8fb;border-radius:12px;min-width:0}.house-history-summary div:nth-child(2){background:#edf8f2;border-color:#d9eee2}.house-history-summary div:nth-child(3),.house-history-summary div:nth-child(4){background:#fff7e9;border-color:#f1e4cb}
+.house-history-summary small{display:block;color:#637186;font-size:11px}.house-history-summary strong{display:block;margin-top:5px;font-size:21px}
+.house-history-tools{display:flex;justify-content:space-between;align-items:end;gap:10px}.house-history-tools label{flex:1;max-width:240px}
+#houseHistoryStatus{margin:0;color:#637186;font-size:12px}
+.house-history-list{display:grid;gap:8px}
+.house-history-record{border:1px solid #e4e7ed;border-radius:13px;padding:12px;display:grid;gap:7px;background:#fff}
+.house-history-record-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.house-history-record-head>div{min-width:0}.house-history-record-head strong{display:block;overflow-wrap:anywhere;font-size:13px}.house-history-record-head small{color:#69788b;font-size:11px}.house-history-record-head b{color:#256648;font-size:18px;white-space:nowrap}
+.house-history-record-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:#65758a;font-size:11px}
+.house-history-record p{margin:0;font-size:12px;color:#53647a;overflow-wrap:anywhere}
+.house-history-warning{background:#fff6e6;border-radius:9px;padding:8px 10px;color:#875b23;font-size:12px;overflow-wrap:anywhere}.house-history-warning summary{cursor:pointer;font-weight:700}.house-history-warning ul{padding-left:18px;margin:5px 0}
+.house-history-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.house-history-actions button{min-height:34px}.house-history-actions small{color:#738197;font-size:11px}
+.house-history-document{border:1px solid #e2e6ed;border-radius:13px;padding:12px;background:#f8fafb}.house-history-doc-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.house-history-doc-head h3{margin:0;font-size:15px}.house-history-document img{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:8px auto}.house-history-document a{display:inline-block;margin-top:8px}
+@media(max-width:650px){.house-history-modal{width:94vw;max-height:90dvh;border-radius:17px}.house-history-head{padding:15px 13px 10px}.house-history-head h2{font-size:19px}.house-history-body{padding:12px;gap:10px}.house-history-filters{grid-template-columns:1fr}.house-history-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.house-history-record{padding:10px}.house-history-record-head b{font-size:16px}.house-history-actions button{min-height:44px}.house-history-trigger{min-height:38px}}

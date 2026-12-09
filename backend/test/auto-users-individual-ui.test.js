@@ -71,3 +71,18 @@ test('Borrar prerregistro aparece con aceptación false o cero, solo para pendie
  const buttons = [...p.$('autoUserRows').innerHTML.matchAll(/data-delete-preregistration="(\d+)"/g)].map(m=>m[1]);
  assert.deepEqual(buttons, ['11','12','13']);
 });
+
+test('ordena todo el directorio por calle y número natural y filtra sin solicitar otra página al servidor',async()=>{
+ const u=(id,calle,numero,cuentaAceptada=false,envioEstado='SIN_ENVIAR')=>({id,nombre:'Persona '+id,condominoId:id,estatus:'PENDIENTE',cuentaAceptada,correo:'persona'+id+'@example.com',telefono:'33 1234 5678',viviendas:[{calle,numero}],invitacion:{envioEstado}});
+ const rows=[u(1,'Rosas','1'),u(2,'Jardines','10'),u(3,'Jardines','2',true,'ENVIADO'),u(4,'Atotonilco','752'),u(5,'Magnolias','12'),...Array.from({length:52},(_,i)=>u(100+i,'Valle de México',String(i+1)))];
+ const p=await page(rows),n=p.requests.length;
+ const html=()=>p.$('autoUserRows').innerHTML;
+ assert.ok(html().indexOf('Atotonilco 752')<html().indexOf('Jardines 2'));
+ assert.ok(html().indexOf('Jardines 2')<html().indexOf('Jardines 10'));
+ await p.$('usersNext').listeners.click();assert.match(p.$('usersPage').textContent,/Página 2/);assert.equal(p.requests.length,n);
+ p.$('accountSearch').value='jardines 2';p.$('accountSearch').listeners.input();assert.match(html(),/Jardines 2/);assert.doesNotMatch(html(),/Jardines 10/);
+ p.$('accountSearch').value='';p.$('accountStreet').value='jardines';p.$('accountAccepted').value='si';p.$('accountInvite').value='ENVIADO';p.$('accountInvite').listeners.change();assert.match(html(),/Jardines 2/);assert.doesNotMatch(html(),/Jardines 10/);
+ p.$('accountClear').listeners.click();assert.match(html(),/Atotonilco/);
+ p.$('accountSearch').value='valle de mexico 52';p.$('accountSearch').listeners.input();assert.match(html(),/Valle de México 52/);
+ p.$('accountSearch').value='sin resultados';p.$('accountSearch').listeners.input();assert.match(html(),/No hay cuentas/);assert.equal(p.requests.length,n);
+});

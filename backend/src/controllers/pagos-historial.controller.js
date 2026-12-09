@@ -1,4 +1,36 @@
 const { Op } = require('sequelize');
+const bitacora=require('../services/pagos-bitacora-validacion.service');
+function filtroHistorial(periodo){
+    // PagoReportado con usuario y archivo: ingreso por el flujo autenticado
+    // de Pagos. Los recibos proyectados desde cuotas no pertenecen a esta tabla.
+    // Excluir laboratorio antes de contar y paginar, sin eliminar sus asientos.
+    return {
+        fechaOperacion:{[Op.gte]:periodo.desde,[Op.lt]:periodo.hastaExclusiva},
+        usuarioId:{[Op.ne]:null},
+        comprobanteData:{[Op.ne]:''},
+        calleSnapshot:{[Op.notLike]:'Prueba%'},
+        numeroCasaSnapshot:{[Op.notIn]:['TEST-001','TEST-002']}
+    };
+}
+function diagnosticoHistorial(p){
+    if(p.estatus!=='PENDIENTE_VALIDACION')return null;
+    const v=bitacora.objeto(p.verificacionBancaria),b=bitacora.objeto(p.bitacoraValidacion);
+    const ultimo=Array.isArray(b.historial)?b.historial.at(-1):null;
+    const codigo=bitacora.causa(v)||(v.etapa==='DATOS_INCOMPLETOS'&&ultimo?.origen?.startsWith('OCR')?ultimo.codigo:null);
+    const i=bitacora.objeto(v.cotejoIndependiente);
+    const numero=x=>Number.isFinite(Number(x))&&x!=null?Math.max(0,Number(x)):null;
+    return {
+        causa:codigo?bitacora.etiquetas[codigo]:null,
+        detalle:typeof v.detalle==='string'?v.detalle.slice(0,2200):'Todavía no hay un diagnóstico guardado para este comprobante.',
+        etapa:typeof v.etapa==='string'?v.etapa:null,
+        fechaRevision:v.fechaRevision||null,
+        intentos:numero(b.total)||0,
+        avisosConsultados:numero(v.avisosConsultados),
+        avisosAutenticados:numero(v.avisosAutenticados),
+        importeYFecha:numero(i.importeYFecha),
+        identificador:numero(i.identificador)
+    };
+}
 
 function periodoActual(now = new Date()) {
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
@@ -28,9 +60,9 @@ function crearHistorialController({ PagoReportado, PagoAccesoC3, PagoAccesoTagC3
                 return res.status(400).json({ ok: false, message: 'Página no válida.' });
             }
             const { count, rows } = await PagoReportado.findAndCountAll({
-                where: { fechaOperacion: { [Op.gte]: periodo.desde, [Op.lt]: periodo.hastaExclusiva } },
+                where: filtroHistorial(periodo),
                 attributes: ['id', 'casaId', 'folioReporte', 'folioOperacion', 'fechaOperacion', 'horaOperacion',
-                    'aplicacionCuotas', 'creadoEn', 'monto', 'recargo', 'nombreReportante', 'calleSnapshot', 'numeroCasaSnapshot', 'tipoPago', 'estatus'],
+                    'aplicacionCuotas', 'verificacionBancaria', 'bitacoraValidacion', 'creadoEn', 'monto', 'recargo', 'nombreReportante', 'calleSnapshot', 'numeroCasaSnapshot', 'tipoPago', 'estatus'],
                 order: [['fechaOperacion', 'DESC'], ['horaOperacion', 'DESC'], ['id', 'DESC']],
                 limit: limite, offset: (pagina - 1) * limite, raw: true
             });
@@ -62,8 +94,8 @@ function crearHistorialController({ PagoReportado, PagoAccesoC3, PagoAccesoTagC3
                             fechaDespues: t.fechaDespues, estado: t.estado })),
                         tagsAplicados: intentos.filter(t => t.estado === 'COMPLETADO').length };
                 });
-                const {aplicacionCuotas,...publico}=p;
-                return { ...publico, conciliadoManual:Boolean(v), reparto:require('../services/pagos-reparto-datos').resumen(p.aplicacionCuotas), movimientos: diario, tags: tags.filter(t => [p.casaId,...require('../services/pagos-reparto-datos').resumen(p.aplicacionCuotas).map(d=>d.casaId)].some(id=>String(t.casaId)===String(id))) };
+                const {aplicacionCuotas,verificacionBancaria,bitacoraValidacion,...publico}=p;
+                return { ...publico, diagnostico:diagnosticoHistorial(p), conciliadoManual:Boolean(v), reparto:require('../services/pagos-reparto-datos').resumen(p.aplicacionCuotas), movimientos: diario, tags: tags.filter(t => [p.casaId,...require('../services/pagos-reparto-datos').resumen(p.aplicacionCuotas).map(d=>d.casaId)].some(id=>String(t.casaId)===String(id))) };
             });
             return res.json({ ok: true, ...periodo, pagina, limite, total: count, data });
         } catch (error) {
@@ -73,4 +105,4 @@ function crearHistorialController({ PagoReportado, PagoAccesoC3, PagoAccesoTagC3
     };
 }
 
-module.exports = { crearHistorialController, rangoPeriodo, periodoActual };
+module.exports = { crearHistorialController, rangoPeriodo, periodoActual, filtroHistorial, diagnosticoHistorial };

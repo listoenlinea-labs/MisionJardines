@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const { Op } = require('sequelize');
-const { crearHistorialController, rangoPeriodo, periodoActual } = require('../src/controllers/pagos-historial.controller');
+const { crearHistorialController, rangoPeriodo, periodoActual, filtroHistorial, diagnosticoHistorial } = require('../src/controllers/pagos-historial.controller');
 const response = () => ({ code: 200, status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } });
 
 test('periodos sin solapamiento: incluye el día 11 inicial y excluye el siguiente, también en diciembre', () => {
@@ -157,4 +157,26 @@ test('interfaz muestra fechas anteriores por TAG; fechas faltantes, abonos y ext
     const check = await ui('ADMINISTRADOR', [payment]);
     assert.match(check.get('historyRows').innerHTML, expected);
   }
+});
+
+test('filtra comprobantes de usuarios autenticados, no registros de laboratorio, antes de paginar',()=>{
+ const w=filtroHistorial(rangoPeriodo('2026-11'));
+ assert.equal(w.usuarioId[Op.ne],null);
+ assert.equal(w.comprobanteData[Op.ne],'');
+ assert.equal(w.calleSnapshot[Op.notLike],'Prueba%');
+ assert.deepEqual(w.numeroCasaSnapshot[Op.notIn],['TEST-001','TEST-002']);
+ assert.equal(w.estatus,undefined);
+});
+test('diagnóstico usa la evidencia almacenada y no confunde ausencia de correo con rechazo',()=>{
+ const p={estatus:'PENDIENTE_VALIDACION',verificacionBancaria:{etapa:'BUZON_SIN_AVISOS',detalle:'Sin avisos recientes',avisosConsultados:0,avisosAutenticados:0,fechaRevision:'2026-12-09T12:00:00Z'},bitacoraValidacion:{total:2}};
+ const d=diagnosticoHistorial(p);
+ assert.match(d.causa,/No se localizó/);assert.equal(d.avisosConsultados,0);assert.equal(d.intentos,2);assert.equal(d.importeYFecha,null);
+ assert.equal(diagnosticoHistorial({...p,estatus:'VALIDADO'}),null);
+ assert.match(diagnosticoHistorial({estatus:'PENDIENTE_VALIDACION'}).detalle,/Todavía no hay/);
+});
+test('motivo desplegable en la fila pendiente y texto escapado',async()=>{
+ const p={id:41,estatus:'PENDIENTE_VALIDACION',tipoPago:'MANTENIMIENTO',tags:[],movimientos:[],diagnostico:{causa:'Referencia no coincide',detalle:'<script>test</script>',avisosConsultados:0,intentos:3}};
+ const result=await ui('ADMINISTRADOR',[p]);const html=result.get('historyRows').innerHTML;
+ assert.match(html,/Ver motivo/);assert.match(html,/Referencia no coincide/);assert.match(html,/Avisos consultados: 0/);
+ assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>/);
 });

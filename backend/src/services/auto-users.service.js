@@ -465,7 +465,38 @@ function crearServicio({ db, Usuario, Condomino, CondominoVivienda, Casa, Rol, U
         // Never return account details, address, email, or activation tokens from a phone lookup.
         return { mensaje: 'Revisa el correo registrado para tu cuenta y abre el enlace personal. Si solicitaste uno hace poco, utiliza ese mismo enlace. Si no tienes acceso a ese correo, contacta a Administración.' };
     }
-    async function listar(page = 1, reportPage = 1) {
+    async function listar(page = 1, reportPage = 1, directorio = false) {
+        if(directorio){
+            // Directorio administrativo de tamaño acotado por el padrón.
+            // Una consulta por entidad; nunca una consulta por cuenta/vivienda.
+            const attributes=['id','condominoId','casaId','nombre','apellidoPaterno','apellidoMaterno','nombreUsuario','correo','telefono','cuentaAceptada','estatus','observaciones'];
+            const [users, reportsResult]=await Promise.all([
+                Usuario.findAll({where:{condominoId:{[Op.ne]:null}},attributes,order:[['id','ASC']],raw:true}),
+                Reporte.findAndCountAll({order:[['estatus','ASC'],['id','DESC']],limit:50,offset:(reportPage-1)*50,raw:true})
+            ]);
+            const reportUserIds=[...new Set(reportsResult.rows.map(x=>x.usuarioId))];
+            const reportUsers=reportUserIds.length?await Usuario.findAll({where:{id:{[Op.in]:reportUserIds}},attributes:attributes.filter(x=>x!=='observaciones'),raw:true}):[];
+            const all=[...users,...reportUsers],ids=users.map(x=>x.id),condos=[...new Set(all.map(x=>x.condominoId).filter(Boolean))];
+            const [links,invitaciones]=await Promise.all([
+                condos.length?CondominoVivienda.findAll({where:{condominoId:{[Op.in]:condos},activo:true},attributes:['condominoId','viviendaId'],order:[['viviendaId','ASC']],raw:true}):[],
+                ids.length?Invitacion.findAll({where:{usuarioId:{[Op.in]:ids}},attributes:['usuarioId','envioEstado','enviadoEn','ultimoError'],raw:true}):[]
+            ]);
+            const houseIds=[...new Set([...all.map(x=>x.casaId),...links.map(x=>x.viviendaId)].filter(Boolean))];
+            const casas=houseIds.length?await Casa.findAll({where:{id:{[Op.in]:houseIds}},attributes:['id','calle','calleCorrecta','numero'],raw:true}):[];
+            const byHouse=new Map(casas.map(c=>[String(c.id),c])),byInvite=new Map(invitaciones.map(i=>[String(i.usuarioId),i])),byCondo=new Map();
+            for(const link of links){
+                const c=byHouse.get(String(link.viviendaId));
+                if(!c)throw fail(409,'Una vivienda vinculada ya no existe. Revisa el padrón.');
+                const key=String(link.condominoId);
+                if(!byCondo.has(key))byCondo.set(key,[]);
+                byCondo.get(key).push(c);
+            }
+            for(const u of all){u.viviendas=byCondo.get(String(u.condominoId))||[];u.casa=byHouse.get(String(u.casaId));}
+            const byReportUser=new Map(reportUsers.map(u=>[String(u.id),u]));
+            return {total:users.length,pagina:1,registros:users.map(({observaciones,...u})=>({...u,esPrueba:trialUser({observaciones}),invitacion:byInvite.get(String(u.id))})),
+                totalReportes:reportsResult.count,paginaReportes:reportPage,
+                reportes:reportsResult.rows.map(r=>({...r,usuario:byReportUser.get(String(r.usuarioId))}))};
+        }
         const { count, rows } = await Usuario.findAndCountAll({ where: { condominoId: { [Op.ne]: null } },
             attributes: ['id', 'condominoId', 'casaId', 'nombre', 'apellidoPaterno', 'apellidoMaterno', 'nombreUsuario', 'correo', 'telefono', 'cuentaAceptada', 'estatus', 'observaciones'],
             order: [['id', 'ASC']], limit: 50, offset: (page - 1) * 50, raw: true });
