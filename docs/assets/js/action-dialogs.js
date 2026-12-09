@@ -5,6 +5,7 @@
  const actions={
   payment:['¿Registrar pago?','Registrar pago','warning'],
   contribution:['¿Registrar abono?','Registrar abono','warning'],
+  abonoAdeudo:['Abono con adeudo','Continuar','warning'],
   noFee:['¿Marcar como no aplica?','Confirmar cambio','warning'],
   fee:['¿Actualizar cuota?','Actualizar cuota','warning'],
   send:['¿Enviar recibo?','Enviar recibo','info'],

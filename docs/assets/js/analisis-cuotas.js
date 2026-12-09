@@ -1105,24 +1105,56 @@ function renderHouses(){
  let quoteSequence=0;
  const paymentModal=$('housePaymentModal');
  let currentAbonoAdeudo=null;
- let abonoSequence=0;
- async function checkAbonoAdeudo(){
-   const seq=++abonoSequence;
+ let abonoSequence=0,abonoPending=null,openingAbono=false;
+ function checkAbonoAdeudo(){
+   const seq=++abonoSequence,house=activePaymentHouse;
    currentAbonoAdeudo=null;
-   $('houseAbonoAdeudoOpen').hidden=true;
-   if(!activePaymentHouse || $('housePaymentType').value!=='MANTENIMIENTO')return;
-   try{
-     const response=await request('/pagos-vivienda/'+Number(activePaymentHouse.casaId)+'/abono-con-adeudo');
-     if(seq!==abonoSequence || !activePaymentHouse)return;
-     currentAbonoAdeudo=response.data;
-     $('houseAbonoAdeudoOpen').hidden=!response.data?.disponible;
-     $('houseAbonoAdeudoOpen').title=response.data?.motivo||'';
-   }catch(_){ $('houseAbonoAdeudoOpen').hidden=true; }
+   const maintenance=Boolean(house&&$('housePaymentType').value==='MANTENIMIENTO');
+   $('houseAbonoAdeudoOpen').hidden=!maintenance;
+   $('houseAbonoAdeudoOpen').title='Consulta las condiciones del abono con adeudo';
+   if(!maintenance){abonoPending=null;return Promise.resolve(null);}
+   // La elegibilidad controla el registro, nunca la visibilidad del botón.
+   // Reutilizar la consulta iniciada al abrir el formulario.
+   abonoPending=(async()=>{
+     try{
+       const response=await request('/pagos-vivienda/'+Number(house.casaId)+'/abono-con-adeudo');
+       if(seq!==abonoSequence||activePaymentHouse!==house||$('housePaymentType').value!=='MANTENIMIENTO')return null;
+       currentAbonoAdeudo=response.data||null;
+       return currentAbonoAdeudo;
+     }catch(_){return null;}
+     finally{if(seq===abonoSequence)abonoPending=null;}
+   })();
+   return abonoPending;
  }
  function syncAbonoAdeudoConfirm(){
    $('houseAbonoAdeudoSave').disabled = !Boolean(activePaymentHouse && currentAbonoAdeudo?.disponible && $('houseAbonoAdeudoConfirm').checked);
  }
- function showAbonoAdeudo(){
+ async function showAbonoAdeudo(){
+   const house=activePaymentHouse;
+   if(!house||paymentModal.hidden||$('housePaymentType').value!=='MANTENIMIENTO'||openingAbono||window.MJDialogs.isOpen())return;
+   openingAbono=true;
+   try{
+     const pending=abonoPending||(!currentAbonoAdeudo?checkAbonoAdeudo():null);
+     const seq=abonoSequence;
+     const quote=currentAbonoAdeudo||await pending;
+     const same=()=>seq===abonoSequence&&activePaymentHouse===house&&!paymentModal.hidden&&
+       $('housePaymentType').value==='MANTENIMIENTO'&&window.MJSectionActive!==false;
+     if(!same())return;
+     const warning='Un abono con adeudo reconoce únicamente el pago del mes actual.\n\n'+
+       'Los adeudos de meses anteriores seguirán pendientes, la vivienda no quedará al corriente y no se ampliarán las vigencias de los TAGs. El recibo indicará “Deudas pendientes por aclarar”.';
+     if(!quote?.disponible){
+       const reason=quote?.motivo||'No se pudo comprobar la disponibilidad del abono. Vuelve a intentarlo.';
+       await window.MJDialogs.notice('warning',warning+'\n\n'+house.calle+' '+house.numero+': '+reason+'\n\nNo se registrará ningún cobro desde este aviso.');
+       return;
+     }
+     const detail=warning+'\n\nVivienda: '+house.calle+' '+house.numero+
+       '\nMes: '+quote.nombreMes+' '+quote.anio+' · Importe: '+fmt(quote.importe)+
+       '\n\nContinuar solo abre el formulario; todavía no se registra ningún pago.';
+     if(!await financeAsk('abonoAdeudo',detail)||!same()||currentAbonoAdeudo!==quote)return;
+     openAbonoAdeudoForm();
+   }finally{openingAbono=false;}
+ }
+ function openAbonoAdeudoForm(){
    if(!currentAbonoAdeudo?.disponible || !activePaymentHouse)return;
    $('housePaymentForm').hidden=true;
    $('houseAbonoAdeudoPanel').hidden=false;
@@ -2316,6 +2348,8 @@ function renderHouses(){
   $('housePaymentTitle').textContent=other?'Registrar '+( $('housePaymentType').value==='CASA_CLUB'?'Casa club':'cuota extraordinaria'):'Registrar mensualidades pagadas';
   $('housePaymentYear').required=!other;
   if(!other){$('housePaymentAmount').readOnly=false;void quoteHousePayment();void checkAbonoAdeudo();return;}
+  ++abonoSequence;
+  abonoPending=null;currentAbonoAdeudo=null;
   $('houseAbonoAdeudoOpen').hidden=true;
   $('housePaymentSubmit').disabled=true;
   $('housePaymentPreview').textContent='Consultando cargos de la vivienda…';
@@ -2417,7 +2451,7 @@ function renderHouses(){
    $('housePaymentMethod').value='EFECTIVO';
    $('housePaymentType').value=activeConcept;
    backFromAbonoAdeudo();
-   $('houseAbonoAdeudoOpen').hidden=true;
+   $('houseAbonoAdeudoOpen').hidden=activeConcept!=='MANTENIMIENTO';
    selectAnnualPayment(false);
    $('housePaymentStatus').textContent='';
    paymentModal.hidden=false;
@@ -2429,7 +2463,7 @@ function renderHouses(){
    ++paymentRecipientSequence;
    ++quoteSequence;
    ++abonoSequence;
-   currentAbonoAdeudo=null;
+   currentAbonoAdeudo=null;abonoPending=null;
    backFromAbonoAdeudo();
    $('houseAbonoAdeudoOpen').hidden=true;
    confirmedPaymentTarget=null;

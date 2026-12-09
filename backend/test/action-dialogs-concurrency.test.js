@@ -44,7 +44,7 @@ test('finanzas: todas las confirmaciones y capturas usan la protección de conte
  const s=read('docs/assets/js/analisis-cuotas.js');
  assert.equal((s.match(/await window\.MJDialogs\.ask\(/g)||[]).length,1);
  assert.equal((s.match(/await window\.MJDialogs\.input\(/g)||[]).length,1);
- assert.equal((s.match(/await finance(?:Ask|Input)\(/g)||[]).length,26);
+ assert.equal((s.match(/await finance(?:Ask|Input)\(/g)||[]).length,27);
  assert.match(s,/request\('\/pagos-concepto',payload\)/);
  assert.match(s,/request\('\/pagos-vivienda\/abono-con-adeudo',payload\)/);
  assert.match(s,/request\('\/egresos\/total-mantenimiento',\{anio,mes,monto:next,montoAnterior:old\}/);
