@@ -43,6 +43,13 @@ jobs:
           node-version: '22'
       - name: Estilo compartido de cierre de modales
         run: node --test backend/test/modal-close-square.test.js
+      - name: Seguimiento administrativo de pagos y recuperación OCR
+        run: |
+          node --check backend/src/controllers/pagos-revision-admin.controller.js
+          node --check backend/src/services/pagos-reintento-validacion.service.js
+          node --check backend/src/services/pagos-relectura-ocr.service.js
+          node --check backend/src/routes/pagos.routes.js
+          node --test backend/test/pagos-revision-admin-20261209.test.js backend/test/estado-abono-etiqueta-unica-20261109.test.js
       - name: Calendario comunitario (recurrencia, privacidad y roles)
         run: |
           node --check docs/assets/js/calendario-comunidad.js

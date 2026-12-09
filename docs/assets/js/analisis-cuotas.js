@@ -4125,7 +4125,7 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
    ['Lectura OCR',ocrState],
    ['Consulta del buzón Titan',p.buzonConfigurado===false?'No configurado':etapa==='ERROR_BUZON'?'Error de conexión':reviewed?'Consultado':etapa==='REINTENTO_TITAN'?'En proceso':'Pendiente'],
    ['Remitente autorizado',reviewed?count(v.avisosAutenticados)+' aviso(s) autenticado(s)':'Pendiente'],
-   ['Comparación bancaria',ok?'Coincidencia confirmada':c.filtroBloqueante?'Bloqueo: '+c.filtroBloqueante:etapa==='COINCIDENCIA_VERIFICADA'?'Coincidencia encontrada':'Pendiente de confirmación'],
+   ['Comparación bancaria',ok?'Coincidencia confirmada':c.filtroBloqueante?'Pendiente: '+({DESTINO:'cuenta destino',IMPORTE:'importe',FECHA:'fecha',IDENTIFICADOR:'identificador bancario'}[c.filtroBloqueante]||c.filtroBloqueante):etapa==='COINCIDENCIA_VERIFICADA'?'Coincidencia encontrada':'Pendiente de confirmación'],
    ['Aplicación del pago',ok?'Validado por el banco':failed?'No validado':'Todavía sin acreditar']
   ];
   $('financeBankReviewSteps').innerHTML=rows.map(([title,detail],i)=>'<li><strong>'+esc((i+1)+'. '+title)+'</strong><span>'+esc(detail)+'</span></li>').join('');
@@ -4136,7 +4136,7 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
  async function refreshBankReview(post=false){
   if(!reviewDialog.open||!reviewId||reviewBusy)return;
   const id=reviewId,epoch=reviewEpoch;
-  reviewBusy=true;$('financeBankReviewRetry').disabled=true;
+  reviewBusy=true;$('financeBankReviewRetry').disabled=true;$('financeBankReviewSelect').disabled=true;
   try{
    if(post){$('financeBankReviewFeedback').textContent='Solicitando una nueva comprobación del archivo original…';const result=await bankRequest('/'+id+'/reintentar',true);if(epoch!==reviewEpoch)return;$('financeBankReviewFeedback').textContent=result.mensaje||'Reintento solicitado. El seguimiento se actualizará automáticamente.';}
    const p=await bankRequest('/'+id);
@@ -4144,7 +4144,7 @@ $('financeProjectExpenseForm').addEventListener('submit',async e=>{
    reviewBusy=false;bankReviewSteps(p);
    if(p.estatus!=='PENDIENTE_VALIDACION')void syncBankSummary();
   }catch(e){if(epoch===reviewEpoch){$('financeBankReviewFeedback').textContent=e.message;$('financeBankReviewRetry').disabled=false;}}
-  finally{reviewBusy=false;}
+  finally{reviewBusy=false;$('financeBankReviewSelect').disabled=false;}
  }
  async function openBankReview(casaId){
   const rows=pendingBankRows.filter(p=>Number(p.casaId)===casaId);

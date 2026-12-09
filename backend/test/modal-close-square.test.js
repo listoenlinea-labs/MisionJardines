@@ -21,7 +21,8 @@ test('variantes explícitas, no se captura cancelar ni cerrar portón',()=>{
 });
 test('hoja compartida presente en shell y variantes con modales',()=>{
  for(const file of ['app','analisis-cuotas','casa-club','pagos','calendario','bases_datos','seguridad','zkteco','anuncios','verificacion-cuentas','eventos','reportes','tarjetas-rojas','visitas']){
-  assert.match(read('docs/'+file+'.html'),/id="mjModalCloseStyles"[^>]*modal-close-ui\.css\?v=20261208-square/,file);
+  const expected=file==='analisis-cuotas'?/id="mjModalCloseStyles"[^>]*modal-close-ui\.css\?v=20261208-mobile-recipient-inline/:/id="mjModalCloseStyles"[^>]*modal-close-ui\.css\?v=20261208-square/;
+  assert.match(read('docs/'+file+'.html'),expected,file);
  }
  assert.match(read('docs/assets/js/site-sidebar.js'),/modal-close-ui\.css\?v=20261208-square/);
  assert.match(read('docs/assets/js/app-shell.js'),/_mjCloseUI','20261208-square'/);
