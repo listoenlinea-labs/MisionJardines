@@ -57,6 +57,8 @@ jobs:
           node --check docs/assets/js/analisis-cuotas.js
           node --check docs/assets/js/analisis-excel.js
           node --test backend/test/analisis-cumplimiento-dona-20261209.test.js backend/test/abono-con-adeudo-reportes-20261109.test.js
+      - name: Botones de recibo y administración en móvil
+        run: node --test backend/test/analisis-botones-recibo-movil-20261209.test.js
       - name: Estilo compartido de cierre de modales
         run: node --test backend/test/modal-close-square.test.js
       - name: Seguimiento administrativo de pagos y recuperación OCR
