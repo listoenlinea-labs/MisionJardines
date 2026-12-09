@@ -42,6 +42,7 @@ const revisionAdmin=require('../controllers/pagos-revision-admin.controller');
 router.get('/revision-admin',soloAdministracion,revisionAdmin.listar);
 router.get('/revision-admin/:id',soloAdministracion,revisionAdmin.detalle);
 router.post('/revision-admin/:id/reintentar',soloAdministracion,revisionAdmin.reintentar);
+router.post('/revision-admin/:id/confirmar-directo',soloAdministracion,revisionAdmin.confirmarDirecto);
 router.get('/:id/comprobante', soloAdministracion, obtenerComprobante);
 router.get('/config', lecturaPagos, obtenerConfiguracion);
 router.get('/mios', lecturaPagos, listarMisPagos);

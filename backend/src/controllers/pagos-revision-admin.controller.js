@@ -29,4 +29,11 @@ async function reintentar(req,res){
   return respuesta(res,data);
  }catch(e){return error(res,e);}
 }
-module.exports={listar,detalle,reintentar};
+async function confirmarDirecto(req,res){
+ try{
+  const id=idValido(req.params.id);if(!id)return res.status(404).json({ok:false,message:'Comprobante no encontrado.'});
+  const data=await require('./pagos.controller').confirmarPagoDirectoAdministracion(id,req.body||{},Number(req.usuario?.usuarioId));
+  return respuesta(res,data);
+ }catch(e){if(e.name==='SequelizeUniqueConstraintError')return res.status(409).json({ok:false,message:'Esta operación bancaria ya está acreditada.'});return error(res,e);}
+}
+module.exports={listar,detalle,reintentar,confirmarDirecto};

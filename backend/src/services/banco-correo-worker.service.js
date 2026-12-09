@@ -210,7 +210,7 @@ async function ejecutarRevision(){
     }
     await persistir(pago,revision);
     const {confirmarPagoDesdeBanco}=require('../controllers/pagos.controller');
-    await confirmarPagoDesdeBanco(pago.id,hash);
+    await confirmarPagoDesdeBanco(pago.id,hash,aviso.tracking||'');
     console.info('[Bancos] Pago conciliado por aviso de remitente autorizado, id:',pago.id);
    }catch(error){
     // Los fallos del proceso NO significan que la transferencia haya fallado.
