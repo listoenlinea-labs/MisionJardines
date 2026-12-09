@@ -139,6 +139,8 @@ async function asegurarEsquemaPagos() {
     });
     await ensureIndex(queryInterface, table, 'uq_pago_correo_bancario_hash',
         ['correo_bancario_hash'], true);
+    await ensureColumn(queryInterface,table,current,'operacion_bancaria_hash',{type:DataTypes.STRING(64),allowNull:true});
+    await ensureIndex(queryInterface,table,'uq_pago_operacion_bancaria_hash',['operacion_bancaria_hash'],true);
 
     await ensureIndex(
         queryInterface,

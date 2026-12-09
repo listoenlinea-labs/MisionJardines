@@ -123,6 +123,7 @@ const PagoReportado = sequelize.define(
             unique: true,
             field: 'correo_bancario_hash'
         },
+        operacionBancariaHash: {type:DataTypes.STRING(64),allowNull:true,unique:true,field:'operacion_bancaria_hash'},
         reciboFolio: {
             type: DataTypes.STRING(50),
             allowNull: true,
