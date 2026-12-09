@@ -18,6 +18,7 @@
     if(!streets.includes(active))active=streets[0]||'';
     const tabs=el('segCuotasStreets'),grid=el('segCuotasRows');
     tabs.textContent='';grid.textContent='';
+    grid.classList.toggle('seg-home-exterior',active==='Exterior');
     for(const street of streets){
       const b=button(street);
       b.setAttribute('aria-pressed',String(street===active));

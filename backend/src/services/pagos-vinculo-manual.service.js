@@ -35,7 +35,7 @@ function candidatos(p,cuotas,eventos,reportes){
   if(es.length!==1)continue;
   if(reportes.some(q=>q.estatus==='VALIDADO'&&q.aplicacionCuotas?.vinculoManual?.referencia===referencia))continue;
   out.push({referencia,eventoId:es[0].id,monto:Number(p.monto),fechaRegistro:rows[0].fechaConfirmacion||rows[0].fechaPago,
-   periodos:rows.map(c=>c.mes+' '+c.anio),formas:[...new Set(rows.map(c=>c.formaPago))]});
+   periodos:rows.map(c=>c.mes+' '+c.anio),formas:[...new Set(rows.map(c=>c.formaPago))],usuarioId:es[0].usuarioId});
  }
  return out;
 }
@@ -72,17 +72,79 @@ async function vincular(id,entrada,usuarioId){
   const repetidos=await PagoReportado.findAll({where:{id:{[Op.ne]:id},[Op.or]:[{operacionBancariaHash:e.hash},{folioOperacion:{[Op.in]:[e.clave,'CPO'+e.clave]}},{estatus:'VALIDADO',monto:p.monto}]},attributes:['id','folioOperacion','operacionBancariaHash','identificadoresVerificados','textoOcr'],transaction});
   const ids=require('./identificadores-bancarios.service');
   if(repetidos.some(x=>x.operacionBancariaHash===e.hash||[x.folioOperacion,ids.identificadoresPago(x).claveRastreo,ids.identificadoresPago(x).folio].some(v=>directo.claveNormal(v)===e.clave)))throw fail(409,'La operación bancaria ya está asociada a otro reporte.');
+  return guardarVinculo(p,c,e,entrada,usuarioId,transaction);
+ });
+}
+async function guardarVinculo(p,c,e,entrada,usuarioId,transaction,automatico=false){
   const now=new Date(),recibos=require('./recibos-confirmacion.service');
   const vinculoManual={referencia:c.referencia,eventoId:c.eventoId,usuarioId,fecha:now.toISOString(),folioAnterior:p.folioOperacion,
-   motivo:String(entrada.motivo).trim(),correccionOCR:e.correccion};
-  await p.update({...recibos.camposConfirmacion(p,now),estatus:'VALIDADO',folioOperacion:e.clave,
-   operacionBancariaHash:e.hash,validadoPorUsuarioId:usuarioId,fechaValidacion:now,actualizadoEn:now,
+   motivo:String(entrada.motivo).trim(),correccionOCR:e.correccion,automatico,fechaRegistro:c.fechaRegistro};
+  await p.update({...recibos.camposConfirmacion(p,now),estatus:'VALIDADO',...(automatico?{}:{folioOperacion:e.clave,operacionBancariaHash:e.hash}),validadoPorUsuarioId:usuarioId,fechaValidacion:now,actualizadoEn:now,
    aplicacionCuotas:{...p.aplicacionCuotas,aplicado:true,fechaAplicacion:now.toISOString(),vinculoManual},
    verificacionBancaria:{...(p.verificacionBancaria||{}),etapa:'VALIDADO',metodoVinculo:'CONFIRMACION_ADMINISTRATIVA_DIRECTA',
-    fechaRevision:now.toISOString(),detalle:'Comprobante conciliado con pago administrativo existente. Sin nuevo cobro ni actualización de TAGs.'},
+    fechaRevision:now.toISOString(),detalle:automatico?'Pago confirmado por registro administrativo compatible. Sin nueva acreditación ni validación bancaria por Titan.':'Comprobante conciliado con pago administrativo existente. Sin nuevo cobro ni actualización de TAGs.'},
    observacionesRevision:'Conciliado con movimiento administrativo existente; sin nueva aplicación contable.'},{transaction});
   recibos.programar(p.id,transaction);
   return {id:p.id,estatus:p.estatus,reciboFolio:p.reciboFolio};
+}
+// No se infiere una clave bancaria ni se marca Titan como verificado. La
+// evidencia es el registro explícito de un administrador que recibió el pago.
+function opcionAutomatica(p,opciones,otros,referencia){
+ const fecha=Date.parse(p.fechaOperacion+'T00:00:00-06:00'),subido=new Date(p.creadoEn).getTime();
+ if(!Number.isFinite(fecha)||!Number.isFinite(subido))return null;
+ const validas=opciones.filter(c=>{
+  const registro=new Date(c.fechaRegistro).getTime();
+  return (!referencia||c.referencia===referencia)&&Number.isSafeInteger(Number(c.usuarioId))&&Number(c.usuarioId)>0&&
+   c.formas.length===1&&['TRANSFERENCIA','DEPOSITO'].includes(c.formas[0])&&
+   Number.isFinite(registro)&&registro>=subido&&registro>=fecha&&registro-fecha<8*86400000;
+ });
+ if(validas.length!==1)return null;
+ // Si otro reporte de la misma vivienda puede representar ese movimiento,
+ // no elegir por orden, OCR, o importe aislado.
+ if(otros.some(q=>String(q.id)!==String(p.id)&&cents(q.monto)===cents(p.monto)&&
+   ['PENDIENTE_VALIDACION','VALIDADO'].includes(q.estatus)&&
+   Math.abs(Date.parse(q.fechaOperacion+'T00:00:00-06:00')-fecha)<8*86400000))return null;
+ return validas[0];
+}
+async function automatico(id,referencia=null){
+ const db=require('../config/database'),{PagoReportado}=require('../models'),{Op}=require('sequelize');
+ return db.transaction({isolationLevel:'READ COMMITTED'},async transaction=>{
+  let x;
+  try{x=await leer(id,transaction);}catch(e){if([404,409].includes(e.status))return null;throw e;}
+  const {p,candidatos:opciones}=x;
+  const otros=await PagoReportado.findAll({where:{casaId:p.casaId,tipoPago:'MANTENIMIENTO',
+   estatus:{[Op.in]:['PENDIENTE_VALIDACION','VALIDADO']},id:{[Op.ne]:id}},
+   attributes:['id','estatus','monto','fechaOperacion'],transaction});
+  const c=opcionAutomatica(p,opciones,otros,referencia);
+  if(!c)return null;
+  // Conservar el OCR y su bitácora para auditoría. No inventar un rastreo
+  // corregido ni una huella de correo que nunca se encontró.
+  return guardarVinculo(p,c,{correccion:false},{motivo:'Conciliación automática documental de registro administrativo único: vivienda, importe, recargo, períodos y fecha compatibles.'},Number(c.usuarioId),transaction,true);
  });
 }
-module.exports={planValido,candidatos,validarClave,consultar,vincular};
+async function conciliarCasa(casaId,referencia){
+ const {PagoReportado}=require('../models');
+ const rows=await PagoReportado.findAll({where:{casaId,tipoPago:'MANTENIMIENTO',estatus:'PENDIENTE_VALIDACION'},attributes:['id'],order:[['id','ASC']]});
+ let n=0;
+ for(const row of rows){if(await automatico(row.id,referencia))n++;}
+ return n;
+}
+// Revisa también reportes antiguos, independientemente del buzón Titan.
+// Cursor rotativo: los casos ambiguos no bloquean los demás comprobantes.
+let ocupado=false,timer=null,cursor=0;
+async function recuperar(){
+ if(ocupado)return;ocupado=true;
+ try{
+  const {PagoReportado}=require('../models'),{Op}=require('sequelize');
+  const rows=await PagoReportado.findAll({where:{tipoPago:'MANTENIMIENTO',estatus:'PENDIENTE_VALIDACION',id:{[Op.gt]:cursor}},attributes:['id'],order:[['id','ASC']],limit:50});
+  if(!rows.length){cursor=0;return;}
+  for(const row of rows){cursor=row.id;try{await automatico(row.id);}catch(e){console.warn('[Conciliación documental] reporte '+row.id+': '+e.name);}}
+ }catch(e){console.warn('[Conciliación documental] consulta no disponible: '+e.name);}
+ finally{ocupado=false;}
+}
+function iniciarRecuperacion(){
+ if(timer)return;
+ void recuperar();
+ timer=setInterval(()=>void recuperar(),60000);timer.unref?.();
+}
+module.exports={planValido,candidatos,validarClave,consultar,vincular,opcionAutomatica,automatico,conciliarCasa,iniciarRecuperacion};

@@ -71,7 +71,7 @@ test('periodo y pagina inválidos no consultan SQL; vacío y fallos producen res
 
 async function ui(role, data = []) {
   const elements = new Map(); const get = id => {
-    if (!elements.has(id)) elements.set(id, { hidden: true, value: '', innerHTML: '', listeners: {}, addEventListener(name, callback) { this.listeners[name] = callback; } });
+    if (!elements.has(id)) elements.set(id, { hidden: true, open:id==='historyCollapse', value: '', innerHTML: '', listeners: {}, addEventListener(name, callback) { this.listeners[name] = callback; } });
     return elements.get(id);
   };
   let requests = 0;
