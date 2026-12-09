@@ -29,9 +29,9 @@ function extraer(texto,config=process.env){
  // Solo se conserva una terminación de un destino inequívoco; no registrar cuentas completas.
  const cuenta=estado==='COINCIDE'?correctos[0].slice(-4):estado==='DISTINTA'&&lista.length===1?lista[0].slice(-4):'';
  const titular=nombre(datos.titular);
- const beneficiarios=[...t.matchAll(new RegExp('(?:^|\\n)\\s*'+receptor+'\\s*[:=-]?\\s*([^\\n]{2,120})','g'))].map(m=>nombre(m[1]));
+ const beneficiarios=[...t.matchAll(new RegExp('(?:^|\\n)[ \\t]*'+receptor+'\\s*[:=-]?[ \\t]*(?:\\n[ \\t]*)?([^\\n]{2,120})','g'))].map(m=>nombre(m[1])).filter(v=>v&&!/^(?:CONCEPTO|CLAVE|REFERENCIA|FOLIO|CUENTA|CLABE|TARJETA|COMISION|SALDO)\b/.test(v));
  const titularCoincide=Boolean(titular&&beneficiarios.length&&beneficiarios.every(v=>v===titular));
- return {cuenta,estadoDestino:estado,titularDestinoCoincide:titularCoincide,etiquetasDestino:etiquetas};
+ return {cuenta,estadoDestino:estado,titularDestinoCoincide:titularCoincide,titularDestinoDistinto:beneficiarios.length>0&&!titularCoincide,etiquetasDestino:etiquetas};
 }
 function evidenciaDestino(pago,aviso,config=process.env){
  const datos=oficial.obtener(config);
@@ -46,14 +46,27 @@ function evidenciaDestino(pago,aviso,config=process.env){
  // largo completo; el OCR del servidor debe confirmar el destino original.
  // Importe, fecha y aviso único se siguen exigiendo en el cotejo normal.
  const meta=pago?.identificadoresVerificados;
- if(!aviso.titularDestinoCoincide||meta?.origen!=='OCR_SERVIDOR'||meta?.revisionManual===true||
+ if(aviso.titularDestinoDistinto||meta?.origen!=='OCR_SERVIDOR'||meta?.revisionManual===true||
    String(pago?.fechaOperacion||'').slice(0,10)!==aviso.fecha)return {ok:false,metodo:'NO_LEIDA'};
  const a=ids.identificadoresPago(pago),b=ids.identificadoresAviso(aviso);
  const largo=v=>/^[A-Z0-9]{10,90}$/.test(v||'')&&/\d/.test(v);
  const exacto=['claveRastreo','folio','referencia'].some(k=>largo(a[k])&&a[k]===b[k])||
    /^CPO\d{10,17}$/.test(b.claveRastreo)&&[a.claveRastreo,a.folio,a.referencia].some(v=>v===b.claveRastreo.slice(3));
- if(!exacto)return {ok:false,metodo:'NO_LEIDA'};
+ if(!exacto||['claveRastreo','folio','referencia'].some(k=>a[k]&&b[k]&&a[k]!==b[k]))return {ok:false,metodo:'NO_LEIDA'};
  const ocr=parser.verifyDestination(pago.textoOcr||'',datos.titular,datos.destinosUltimos4);
- return {ok:ocr?.ok===true,metodo:ocr?.ok?'TITULAR_E_IDENTIFICADOR':'NO_LEIDA'};
+ if(!ocr?.ok)return {ok:false,metodo:'NO_LEIDA'};
+ if(aviso.titularDestinoCoincide)return {ok:true,metodo:'TITULAR_E_IDENTIFICADOR'};
+ // Si el aviso omite tanto cuenta como titular, no exigir una etiqueta
+ // inexistente. Corroborar el destino en el OCR original y cotejar un
+ // identificador largo exacto, monto, fecha, minuto y vivienda del aviso.
+ // No se admite solo un monto o una referencia corta.
+ const texto=pago.textoOcr||'',extraido=parser.extract(texto);
+ const hora=String(pago.horaOperacion||'').slice(0,5);
+ const mismaHora=meta.horaNoVerificada!==true&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(hora)&&aviso.hora===hora&&String(extraido.time||'').slice(0,5)===hora;
+ const mismoMonto=Number.isFinite(aviso.monto)&&aviso.monto===Number(pago.monto)&&Number(extraido.amount)===Number(pago.monto)&&Number(pago.monto)>0;
+ const mismaFecha=extraido.date===aviso.fecha;
+ const vivienda=require('./banco-correo.service').viviendaEnConcepto(pago,aviso);
+ const ok=Boolean(mismaHora&&mismoMonto&&mismaFecha&&vivienda);
+ return {ok,metodo:ok?'OCR_DESTINO_Y_DATOS_OPERACION':'NO_LEIDA'};
 }
 module.exports={ETIQUETA_DESTINO,extraer,evidenciaDestino};
