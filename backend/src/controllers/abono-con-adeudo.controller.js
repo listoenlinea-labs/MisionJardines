@@ -7,6 +7,7 @@ const sequelize = require('../config/database');
 const { Casa, Cuota, PagoReportado } = require('../models');
 const { Op } = require('sequelize');
 const { fechaMexico } = require('../services/vigencia-calculo');
+const {vencido,fechaLimite}=require('../services/corte-mantenimiento.service');
 const { calcularAdeudoVivienda } = require('../services/adeudo-vivienda-analisis.service');
 const {adeudoVencido}=require('../services/morosidad-corte-seguridad.service');
 const { tarifaParaCasa } = require('../services/tarifa-mantenimiento.service');
@@ -16,14 +17,14 @@ const { MESES } = require('../services/cuotas-mantenimiento-calculo');
 const error = (status,message)=>Object.assign(new Error(message),{status});
 
 function reglas(hoy, casa, cuotas) {
-  const [anio, mes, dia] = hoy.split('-').map(Number);
+  const [anio, mes] = hoy.split('-').map(Number);
   const anterior=new Date(Date.UTC(anio,mes-1,0));
   const previo=calcularAdeudoVivienda(cuotas,{
     anio:anterior.getUTCFullYear(),mes:anterior.getUTCMonth()+1,
     hoy,tarifa:tarifaParaCasa(casa),exencionesRecargo:casa.exencionesRecargo||[]
   });
   const importe=tarifaParaCasa(casa)+
-    (dia>10 && !exentoEn(casa.exencionesRecargo||[],hoy.slice(0,7))?RECARGO:0);
+    (vencido(hoy.slice(0,7),hoy) && !exentoEn(casa.exencionesRecargo||[],hoy.slice(0,7))?RECARGO:0);
   return { anio, mes, nombreMes:MESES[mes-1],importe, moroso:previo.saldoPendiente>0, deudaPrevia:previo.saldoPendiente };
 }
 
@@ -49,7 +50,7 @@ async function consultar(req,res) {
     res.set('Cache-Control','private, no-store');
     return res.json({ok:true,data:{mostrarBoton,disponible:mostrarBoton&&r.moroso&&!existe,anio:r.anio,mes:r.mes,
       nombreMes:r.nombreMes,importe:r.importe, motivo:banco?'Hay un comprobante bancario en revisión. Concilia antes de registrar otro pago.':!deudor?
-        'La vivienda está al corriente según el corte del día 10.':existe?
+        'La vivienda está al corriente según el corte del día '+fechaLimite(hoy.slice(0,7)).slice(-2)+'.':existe?
         'Existe un pago o movimiento para este mes. Revisa el historial antes de registrar otro.':!r.moroso?
         'Solo está vencida la mensualidad actual. Utiliza el pago ordinario para liquidarla y actualizar la vigencia.':
         'Se conservarán los adeudos anteriores y no se modificarán los TAGs'}});
