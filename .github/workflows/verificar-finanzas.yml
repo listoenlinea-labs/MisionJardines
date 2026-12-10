@@ -123,6 +123,14 @@ jobs:
         id: deps
         working-directory: backend
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Notificaciones push de la comunidad
+        if: ${{ !cancelled() }}
+        run: |
+          node --check docs/push-sw.js
+          node --check docs/assets/js/push-comunidad.js
+          node --check backend/src/routes/push.routes.js
+          node --check backend/src/services/push-comunidad.service.js
+          node --test backend/test/push-comunidad-20261210.test.js
       - name: Prórroga única de diciembre y corte de morosidad
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
