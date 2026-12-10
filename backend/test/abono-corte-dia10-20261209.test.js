@@ -17,9 +17,9 @@ function setup(now,cuotas,banco=null){
  let payload;const res={set(){},status(){return this;},json(p){payload=p;}};
  return async()=>{await mod.exports.consultar({params:{casaId:18}},res);assert.equal(payload.ok,true);return payload.data;};
 }
-test('corte exacto de Ciudad de México: 10 23:59:59.999 y 11 00:00:00',async()=>{
+test('prórroga de diciembre: 11 23:59:59.999 y 12 00:00:00',async()=>{
  const cuotas=[pago('NOVIEMBRE')];
- for(const [stamp,expected] of [['2026-12-09T18:00:00Z',false],['2026-12-11T05:59:59.999Z',false],['2026-12-11T06:00:00Z',true]]){
+ for(const [stamp,expected] of [['2026-12-09T18:00:00Z',false],['2026-12-11T05:59:59.999Z',false],['2026-12-11T06:00:00Z',false],['2026-12-12T05:59:59.999Z',false],['2026-12-12T06:00:00Z',true]]){
   const d=await setup(new Date(stamp),cuotas)();
   assert.equal(d.mostrarBoton,expected);assert.equal(d.disponible,false);
   assert.equal(Number(adeudoVencido(cuotas,fechaMexico(new Date(stamp)),300).saldoPendiente)>0,expected);
