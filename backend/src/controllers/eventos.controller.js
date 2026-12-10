@@ -152,6 +152,7 @@ async function crearEvento(req, res) {
         if(!iconosDisponibles() && iconoPersonalizado(req.body,fields)) return res.status(503).json({ok:false,message:'Los iconos personalizados requieren la actualización de MySQL.'});
         const values={...camposPersistibles(fields),casaId:null,creadoPorUsuarioId:req.usuario.usuarioId,visibilidad:'TODOS',estatus:'PROGRAMADO',activo:true};
         const evento = await Evento.create(values, iconosDisponibles()?{}:{fields:Object.keys(values)});
+        await require('../services/push-comunidad.service').publicar('evento',evento.id,fields.titulo,req.body.date+(req.body.time?' '+req.body.time:''));
         return res.status(201).json({ ok: true, data: serializarEvento(evento) });
     } catch (error) {
         console.error('Error al crear evento:', error);

@@ -1,3 +1,4 @@
+const {vigenciaEfectiva}=require('./corte-mantenimiento.service');
 function error(message, status = 400) { throw Object.assign(new Error(message), { status }); }
 function centavos(value) {
     const raw = String(value ?? '').trim();
@@ -8,6 +9,7 @@ function centavos(value) {
     return result;
 }
 function validarFecha(value) {
+    if (value === '2026-12-11') return value;
     const match = String(value || '').match(/^(\d{4})-(\d{2})-10$/);
     if (!match || Number(match[1]) < 1900 || Number(match[1]) > 9999 || Number(match[2]) < 1 || Number(match[2]) > 12)
         error('La fecha final debe ser un día 10 válido');
@@ -18,5 +20,5 @@ function fechaMexico(now = new Date()) {
     const get = key => parts.find(p => p.type === key).value;
     return `${get('year')}-${get('month')}-${get('day')}`;
 }
-function vigente(fechaFinal, now = new Date()) { return validarFecha(fechaFinal) >= fechaMexico(now); }
+function vigente(fechaFinal, now = new Date()) { return vigenciaEfectiva(validarFecha(fechaFinal)) >= fechaMexico(now); }
 module.exports = { centavos, validarFecha, vigente, fechaMexico };

@@ -5,6 +5,7 @@ const { BASE, RECARGO, MAX_MESES } = require('./mensualidades-mantenimiento');
 const {primerPendiente}=require('./cuotas-mantenimiento-calculo');
 const {fechaMexico}=require('./vigencia-calculo');
 const {exentoEn}=require('./recargos-exenciones.service');
+const {vencido}=require('./corte-mantenimiento.service');
 const MESES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
 const PREFIX='MJMAN:';
 const fail=message=>Object.assign(new Error(message),{status:400});
@@ -28,7 +29,7 @@ function prepararPlan({anio,mes,meses,importeMes,montoTotal,tarifa=BASE,exencion
   const centavos=x=>Math.round(Number(x)*100);
   const desglose=periodos.map(p=>{
     const clave=`${p.anio}-${String(p.numeroMes).padStart(2,'0')}`;
-    const recargo=!exentoEn(exencionesRecargo,clave)&&hoy>clave+'-10'?RECARGO:0;
+    const recargo=!exentoEn(exencionesRecargo,clave)&&vencido(clave,hoy)?RECARGO:0;
     return {...p,montoCuota:tarifa+recargo,recargo};
   });
   const montoExigible=desglose.reduce((s,p)=>s+p.montoCuota,0);

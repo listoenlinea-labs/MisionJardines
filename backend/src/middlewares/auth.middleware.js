@@ -33,11 +33,11 @@ async function autenticarToken(req, res, next) {
         if (Number(payload.sesionVersion || 0) !== Number(user.sesionVersion || 0)) {
             return res.status(401).json({ok:false,message:'Esta sesión fue revocada. Inicia sesión nuevamente.'});
         }
-        req.usuario = { ...payload, usuarioId:user.id, casaId:user.casaId, rolId:user.rolId, rol:user.rol.nombre };
+        req.usuario = { ...payload, sesionVersion:user.sesionVersion, usuarioId:user.id, casaId:user.casaId, rolId:user.rolId, rol:user.rol.nombre };
         const endpoint = req.baseUrl.split('/').pop();
         // El calendario comunitario es de lectura para el condómino; las demás
         // restricciones y la vivienda vinculada permanecen vigentes.
-        if (req.usuario.rol === 'CONDOMINO' && !['auth', 'whatsapp-bot', 'viviendas', 'pagos', 'casa-club', 'avisos', 'visitas', 'eventos'].includes(endpoint)) {
+        if (req.usuario.rol === 'CONDOMINO' && !['auth', 'whatsapp-bot', 'viviendas', 'pagos', 'casa-club', 'avisos', 'visitas', 'eventos', 'push'].includes(endpoint)) {
             return res.status(403).json({ok:false,message:'No tienes acceso a esta sección de la comunidad'});
         }
         if (req.usuario.rol === 'CONDOMINO' && endpoint === 'viviendas' && req.path !== '/mias') {

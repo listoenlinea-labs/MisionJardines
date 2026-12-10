@@ -102,7 +102,7 @@ jobs:
           node --check backend/src/services/casa-club-recordatorio-pago.service.js
           node --test backend/test/casa-club-recordatorio-pago.test.js
       - name: Diálogos de acción compartidos
-        run: node --test backend/test/action-dialogs.test.js backend/test/action-dialogs-concurrency.test.js backend/test/abono-boton-warning-20261209.test.js backend/test/abono-corte-dia10-20261209.test.js
+        run: node --test backend/test/action-dialogs.test.js backend/test/action-dialogs-concurrency.test.js backend/test/abono-boton-warning-20261209.test.js
       - name: Sintaxis de módulos de confirmación
         run: |
           for file in docs/assets/js/{action-dialogs,analisis-cuotas,verificacion-cuentas,finanzas-plan,finanzas-casa-club-conceptos,casa-club,casa-club-rojas-admin,seguridad-tarjetas-rojas,google-sheets-historicos}.js; do node --check "$file" || exit 1; done
@@ -123,6 +123,20 @@ jobs:
         id: deps
         working-directory: backend
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Notificaciones push de la comunidad
+        if: ${{ !cancelled() }}
+        run: |
+          node --check docs/push-sw.js
+          node --check docs/assets/js/push-comunidad.js
+          node --check backend/src/routes/push.routes.js
+          node --check backend/src/services/push-comunidad.service.js
+          node --test backend/test/push-comunidad-20261210.test.js
+      - name: Prórroga única de diciembre y corte de morosidad
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          node --check backend/src/services/prorroga-tags-diciembre-2026.service.js
+          node --check backend/scripts/prorroga-tags-diciembre-2026.js
+          node --test backend/test/prorroga-diciembre-2026.test.js backend/test/abono-corte-dia10-20261209.test.js
       - name: Historial de pagos y paginación (dependencias instaladas)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |

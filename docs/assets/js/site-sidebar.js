@@ -154,6 +154,7 @@
       <nav class="mj-side-nav" aria-label="Navegación principal">${nav}</nav>
       ${accountLink}
       <details class="mj-side-support"><summary>${icons.headset}<span>¿Necesitas ayuda?</span></summary><p>Soporte disponible · Lun - Vie 9:00 - 18:00</p><a href="mailto:soluciones@listoenlinea.com">Contactar soporte</a></details>
+      <button class="mj-side-logout mj-push-link" type="button" hidden style="display:none!important"><span>Notificaciones</span></button>
       <button class="mj-side-logout" type="button">${icons.logout}<span>Cerrar sesión</span></button>
     </div>`;
   }
@@ -335,7 +336,8 @@
     if (persist) try { localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0'); } catch (_) {}
   }
 
-  function logout() {
+  async function logout() {
+    try{await Promise.race([(window.top.MJPushLogout?.()||Promise.resolve()),new Promise(r=>setTimeout(r,2500))]);}catch{}
     ['misionJardinesToken', 'misionJardinesUsuario', STORAGE_KEY].forEach(key => localStorage.removeItem(key));
     ['misionJardinesToken', 'misionJardinesUsuario','mjCasaSeleccionada'].forEach(key => sessionStorage.removeItem(key));
     location.replace('login.html');
@@ -552,7 +554,12 @@
       watchVisitNotices(aside);
       void alertAccountRequests(aside);
     }
-    aside.querySelector('.mj-side-logout')?.addEventListener('click', logout);
+    aside.querySelector('.mj-side-logout:not(.mj-push-link)')?.addEventListener('click', logout);
+    const pushLink=aside.querySelector('.mj-push-link');
+    const showPush=()=>{try{if(window.top.MJPushSettings&&pushLink){pushLink.hidden=false;pushLink.style.removeProperty('display');}}catch{}};
+    pushLink?.addEventListener('click',()=>{try{window.top.MJPushSettings?.();}catch{}});
+    showPush();setTimeout(showPush,1500);setTimeout(showPush,5000);
+    try{window.top.addEventListener('mj-push-ready',showPush,{once:true});}catch{}
 
     if (page() === 'visitas.html' && !document.querySelector('script[data-house-fields]')) {
       const script = document.createElement('script');

@@ -49,6 +49,8 @@ No reintroducir mínimos de cobertura sin una instrucción nueva del usuario.
 
 ## Reglas vigentes de mantenimiento
 
+Excepción única solicitada el 10/dic/2026: diciembre de 2026 vence el día 11 inclusive (hora de México); recargo y morosidad de ese período desde el 12. Mantener las claves contables día 10; la vigencia física efectiva del 10/dic pasa al 11/dic únicamente para TAGs elegibles. No cambiar bloqueos manuales ni vigencias previas o posteriores. Administración conserva la habilitación manual incluso con deuda (PR #205); la prórroga no la veta ni reactiva automáticamente. Enero 2027 conserva el día 10.
+
 La petición del 23/oct/2026 sustituye el cálculo desde fechas físicas:
 [Pagos/cuotas unificados](docs/PAGOS_CUOTAS_UNIFICADOS.md) es la referencia vigente.
 

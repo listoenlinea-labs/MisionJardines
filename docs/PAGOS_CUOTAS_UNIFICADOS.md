@@ -27,7 +27,9 @@ cálculo financiero. Análisis conserva su consulta histórica para tablas/recib
 pero el importe usa la misma fórmula. Su resumen no genera el desglose mensual;
 solo se enumera cuando se solicita el detalle de adeudos o se acredita el historial.
 
-Se conserva la regla de recargo de $50 por corte pendiente después del día 10,
+Excepción única: diciembre 2026 vence el 11 inclusive, y genera recargo desde el 12 (hora de México). Las claves históricas de los cortes siguen siendo día 10. La vigencia física requiere la operación documentada en `PRORROGA_DICIEMBRE_2026.md`.
+
+Se conserva la regla de recargo de $50 por corte pendiente después del día 10 en los demás períodos,
 la tarifa por vivienda, los recargos ya cubiertos y la excepción existente de
 laboratorio `PRUEBA_10_PESOS` en octubre de 2026. Un anticipo lleva el corte al futuro;
 la diferencia negativa se limita a cero. `monto_cuota` o `saldo_pendiente` antiguos

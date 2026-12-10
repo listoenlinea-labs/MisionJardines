@@ -18,11 +18,11 @@ function seguridad(){
 }
 const casa={id:752,calle:'Atotonilco',numero:'752',cuotaPorCobrar:150};
 const cuota=(mes,anio=2026)=>({anio,mes,estatusPago:'PAGADO',montoPagado:150,montoCuota:150,fechaPago:'2026-11-06'});
-test('Seguridad: días 9 y 10 al corriente; 11 deudor; deuda anterior no se perdona',()=>{
+test('Seguridad: diciembre 2026 días 9 a 11 al corriente; 12 deudor; deuda anterior no se perdona',()=>{
  const resumen=seguridad();
- for(const dia of [9,10,11]){
+ for(const dia of [9,10,11,12]){
   const fecha=new Date('2026-12-'+String(dia).padStart(2,'0')+'T18:00:00Z');
-  assert.equal(resumen(casa,[cuota('NOVIEMBRE')],fecha).estado,dia<=10?'AL_CORRIENTE':'DEUDOR');
+  assert.equal(resumen(casa,[cuota('NOVIEMBRE')],fecha).estado,dia<=11?'AL_CORRIENTE':'DEUDOR');
   assert.equal(resumen(casa,[cuota('OCTUBRE')],fecha).estado,'DEUDOR');
   assert.equal(resumen(casa,[cuota('DICIEMBRE')],fecha).estado,'AL_CORRIENTE');
  }

@@ -5,6 +5,7 @@ const Tags = require('../models/ZkTarjeta');
 const Cuota = require('../models/Cuota');
 const PagoReportado = require('../models/PagoReportado');
 const {fechaDesdeCuotas}=require('./cuotas-mantenimiento-calculo');
+const {vigenciaEfectiva}=require('./corte-mantenimiento.service');
 const Eventos = require('../models/PagoAccesoC3');
 const Aplicaciones = require('../models/PagoAccesoTagC3');
 const direct = require('./zkteco-direct.service');
@@ -98,17 +99,18 @@ async function preparar(casaId, now, dryRun) {
                 throw Object.assign(new Error('La cobertura de cuotas cambió; requiere conciliar el acceso'),{status:409});
         }
         const loteManual=fechaObjetivo&&await esLoteManualConfirmado(event,fechaObjetivo,transaction);
+        const objetivoFisico=vigenciaEfectiva(fechaObjetivo);
         for (const tag of tags) {
             if (tag.fechaAntes) continue;
             await comprobarVinculo(tag, event, transaction);
             const actual = await direct.readUserValidity(tag.numeroTarjeta);
             const fechaAntes=fechaReal(actual.fechaFinal);
-            if(fechaObjetivo && fechaObjetivo<fechaAntes && !loteManual && event.origen!=='REVERSA')
+            if(objetivoFisico && objetivoFisico<fechaAntes && !loteManual && event.origen!=='REVERSA')
                 throw Object.assign(new Error('La vigencia física ya termina después del mes confirmado; no se acortaron los TAGs. Revisar meses seleccionados.'),{status:409});
             // Incluso cuando se acorta EndTime por un pago manual, se conservan
             // controles de vínculo, PIN, puertas, escritura y verificación física.
             snapshots.push({ tag, pin: actual.pin, autorizaciones: actual.autorizaciones, fechaAntes,
-                fechaDespues: fechaObjetivo||incrementar(fechaAntes, Number(event.meses)) });
+                fechaDespues: objetivoFisico||vigenciaEfectiva(incrementar(fechaAntes, Number(event.meses))) });
         }
         } catch (error) { error.eventId = event.id; throw error; }
         for (const { tag, ...values } of snapshots) await tag.update({ ...values, estado: 'PREPARADO', error: null }, { transaction });

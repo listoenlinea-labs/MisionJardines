@@ -51,6 +51,7 @@ router.post('/',admin,async(req,res)=>{
   const expiraEn=new Date(publicadoEn.getTime()+durationDays*MILISEGUNDOS_DIA);
   const item=await Aviso.create({titulo:title,resumen:brief,contenido:full,
    imagenData:image,publicadoPor:req.usuario.usuarioId,creadoEn:publicadoEn,expiraEn});
+  await require('../services/push-comunidad.service').publicar('aviso',item.id,title);
   return res.status(201).json({ok:true,data:expose(item),message:'Aviso oficial publicado.'});
  }catch(error){return reject(res,error);}
 });
