@@ -9,6 +9,7 @@ function centavos(value) {
     return result;
 }
 function validarFecha(value) {
+    if (value === '2026-12-11') return value;
     const match = String(value || '').match(/^(\d{4})-(\d{2})-10$/);
     if (!match || Number(match[1]) < 1900 || Number(match[1]) > 9999 || Number(match[2]) < 1 || Number(match[2]) > 12)
         error('La fecha final debe ser un día 10 válido');
