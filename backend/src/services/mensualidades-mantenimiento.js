@@ -1,5 +1,6 @@
 const { centavos, fechaMexico } = require('./vigencia-calculo');
 const { fechaReal } = require('./pago-acceso-calculo');
+const {vencido}=require('./corte-mantenimiento.service');
 const INICIO = '2026-10-01', BASE = 300, RECARGO = 50, MAX_MESES = 36;
 function validarOperacion(value, hoy = fechaMexico()) {
   let fecha;
@@ -9,14 +10,14 @@ function validarOperacion(value, hoy = fechaMexico()) {
 }
 function cortesVencidos(fechaFinal, fechaOperacion) {
   fechaReal(fechaFinal); fechaReal(fechaOperacion);
-  // Historical physical dates can be day 11; billing always cuts on day 10.
-  if (fechaOperacion <= fechaFinal.slice(0,7) + '-10') return [];
+  // Mantener la clave histórica de recargo en día 10; evaluar el límite efectivo.
+  if (!vencido(fechaFinal.slice(0,7),fechaOperacion)) return [];
   let month = Number(fechaFinal.slice(0,4)) * 12 + Number(fechaFinal.slice(5,7)) - 1;
   const last = Number(fechaOperacion.slice(0,4)) * 12 + Number(fechaOperacion.slice(5,7)) - 1;
   const result = [];
   for (; month <= last; month++) {
     const corte = String(Math.floor(month / 12)).padStart(4,'0') + '-' + String(month % 12 + 1).padStart(2,'0') + '-10';
-    if (corte < fechaOperacion) result.push(corte);
+    if (vencido(corte.slice(0,7),fechaOperacion)) result.push(corte);
   }
   return result;
 }
