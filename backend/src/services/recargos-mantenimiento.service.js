@@ -6,6 +6,7 @@ const Eventos = require('../models/PagoAccesoC3');
 const Recargos = require('../models/RecargoMantenimiento');
 const direct = require('./zkteco-direct.service');
 const pricing = require('./mensualidades-mantenimiento');
+const {vencido}=require('./corte-mantenimiento.service');
 const {tarifaParaCasa}=require('./tarifa-mantenimiento.service');
 const error = (message, status = 409) => Object.assign(new Error(message), { status });
 async function contexto(casaId, fechaOperacion, transaction) {
@@ -43,7 +44,7 @@ async function confirmar(pago, transaction) {
   if (!Array.isArray(cortes) || !cortes.length) return; // Historical receipts are not reinterpreted.
   if (new Set(cortes).size !== cortes.length || Number(pago.recargo) !== cortes.length * pricing.RECARGO)
     throw error('Los cortes del comprobante no coinciden con su recargo; requiere revisión');
-  for (const corte of cortes) if (!/^\d{4}-\d{2}-10$/.test(corte) || corte >= String(pago.fechaOperacion))
+  for (const corte of cortes) if (!/^\d{4}-\d{2}-10$/.test(corte) || !vencido(corte.slice(0,7),String(pago.fechaOperacion)))
     throw error('El comprobante contiene un corte de recargo inválido');
   await Casa.findByPk(pago.casaId, { transaction, lock: transaction.LOCK.UPDATE });
   for (const corte of cortes) {
