@@ -559,6 +559,7 @@
     const showPush=()=>{try{if(window.top.MJPushSettings&&pushLink){pushLink.hidden=false;pushLink.style.removeProperty('display');}}catch{}};
     pushLink?.addEventListener('click',()=>{try{window.top.MJPushSettings?.();}catch{}});
     showPush();setTimeout(showPush,1500);setTimeout(showPush,5000);
+    try{window.top.addEventListener('mj-push-ready',showPush,{once:true});}catch{}
 
     if (page() === 'visitas.html' && !document.querySelector('script[data-house-fields]')) {
       const script = document.createElement('script');
