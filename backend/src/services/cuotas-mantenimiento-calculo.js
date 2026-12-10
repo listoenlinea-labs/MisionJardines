@@ -4,6 +4,7 @@
 const {createHash}=require('node:crypto');
 const {BASE,RECARGO,MAX_MESES}=require('./mensualidades-mantenimiento');
 const {centavos}=require('./vigencia-calculo');
+const {vencido}=require('./corte-mantenimiento.service');
 const MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
 const INICIO=2026*12; // Solo para una vivienda SIN ningún periodo pagado.
 const cents=v=>Math.max(0,Math.round(Number(v||0)*100));
@@ -42,7 +43,7 @@ function estadoPeriodo(c,n,fecha,tarifa=BASE,exento=false){
  // sin crear un recargo artificial cuando el reloj pasa del día 10.
  const abonoEnTiempo=c?.origenImportacion==='MANUAL_ABONO_ADEUDO' &&
   cents(c?.montoPagado)>=tarifa*100 && cents(c?.recargo)===0;
- const multa=!prueba&&!exento&&!abonoEnTiempo&&fecha>periodo(n)+'-10'?RECARGO*100:0;
+ const multa=!prueba&&!exento&&!abonoEnTiempo&&vencido(periodo(n),fecha)?RECARGO*100:0;
  const recargoTotal=Math.max(multa,abonadoRecargo),total=tarifa*100+recargoTotal;
  const faltante=cubierta(c)?0:Math.max(0,total-pagado);
  return {total,pagado,faltante,recargoTotal,recargoPendiente:cubierta(c)?0:Math.max(0,multa-abonadoRecargo)};
@@ -54,7 +55,7 @@ function contextoCuotas(cuotas,fecha,tarifa=BASE,exencionesRecargo=[]){
  const inicio=inicioDesdeUltimo(cuotas);
  const limite=Number(fecha.slice(0,4))*12+Number(fecha.slice(5,7))-1;
  const meses=Math.max(0,limite-inicio+1);
- const ultimoVencido=Number(fecha.slice(8,10))>10?limite:limite-1;
+ const ultimoVencido=vencido(fecha.slice(0,7),fecha)?limite:limite-1;
  const vencidos=Math.max(0,ultimoVencido-inicio+1);
  // Solo se agregan créditos YA REGISTRADOS después del último corte.
  // Ningún mes ausente se consulta ni se evalúa para calcular el adeudo.
