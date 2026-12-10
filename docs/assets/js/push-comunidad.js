@@ -7,7 +7,7 @@
   const r=await fetch(window.MJ_API_URL+'/push/'+path,{method,headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   if(!r.ok)throw Error('No se pudo guardar la preferencia.');return r.json();
  };
- let reg,settings,button,status,busy=false;
+ let reg,settings,button,status,busy=false,currentSubscription=null;
  const base64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
  async function desactivar(){
   const sub=await reg?.pushManager.getSubscription();
@@ -15,7 +15,7 @@
  }
  window.MJPushLogout=async()=>{try{await desactivar();}catch{}};
  async function pintar(){
-  const sub=await reg.pushManager.getSubscription();
+  const sub=currentSubscription=await reg.pushManager.getSubscription();
   button.textContent=sub&&Notification.permission==='granted'?'Desactivar notificaciones':'Activar notificaciones';
   status.textContent=Notification.permission==='denied'?'Permite las notificaciones en los ajustes del dispositivo.':sub?'Recibe avisos y eventos aun con la app cerrada.':'Recibe los nuevos avisos y eventos en tu celular.';
   button.disabled=Notification.permission==='denied';
@@ -23,11 +23,11 @@
  async function toggle(){
   if(busy)return;busy=true;
   try{
-   const sub=await reg.pushManager.getSubscription();
+   const sub=currentSubscription;
    if(sub){await desactivar();}
    else{
     // Called directly by the user's tap, before another network request.
-    const permission=await Notification.requestPermission();
+    const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
     if(permission!=='granted'){await pintar();return;}
     const next=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64(settings.publicKey)});
     try{await request('suscripcion','POST',next.toJSON());}catch(e){await next.unsubscribe();throw e;}
@@ -53,6 +53,7 @@
   dialog.append(heading,status,button,close);document.body.append(dialog);
   const open=async()=>{await pintar();dialog.hidden=false;};
   window.MJPushSettings=open;
+  window.dispatchEvent(new Event('mj-push-ready'));
   if(!sub&&!localStorage.getItem('mjPushPromptSeen')&&Notification.permission!=='denied')await open();
  }
  init().catch(()=>{});
