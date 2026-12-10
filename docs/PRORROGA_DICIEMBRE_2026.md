@@ -19,4 +19,6 @@ node scripts/prorroga-tags-diciembre-2026.js --aplicar
 
 Exige ZKTECO_DRY_RUN=false y fecha local 10 u 11/dic. Solo extiende TAGs activos y vinculados al padrón, con último corte financiero nominal 10/dic y EndTime físico exactamente 10/dic. No habilita permisos, no cambia StartTime, no toca pagos. El escritor existente verifica EndTime y autorizaciones; se actualiza el espejo SQL tras la lectura. Repetir simulación y verificar los resultados en el equipo; un fallo parcial requiere conciliación, nunca forzar fechas. Si el TAG ya fue extendido no se vuelve a escribir. El monitor de deuda usa la nueva fecha si está habilitado; la expiración física depende de que C3 confirme EndTime. Los intentos preparados antes del despliegue deben reconciliarse antes de la operación.
 
+El administrador conserva la acción manual Habilitar TAG aunque exista deuda; no se agrega ningún veto ni exención permanente. Si el monitor de bloqueo por deuda está habilitado, puede volver a bloquear en el siguiente barrido (comportamiento preexistente). La prórroga no reactiva por sí sola.
+
 No se ejecutaron escrituras ni pruebas sobre el controlador o MySQL de producción desde el PR. La fecha nominal de referencias/recibos se conserva intencionadamente.
