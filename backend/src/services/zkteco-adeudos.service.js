@@ -4,6 +4,7 @@
 // financiero es de solo lectura; las escrituras de bloqueo se hacen por TAG
 // mediante zkteco-direct, que comprueba userauthorize en el panel físico.
 const { fechaMexico } = require('./vigencia-calculo');
+const {vencido}=require('./corte-mantenimiento.service');
 
 function adeudosExigibles(adeudos, hoy = fechaMexico()) {
   if (!Array.isArray(adeudos?.tipos?.MANTENIMIENTO)) {
@@ -13,7 +14,7 @@ function adeudosExigibles(adeudos, hoy = fechaMexico()) {
   const valido = item => Number.isFinite(Number(item?.monto)) && Number(item.monto) > 0;
   const mantenimiento = (tipos.MANTENIMIENTO || []).filter(item =>
     valido(item) && /^\d{4}-\d{2}$/.test(String(item.periodo)) &&
-    `${item.periodo}-10` < hoy);
+    vencido(String(item.periodo),hoy));
   const centavos = lista => lista.reduce((s, x) => s + Math.round(Number(x.monto) * 100), 0);
   const total=centavos(mantenimiento)/100;
   // El cálculo para control de acceso excluye de manera deliberada deudas
