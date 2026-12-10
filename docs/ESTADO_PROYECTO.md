@@ -1,31 +1,84 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 8/dic/2026, 23:28, America/Mexico_City.
-**SHA de main consultado:** `aff44a77df022fe3fa73511f782aa3160b7883f6`.
+**Última revisión:** 9/dic/2026, 23:32, America/Mexico_City.
+**SHA de main consultado:** `aefd37ea68d351a03965bf2e954c1b2550aeb73d`.
 **Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes,
-comparación de main desde `c7a234a3a52526e1d7afe455c34cee2c27bb1a2d`,
-historial de 26 commits, PR #501/#524–#533, PR abiertos, workflows, jobs y logs de
-GitHub Actions. Se excluyó `5b4de8051364d5f79e626bf67015653b19d2d6c0`,
-dedicado exclusivamente a la bitácora anterior. Los PR #524–#533 están fusionados;
-#501 permanece abierto y fuera de main. No hay revertidos nuevos.
-Los heads de #525–#533 tienen ejecuciones fallidas de «Verificar finanzas»; #524 no
-tiene workflow o estado. En #1775–#1787 pasaron los pasos focalizados de calendario
-y, desde #1785, el de cierre de modales, pero persistieron diez grupos heredados
-fallidos. En #1789 y #1792 el paso de cierre falló primero (2/3) en la aserción de
-`analisis-cuotas` tras el cambio de versión del CSS y el resto quedó omitido.
-El calendario llegó a 21/21 pruebas focalizadas y el cierre a 3/3 antes de esa
-regresión. Los diez merges no tienen workflows o estados propios.
-No hay confirmaciones nuevas accesibles del usuario sobre despliegue, navegador,
-migración, Hostinger, MySQL, calendario, correos, pagos o equipos físicos. No se
-consultaron producción, banco, MySQL o C3 directamente y esta revisión no ejecutó
-SQL, eventos, pagos, acreditaciones, correos, llamadas, escrituras C3 ni pruebas
-físicas. No se publican credenciales, teléfonos, correos personales, datos bancarios,
-comprobantes ni contenido privado del padrón.
+comparación de main desde `aff44a77df022fe3fa73511f782aa3160b7883f6`,
+historial de 45 commits, PR #501/#534–#551, PR abiertos, workflows, jobs y logs de
+GitHub Actions. Se excluyó `5c6a0fc4dbab024f4536ea6b4689e68542fd1fce`,
+dedicado exclusivamente a la bitácora anterior. Están fusionados #534–#538, #540
+y #542–#551; #501, #539 y #541 permanecen abiertos y fuera de main. #540 cubre el
+cambio visual de #539 y #543 declara sustituir a #541. No hay revertidos nuevos.
+Todos los heads #534–#551 tienen workflows fallidos. En #1796–#1835 los pasos
+focalizados nuevos pasaron, pero el job terminó con once grupos fallidos (diez ya
+documentados y «Reintentos de comprobantes fallidos…» adicional). #1835 registró
+42 pasos exitosos, 11 fallidos y uno omitido. En el head final #551, #1837 pasó los
+pasos focalizados previos, pero el grupo de diálogos/abono terminó 21/24: tres
+pruebas de corte no pudieron cargar `sequelize` antes del paso de instalación y
+los 36 pasos posteriores quedaron omitidos. Los 16 merges no tienen workflows ni
+estados propios.
+No hay confirmaciones nuevas accesibles del usuario sobre despliegue, banco,
+acreditación, Titan, Hostinger, MySQL, recibos, TAGs o equipos físicos. No se
+consultaron producción, buzones, banco, MySQL o C3 directamente y esta revisión no
+ejecutó SQL, pagos, confirmaciones, conciliaciones, correos, llamadas, escrituras
+C3 ni pruebas físicas. No se publican credenciales, teléfonos, correos personales,
+datos bancarios, comprobantes ni contenido privado del padrón.
 
 Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
 [reglas de pagos/C3](PAGOS_ACCESO_C3.md). Este archivo conserva estado y evidencia;
 no redefine las reglas de negocio ni sustituye las fuentes originales.
+
+## Implementado en main el 9/dic/2026
+
+- **Revisión y conciliación de comprobantes (#534/#535/#537/#538/#549):** Análisis
+  incorpora estado «En revisión», diagnóstico persistido, reintento del registro
+  original y rutas administrativas. Se amplían formatos de destino bancario y el
+  cotejo independiente cuando el aviso omite esa etiqueta, sin aceptar
+  contradicciones o coincidencias aisladas. La confirmación administrativa directa
+  exige declarar verificación en la cuenta oficial, importe, fecha, clave completa y
+  motivo, usa la transacción habitual y huella única. #549 añade reintento Titan por
+  CPO completo para el caso estricto descrito en el PR. Código en main no demuestra
+  que un depósito, correo Titan o reporte concreto haya sido validado en producción.
+- **Indicadores, Excel, recibos y bitácora (#536/#540/#542):** tarjetas, dona,
+  desglose y cuatro Excel usan el criterio de cuota completa `PAGADO`, excluyen
+  viviendas de prueba y separan abonos. Se oculta solo la nota auxiliar de
+  mantenimiento. Al confirmar por Titan o Administración se conserva/genera folio,
+  se regenera el recibo definitivo después del commit y se proyectan pagos
+  administrativos persistentes en «Mis recibos» sin crear depósitos ficticios.
+  También se registra una bitácora por comprobante; faltan MySQL, archivos, Excel y
+  perfiles reales.
+- **Vinculación con pagos existentes (#544/#545):** Administración puede vincular
+  manualmente un reporte pendiente a un movimiento ya aplicado tras validar
+  vivienda, importe, recargo, mensualidades, evento, depósito, fecha, clave y motivo,
+  sin registrar cuotas, ingresos o TAGs nuevos. La iteración final vincula
+  automáticamente solo una coincidencia única de depósito/transferencia
+  administrativa posterior al comprobante; efectivo, ambiguos y planes parciales
+  permanecen en revisión. No equivale a conciliación Titan ni acredita el reporte
+  #40 mencionado por los PR.
+- **Historial, Auto-users y UI (#543/#546–#548):** los botones Administrar/Generar
+  recibo comparten fila en móvil; Pagos añade historial real por periodo y por
+  vivienda, recibos/contabilidad, comprobante bajo demanda y alertas de posibles
+  duplicados. Auto-users incorpora directorio administrativo, filtros/orden local y
+  una consulta agrupada. Las iteraciones centran el modal, aíslan el encabezado y
+  agregan LOV compactas accesibles. No se verificaron tiempos, datos, privacidad o
+  visualización reales.
+- **Abono con adeudo (#550/#551, comportamiento final):** #550 añadió advertencia
+  centrada; #551 deja visible la opción solo con saldo realmente vencido al corte
+  del día 10, desde las 00:00 del 11 en America/Mexico_City, excluye comprobantes en
+  revisión, evita duplicados y comparte la fuente de morosidad con Seguridad sin
+  cambiar indicadores de Análisis. Si solo venció el mes actual, dirige al pago
+  ordinario. No añade SQL ni demuestra cobro, recibo o vigencia/TAG real.
+- **Checks:** en #1835 pasaron los grupos focalizados de destino bancario 8/8,
+  confirmación directa 3/3, cumplimiento 10/10, recibos/bitácora 7/7, botones 2/2,
+  vínculo manual 4/4, conciliación automática 10/10, cierre 3/3, revisión
+  administrativa 9/9, historial 21/21, Auto-users 7/7 y diálogos/advertencia 19/19.
+  El workflow completo conservó once fallos. En #1837 el grupo ampliado quedó 21/24
+  por `MODULE_NOT_FOUND: sequelize` antes de instalar dependencias; el resto no se
+  ejecutó, por lo que el estado final no tiene suite completa verde.
+- **Fuera de main:** #501, #539 y #541 siguen abiertos. #539 se solapa con #540 y
+  #541 fue sustituido por #543, pero sus ramas abiertas no se consideran
+  implementadas ni cerradas. No se identificaron PR revertidos nuevos.
 
 ## Implementado en main el 8/dic/2026
 
@@ -1281,12 +1334,15 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 
 | Área | Estado | Evidencia y límites |
 | --- | --- | --- |
+| Pagos: revisión y conciliación | #534/#535/#537/#538/#549 implementados; producción pendiente | Diagnóstico/reintento, destino flexible estricto, cotejo independiente, confirmación administrativa y CPO Titan. Pruebas focalizadas verdes en #1835; no acredita banco, Titan, pago o MySQL real |
+| Cuotas, recibos e historial | #536/#540/#542–#548 implementados; datos/QA pendientes | Criterio PAGADO, Excel, recibo definitivo, bitácora, vínculo manual/automático, historial por vivienda y directorio Auto-users. No se verificaron cifras, archivos, privacidad, rendimiento o navegador reales |
+| Abono con adeudo | #550/#551 implementados; CI final y operación pendientes | Estado final usa morosidad vencida después del día 10 México y excluye revisión. #1835 pasa advertencia; #1837 falla 3 pruebas por sequelize ausente antes de npm ci, no por resultado funcional comprobado |
 | Asistente de navegación | #524 implementado; test Node, navegador y rendimiento pendientes | Motor local sin IA externa ni escrituras automáticas; el head y el merge no tienen checks. Diez comprobaciones V8 declaradas por el PR, sin workflow observable |
 | Calendario comunitario | #525–#529 implementados; migración y operación reales pendientes | Recolección L/Mi/V 08:00, roles, modal, geometría, iconos y listado. Paso focalizado 21/21 en #1785; falta MySQL/ALTER, datos, roles y QA móvil/escritorio |
 | X de modales y destinatario | #530–#533 implementados; CI y QA visual pendientes | Estilo compartido y disposición responsive sin lógica nueva. 3/3 en #1785; #1789/#1792 regresan a 2/3 por la aserción de analisis-cuotas tras cache busting |
 | Casa Club: correos de estado y recordatorio | #521–#523 implementados; migración, SMTP y operación reales pendientes | Recordatorio nocturno y avisos PENDIENTE/CONFIRMADA/ALERTA persistidos; asunto final sin Fwd:. Pruebas nuevas 4/4 y 5/5, pero CI completa roja y posible duplicado ante fallo ambiguo SMTP/commit |
 | Diálogos de acción y concurrencia | #518/#519 implementados; CI completa y QA visual pendientes | Componente común, cancelación segura, revalidación de contexto y cola FIFO. 13/13 pruebas focalizadas pasaron; el workflow completo falló y no hay navegador/Hostinger real |
-| CI financiera actual | Heads #525–#533 con runs fallidos; merges sin run propio | #1775–#1787 conservan diez grupos heredados fallidos pese a pasos nuevos verdes; #1789/#1792 fallan primero 1 grupo focalizado y omiten el resto. La suite no está verde |
+| CI financiera actual | Todos los heads #534–#551 con runs fallidos; 16 merges sin run propio | #1835: 42 pasos exitosos, 11 fallidos y 1 omitido. #1837: 17 exitosos, 1 grupo fallido (21/24) y 36 omitidos por dependencia no instalada. La suite no está verde |
 | Login: identidad visual residencial | #514–#516 implementados; despliegue y QA visual pendientes | Rediseño local/autocontenido, logo más visible y emblema limpio sin cambiar autenticación, backend, BD, permisos o PWA. No se probó en Safari/Chrome o dispositivos reales |
 | Residentes: tabla, filtros y LOV | #510/#511 implementados; QA visual y suite completa pendientes | Ajustes de presentación, selección y búsqueda; ID de vivienda oculto solo en UI y conservado internamente/Excel. No cambia backend, datos o pagos |
 | Eventos de Casa Club para Seguridad | #512/#513 implementados como consulta; integración real pendiente | Reemplaza temporalmente Cámaras en navegación, comparte disponibilidad y limita detalle a calle/número. No permite operar reservas y no acredita MySQL/Google, roles o navegador real |
@@ -1427,6 +1483,12 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 9/dic/2026 | PR #550, workflow [Verificar finanzas #1835](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/48431779809) | **Failure:** 42 pasos exitosos, 11 fallidos y 1 omitido | Los grupos focalizados nuevos pasaron, pero la suite completa conserva diez fallos anteriores y uno adicional de reintentos; no está verde |
+| 9/dic/2026 | Tests focalizados de banco/conciliación en #1835: `banco-destino-flexible-20261209.test.js`, `banco-cotejo-independiente-20261209.test.js`, `pagos-confirmacion-directa-20261209.test.js`, `pagos-vinculo-manual-20261209.test.js`, `conciliacion-auto-seguridad-20261209.test.js` y revisión administrativa | **34 aprobadas, 0 fallidas** (8 + 3 + 4 + 10 + 9) | Evidencia sintética de reglas y guardas; no consulta banco, Titan, MySQL o comprobantes reales |
+| 9/dic/2026 | Tests focalizados UI/recibos/historial en #1835: cumplimiento 10, recibos 7, botones 2, cierre 3, historial 21 y Auto-users 7 | **50 aprobadas, 0 fallidas** | Cubre contratos/estructura simulados; no prueba Excel, PDF, navegador, privacidad, rendimiento o datos reales |
+| 9/dic/2026 | `node --test backend/test/action-dialogs.test.js backend/test/action-dialogs-concurrency.test.js backend/test/abono-boton-warning-20261209.test.js` en #1835 | **19 aprobadas, 0 fallidas** | Advertencia y diálogos pasaron antes de la regla final #551 |
+| 9/dic/2026 | PR #551, workflow [Verificar finanzas #1837](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/48434345703), mismo comando más `abono-corte-dia10-20261209.test.js` | **21 aprobadas, 3 fallidas**; `MODULE_NOT_FOUND: sequelize`; 36 pasos posteriores omitidos | Las tres pruebas de corte no llegaron a evaluar la lógica por orden de instalación; el head final carece de ejecución completa |
+| 9/dic/2026 | Merges #534–#538/#540/#542–#551 y consulta de workflows/estados | **0 workflows y 0 estados** en los 16 merges | Merge no acredita CI, despliegue ni funcionamiento; #501/#539/#541 siguen abiertos |
 | 8/dic/2026 | PR #533, workflow [Verificar finanzas #1792](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/48235521521) | **Failure:** `modal-close-square.test.js` 2/3; falla «hoja compartida…» con error `analisis-cuotas`; pasos posteriores omitidos | Regresión de la comprobación focalizada después del cambio de versión del CSS; no hay evidencia de suite completa ejecutada en ese head |
 | 8/dic/2026 | `node --check docs/assets/js/calendario-comunidad.js`; checks de controlador/rutas; `node --test backend/test/calendario-comunidad.test.js backend/test/permissions.test.js` en #1785 | **21 aprobadas, 0 fallidas** | Cubre recurrencia, fechas, privacidad, roles, UI, geometría, iconos y listado; no prueba navegador, MySQL, migración o datos reales |
 | 8/dic/2026 | `node --test backend/test/modal-close-square.test.js` en #1785 y #1792 | **3/3** en #1785; **2/3** en #1792 | El estilo base pasó antes de #532/#533; el estado final de main conserva un fallo focalizado y requiere ajustar código o expectativa antes de declarar verde |
@@ -1675,6 +1737,12 @@ el índice ni publica datos personales o contenido adicional del padrón.
 
 | Pendiente | Qué falta para cerrarlo |
 | --- | --- |
+| Conciliación y confirmación #534/#535/#537/#538/#549 | Respaldar y aplicar esquema aditivo en clon; probar reintentos, autorización, destino legible/omitido/contradictorio, CPO completo, fecha/hora, huella única, concurrencia y rollback con mensajes ficticios/controlados. Confirmar banco y Titan por separado antes de acreditar; no reutilizar reportes #40/#41 ni depositar para la prueba |
+| Indicadores, Excel y recibos #536/#540/#542 | Cotejar padrón oficial, PAGADO/abonos, dona/tarjetas/desglose y los cuatro Excel contra MySQL de ensayo; validar folio, regeneración posterior al commit, PDF, otros conceptos, perfil por vivienda, bitácora/reintentos y no duplicación. No inferir ingreso por mostrar recibo |
+| Vinculación e historial #544–#548 | Probar en clon coincidencia única/ambigua, efectivo, transferencia, mensualidades/recargo, bloqueo de reversión, evento C3 existente, comprobante bajo demanda, alertas y paginación. Validar roles, privacidad, LOV/teclado/modal, 220+ cuentas, red y rendimiento sin modificar pagos reales |
+| Abono con adeudo #550/#551 | Mover o aislar las tres pruebas que requieren Sequelize después de `npm ci`; repetir #1837 completo. Luego validar zona México en día 10/11, enero, anticipos, abono previo, revisión pendiente, duplicados, pago ordinario, recibo con leyenda y ausencia de ampliación TAG/C3 en datos de ensayo |
+| CI #534–#551 | Diagnosticar el fallo nuevo «Reintentos de comprobantes fallidos…» además de los diez grupos históricos; corregir el orden de dependencia de #1837 y ejecutar el estado final de main completo. No considerar verdes los merges sin run propio |
+| PR abiertos #501/#539/#541 | Revisar #501 visualmente. Determinar y cerrar administrativamente #539 si #540 lo sustituyó y #541 si #543 lo sustituyó; mientras sigan abiertos, conservarlos como ramas pendientes y no duplicar implementación |
 | Asistente de navegación #524 | Ejecutar `node --test tests/assistant-navigation.test.cjs` con log; probar teclado/lector, permisos, ambigüedad, cierre, cambio de modo, coincidencia exacta, sesión y carga diferida en escritorio/iPhone/Android. Confirmar que no exponga datos ni escriba al navegar y medir red/rendimiento |
 | Calendario comunitario #525–#529 | Respaldar y probar en clon la columna nullable `calendario.icono`, ALTER idempotente/fallback, roles, vivienda vinculada, lectura mensual, recurrencia L/Mi/V, excepción/restauración, concurrencia, zona México, eventos legados y catálogo cerrado. Después validar visualmente móvil/escritorio sin crear o borrar eventos reales |
 | X de modales #530–#533 | Corregir o actualizar la expectativa de `modal-close-square.test.js` para `analisis-cuotas` sin debilitar la cobertura; repetir workflow completo. Validar X, foco, Escape, lectores, colores forzados y destinatario/títulos largos en escritorio y móvil, sin ejecutar pagos ni recibos |
@@ -1832,6 +1900,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-12-09
+
+- Main consultado a las 23:32, America/Mexico_City, en `aefd37ea68d351a03965bf2e954c1b2550aeb73d`, 45 commits por delante del SHA guardado.
+- Se excluyó `5c6a0fc`, que solo actualizó esta bitácora. Se fusionaron 16 PR: #534–#538, #540 y #542–#551. #501/#539/#541 siguen abiertos; #540 cubre #539 y #543 declara sustituir #541. No hay revertidos nuevos.
+- Se implementaron revisión/conciliación de comprobantes, confirmación administrativa guardada, criterio PAGADO y Excel, recibos/bitácora, vínculo a pagos existentes, historial por vivienda, directorio Auto-users, ajustes UI y la regla final de abono con adeudo al corte del día 10. Ningún merge acredita banco, Titan, MySQL, navegador, recibo, pago o TAG real.
+- #1835 pasó todos los grupos focalizados nuevos, pero terminó con 42 pasos exitosos, 11 fallidos y uno omitido. #1837 pasó 21/24 del grupo ampliado; tres casos no cargaron Sequelize antes de npm ci y 36 pasos posteriores no se ejecutaron. Los merges no tienen runs propios.
+- No hubo confirmaciones nuevas accesibles sobre despliegue, banco, Titan, MySQL, pagos, recibos, TAGs o pruebas físicas. Esta revisión no consultó producción ni ejecutó SQL, confirmaciones, conciliaciones, correos, pagos, llamadas o escrituras C3.
 
 ### 2026-12-08
 
