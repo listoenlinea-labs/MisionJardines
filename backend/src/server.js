@@ -47,6 +47,7 @@ async function iniciarServidor() {
             console.warn('Iconos del calendario pendientes de migración:', error.message);
         }
         await require('./models/AvisoOficial').sync();
+        await require('./services/push-comunidad.service').init();
         // Fotografías de identificación cifradas y aisladas del padrón de visitas.
         await require('./models/VisitaIdentificacionFoto').sync();
         await require('./services/finanzas-schema.service').asegurarFinanzas();
@@ -76,6 +77,7 @@ async function iniciarServidor() {
             require('./services/casa-club-google-sync.service').start();
             require('./services/casa-club-recordatorio-pago.service').start();
             require('./services/casa-club-correo-estado.service').start();
+            require('./services/push-comunidad.service').start();
         });
     } catch (error) {
         console.error(
