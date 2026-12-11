@@ -137,7 +137,7 @@ export function mount({backdrop,input,inputWrap,results,links,role,close,icon,mo
   quick.innerHTML='<p class="mj-assistant-label">Elige una acción para comenzar</p><div class="mj-assistant-chips"></div>';
   head.after(tabs,section,quick);
   const [assistantTab,searchTab,quickTab]=tabs.querySelectorAll('button'),log=section.querySelector('.mj-assistant-log'),scroll=section.querySelector('.mj-assistant-scroll'),start=section.querySelector('.mj-assistant-start'),chips=start.querySelector('.mj-assistant-chips'),quickChips=quick.querySelector('.mj-assistant-chips'),field=section.querySelector('textarea'),form=section.querySelector('form'),sendButton=form.querySelector('button');
-  let state={},activeMode='assistant';
+  let state={},activeMode='assistant',booking=null,bookingLoading=false,bookingGeneration=0;
   function syncComposer(){sendButton.disabled=!field.value.trim();field.style.height='44px';field.style.height=Math.min(80,Math.max(44,field.scrollHeight))+'px';}
   function append(message,user=false,actions=[]){
     const bubble=document.createElement('div');bubble.className='mj-assistant-msg'+(user?' user':'');
@@ -152,9 +152,24 @@ export function mount({backdrop,input,inputWrap,results,links,role,close,icon,mo
     while(log.children.length>30)log.firstElementChild.remove();
     scroll.scrollTop=scroll.scrollHeight;
   }
-  function send(value){
-    const q=String(value).trim().slice(0,500);if(!q)return;
+  async function send(value){
+    const q=String(value).trim().slice(0,500);if(!q||bookingLoading)return;
     field.value='';syncComposer();start.hidden=true;append(q,true);
+    if(mobile()&&document.activeElement===field)field.blur();
+    const request=bookingGeneration;
+    try{
+      if(!booking&&/\b(reservar|reservacion|reservaciones|apartar|apartado|reserva)\b/.test(engine.normalize(q))&&/\b(casa club|salon)\b/.test(engine.normalize(q))){
+        bookingLoading=true;
+        const module=await import('./assistant-casa-club.js?v=20261211');
+        if(request!==bookingGeneration||backdrop.hidden)return;
+        booking=module.createBookingFlow({append,close,role,allowed:()=>links().map(l=>l.href),backdrop});
+      }
+      if(booking&&await booking.handle(q))return;
+      if(request!==bookingGeneration||backdrop.hidden)return;
+    }catch(e){
+      if(request===bookingGeneration)append('No pude abrir el asistente de reservas. Puedes continuar en Casa Club.',false,links().some(l=>l.href==='casa-club.html')?[{label:'Casa Club',target:'casa-club.html'}]:[]);
+      return;
+    }finally{if(request===bookingGeneration)bookingLoading=false;}
     const response=engine.respond(q,state,links().map(l=>l.href),role());state=response.state;append(response.message,false,response.actions);
     if(mobile()&&document.activeElement===field)field.blur();
     if(!mobile())field.focus({preventScroll:true});
@@ -187,13 +202,13 @@ export function mount({backdrop,input,inputWrap,results,links,role,close,icon,mo
       const mark=document.createElement('span');mark.className='mj-assistant-chip-icon';mark.innerHTML=icon(symbol);
       const copy=document.createElement('span');copy.className='mj-assistant-chip-copy';copy.textContent=example;
       const sub=document.createElement('small');sub.textContent=detail;copy.append(sub);b.append(mark,copy);
-      b.onclick=()=>{state={};mode('assistant',false);send(example);};target.appendChild(b);
+      b.onclick=()=>{state={};booking?.reset();mode('assistant',false);send(example);};target.appendChild(b);
     }
   }
   function reset(value=''){
-    state={};log.replaceChildren();start.hidden=false;field.value=value;
+    bookingGeneration++;bookingLoading=false;booking?.reset();booking=null;state={};log.replaceChildren();start.hidden=false;field.value=value;
     const visible=links().map(l=>l.href);fill(chips,visible);fill(quickChips,visible);
     syncComposer();mode('assistant',false);scroll.scrollTop=0;
   }
-  return {reset,focus:()=>{if(activeMode==='assistant')field.focus({preventScroll:true});else if(activeMode==='search')input.focus({preventScroll:true});else quickTab.focus();},clear:()=>{state={};log.replaceChildren();field.value='';syncComposer();}};
+  return {reset,focus:()=>{if(activeMode==='assistant')field.focus({preventScroll:true});else if(activeMode==='search')input.focus({preventScroll:true});else quickTab.focus();},clear:()=>{bookingGeneration++;bookingLoading=false;booking?.reset();booking=null;state={};log.replaceChildren();field.value='';syncComposer();}};
 }
