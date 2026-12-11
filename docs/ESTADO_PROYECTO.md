@@ -1,33 +1,68 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 9/dic/2026, 23:32, America/Mexico_City.
-**SHA de main consultado:** `aefd37ea68d351a03965bf2e954c1b2550aeb73d`.
-**Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes,
-comparación de main desde `aff44a77df022fe3fa73511f782aa3160b7883f6`,
-historial de 45 commits, PR #501/#534–#551, PR abiertos, workflows, jobs y logs de
-GitHub Actions. Se excluyó `5c6a0fc4dbab024f4536ea6b4689e68542fd1fce`,
-dedicado exclusivamente a la bitácora anterior. Están fusionados #534–#538, #540
-y #542–#551; #501, #539 y #541 permanecen abiertos y fuera de main. #540 cubre el
-cambio visual de #539 y #543 declara sustituir a #541. No hay revertidos nuevos.
-Todos los heads #534–#551 tienen workflows fallidos. En #1796–#1835 los pasos
-focalizados nuevos pasaron, pero el job terminó con once grupos fallidos (diez ya
-documentados y «Reintentos de comprobantes fallidos…» adicional). #1835 registró
-42 pasos exitosos, 11 fallidos y uno omitido. En el head final #551, #1837 pasó los
-pasos focalizados previos, pero el grupo de diálogos/abono terminó 21/24: tres
-pruebas de corte no pudieron cargar `sequelize` antes del paso de instalación y
-los 36 pasos posteriores quedaron omitidos. Los 16 merges no tienen workflows ni
-estados propios.
+**Última revisión:** 10/dic/2026, 23:28, America/Mexico_City.
+**SHA de main consultado:** `16d5da09ed81cd0b5675358ac63004f0a4ff85ce`.
+**Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes;
+comparación de main desde `aefd37ea68d351a03965bf2e954c1b2550aeb73d`;
+44 commits, PR #552, PR abiertos, workflows, jobs y logs de GitHub Actions. Se
+excluyó `880925c8dd6c9d543c4f6aaa49b83cc000036953`, dedicado exclusivamente a
+la bitácora anterior. Los 43 commits restantes de la comparación corresponden a
+los 42 commits y el merge del PR #552. #552 está fusionado; #501, #539 y #541
+permanecen abiertos y fuera de main. #540 ya cubre el cambio de #539 y #543
+declara sustituir a #541. No se identificaron revertidos nuevos.
+El head de #552 tiene el workflow fallido #1850: calendario/permisos terminó
+19/21 porque dos altas esperaban HTTP 201 y recibieron 500; las pruebas
+focalizadas de push pasaron 6/6 y el grupo de prórroga quedó omitido después del
+fallo. El merge de #552 no tiene workflow ni estados propios.
 No hay confirmaciones nuevas accesibles del usuario sobre despliegue, banco,
-acreditación, Titan, Hostinger, MySQL, recibos, TAGs o equipos físicos. No se
-consultaron producción, buzones, banco, MySQL o C3 directamente y esta revisión no
-ejecutó SQL, pagos, confirmaciones, conciliaciones, correos, llamadas, escrituras
-C3 ni pruebas físicas. No se publican credenciales, teléfonos, correos personales,
-datos bancarios, comprobantes ni contenido privado del padrón.
+acreditación, Titan, Hostinger, MySQL, recibos, notificaciones push, TAGs o
+equipos físicos. No se consultaron producción, buzones, banco, MySQL o C3
+directamente y esta revisión no ejecutó SQL, pagos, confirmaciones,
+conciliaciones, correos, notificaciones reales, escrituras C3 ni pruebas
+físicas. No se publican credenciales, teléfonos, correos personales, datos
+bancarios, comprobantes ni contenido privado del padrón.
 
 Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
 [reglas de pagos/C3](PAGOS_ACCESO_C3.md). Este archivo conserva estado y evidencia;
 no redefine las reglas de negocio ni sustituye las fuentes originales.
+
+## Implementado en main el 10/dic/2026
+
+- **Prórroga única de diciembre de 2026 (#552):** la fuente central de fecha
+  efectiva deja el 11 de diciembre inclusive como vencimiento de ese periodo en
+  America/Mexico_City; recargo de $50 y morosidad comienzan el 12. Enero de 2027
+  y los demás periodos conservan el día 10, las claves contables siguen nominales
+  al día 10, no se perdona deuda previa y Administración conserva la habilitación
+  manual. La regla se usa en cálculo financiero, cotización bancaria, registro
+  manual, abono con adeudo, Seguridad y monitor de TAGs.
+- **Vigencia física de TAGs en diciembre (#552):** el código escribe al 11 de
+  diciembre para vigencias nuevas que nominalmente corresponden al día 10 y añade
+  un script de operación única, primero en simulación y con aplicación explícita,
+  limitado a TAGs elegibles y a las fechas 10–11. El merge no ejecutó el script,
+  no actualizó C3 ni demuestra que un TAG existente abra el 11; deben revisarse
+  omisiones y conflictos antes de cualquier operación física autorizada.
+- **Notificaciones push de Comunidad (#552):** Web Push se integra para nuevos
+  Avisos y nuevos eventos del Calendario, no para edición o borrado. Incluye
+  permiso explícito, opción de desactivar, cola persistente por dispositivo,
+  reintentos limitados, retiro de suscripciones expiradas, control de sesión y
+  service worker sin caché/intercepción que abre la sección correspondiente. Su
+  operación requiere `MJ_PUSH_ENABLED=true`, un par VAPID estable,
+  `MJ_PUSH_SUBJECT` y permiso para crear dos tablas aditivas al arrancar. La
+  publicación no depende del envío push.
+- **Checks y límites:** en [Verificar finanzas #1850](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/48665613901)
+  las comprobaciones push pasaron 6/6. El grupo calendario/permisos quedó 19/21:
+  dos casos de creación devolvieron 500 en vez de 201, incluido el fallback de
+  esquema legado. El grupo de prórroga y los pasos posteriores fueron omitidos;
+  por tanto no hay prueba automatizada observable de la regla final en ese run y
+  la suite completa no está verde. El merge `16d5da0` no tiene run propio.
+- **Sin evidencia operativa nueva:** no se enviaron push reales, no se configuró
+  Hostinger/VAPID, no se crearon tablas en producción, no se ejecutó MySQL/C3 y
+  no se hicieron pruebas de iPhone, Android o TAG físico. Un commit o merge no
+  prueba despliegue ni funcionamiento.
+- **Fuera de main:** #501, #539 y #541 continúan abiertos. Aunque #539 se solapa
+  con #540 y #541 fue sustituido por #543, sus ramas no se consideran
+  implementadas ni cerradas. No se identificaron PR revertidos nuevos.
 
 ## Implementado en main el 9/dic/2026
 
@@ -1334,6 +1369,8 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 
 | Área | Estado | Evidencia y límites |
 | --- | --- | --- |
+| Prórroga diciembre 2026 | Implementada en main; CI final y operación C3 pendientes | #552 fija vencimiento inclusivo al 11/dic solo para diciembre, recargo/morosidad desde el 12 y conserva enero día 10. El script para TAGs existentes no fue ejecutado; merge no prueba vigencia física |
+| Notificaciones push comunitarias | Implementadas en main; configuración, tablas y dispositivos pendientes | #552 añade push para altas de Avisos/Calendario, con permiso y cola por dispositivo. Tests focalizados 6/6; no hubo push real, VAPID/Hostinger, MySQL ni iPhone/Android |
 | Pagos: revisión y conciliación | #534/#535/#537/#538/#549 implementados; producción pendiente | Diagnóstico/reintento, destino flexible estricto, cotejo independiente, confirmación administrativa y CPO Titan. Pruebas focalizadas verdes en #1835; no acredita banco, Titan, pago o MySQL real |
 | Cuotas, recibos e historial | #536/#540/#542–#548 implementados; datos/QA pendientes | Criterio PAGADO, Excel, recibo definitivo, bitácora, vínculo manual/automático, historial por vivienda y directorio Auto-users. No se verificaron cifras, archivos, privacidad, rendimiento o navegador reales |
 | Abono con adeudo | #550/#551 implementados; CI final y operación pendientes | Estado final usa morosidad vencida después del día 10 México y excluye revisión. #1835 pasa advertencia; #1837 falla 3 pruebas por sequelize ausente antes de npm ci, no por resultado funcional comprobado |
@@ -1342,7 +1379,7 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 | X de modales y destinatario | #530–#533 implementados; CI y QA visual pendientes | Estilo compartido y disposición responsive sin lógica nueva. 3/3 en #1785; #1789/#1792 regresan a 2/3 por la aserción de analisis-cuotas tras cache busting |
 | Casa Club: correos de estado y recordatorio | #521–#523 implementados; migración, SMTP y operación reales pendientes | Recordatorio nocturno y avisos PENDIENTE/CONFIRMADA/ALERTA persistidos; asunto final sin Fwd:. Pruebas nuevas 4/4 y 5/5, pero CI completa roja y posible duplicado ante fallo ambiguo SMTP/commit |
 | Diálogos de acción y concurrencia | #518/#519 implementados; CI completa y QA visual pendientes | Componente común, cancelación segura, revalidación de contexto y cola FIFO. 13/13 pruebas focalizadas pasaron; el workflow completo falló y no hay navegador/Hostinger real |
-| CI financiera actual | Todos los heads #534–#551 con runs fallidos; 16 merges sin run propio | #1835: 42 pasos exitosos, 11 fallidos y 1 omitido. #1837: 17 exitosos, 1 grupo fallido (21/24) y 36 omitidos por dependencia no instalada. La suite no está verde |
+| CI financiera actual | El head #552 y los heads #534–#551 tienen runs fallidos; los merges consultados no tienen run propio | #1850: push 6/6, calendario/permisos 19/21 por respuestas 500 y prórroga omitida. Se conservan #1835/#1837 como evidencia anterior; la suite no está verde |
 | Login: identidad visual residencial | #514–#516 implementados; despliegue y QA visual pendientes | Rediseño local/autocontenido, logo más visible y emblema limpio sin cambiar autenticación, backend, BD, permisos o PWA. No se probó en Safari/Chrome o dispositivos reales |
 | Residentes: tabla, filtros y LOV | #510/#511 implementados; QA visual y suite completa pendientes | Ajustes de presentación, selección y búsqueda; ID de vivienda oculto solo en UI y conservado internamente/Excel. No cambia backend, datos o pagos |
 | Eventos de Casa Club para Seguridad | #512/#513 implementados como consulta; integración real pendiente | Reemplaza temporalmente Cámaras en navegación, comparte disponibilidad y limita detalle a calle/número. No permite operar reservas y no acredita MySQL/Google, roles o navegador real |
@@ -1483,6 +1520,10 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 10/dic/2026 | PR #552, workflow [Verificar finanzas #1850](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/48665613901) | **Failure:** calendario/permisos 19/21; dos casos esperaban 201 y recibieron 500; pasos posteriores omitidos | La suite final no está verde. El fallo impidió ejecutar el grupo de prórroga y no acredita despliegue |
+| 10/dic/2026 | `node --check docs/push-sw.js`; checks de JS/rutas/servicio; `node --test backend/test/push-comunidad-20261210.test.js` en #1850 | **6 aprobadas, 0 fallidas** | Cubre transporte, firma/cifrado, destinos, service worker y hooks; no prueba VAPID/Hostinger, tablas, permiso ni dispositivo/notificación real |
+| 10/dic/2026 | Checks de calendario/controlador/rutas; `node --test backend/test/calendario-comunidad.test.js backend/test/permissions.test.js` en #1850 | **19 aprobadas, 2 fallidas**: «icono persistido…» y «sin columna…»; ambas 500 vs 201 | Regresión observable al crear eventos, incluso en fallback legado; requiere diagnóstico antes de considerar estable el calendario con push |
+| 10/dic/2026 | Grupo «Prórroga única de diciembre y corte de morosidad» en #1850; merge #552 `16d5da0` | **Omitido** tras el fallo anterior; **0 workflows y 0 estados** en el merge | No existe resultado automatizado observable de prórroga en este head; merge no acredita CI, Hostinger, MySQL o C3 |
 | 9/dic/2026 | PR #550, workflow [Verificar finanzas #1835](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/48431779809) | **Failure:** 42 pasos exitosos, 11 fallidos y 1 omitido | Los grupos focalizados nuevos pasaron, pero la suite completa conserva diez fallos anteriores y uno adicional de reintentos; no está verde |
 | 9/dic/2026 | Tests focalizados de banco/conciliación en #1835: `banco-destino-flexible-20261209.test.js`, `banco-cotejo-independiente-20261209.test.js`, `pagos-confirmacion-directa-20261209.test.js`, `pagos-vinculo-manual-20261209.test.js`, `conciliacion-auto-seguridad-20261209.test.js` y revisión administrativa | **34 aprobadas, 0 fallidas** (8 + 3 + 4 + 10 + 9) | Evidencia sintética de reglas y guardas; no consulta banco, Titan, MySQL o comprobantes reales |
 | 9/dic/2026 | Tests focalizados UI/recibos/historial en #1835: cumplimiento 10, recibos 7, botones 2, cierre 3, historial 21 y Auto-users 7 | **50 aprobadas, 0 fallidas** | Cubre contratos/estructura simulados; no prueba Excel, PDF, navegador, privacidad, rendimiento o datos reales |
@@ -1737,6 +1778,10 @@ el índice ni publica datos personales o contenido adicional del padrón.
 
 | Pendiente | Qué falta para cerrarlo |
 | --- | --- |
+| Prórroga diciembre 2026 #552 | Ejecutar en entorno controlado las pruebas omitidas de fecha efectiva, zona México, 11/12 de diciembre, recargo, morosidad, enero 2027, deuda previa, habilitación manual y claves nominales. Antes de C3: respaldo/lectura, simulación del script, revisión de elegibles/omisiones/conflictos y autorización explícita; esta revisión no debe aplicar la operación |
+| Calendario tras #552 | Diagnosticar las dos respuestas 500 de #1850 sin debilitar fallback legado ni permisos; repetir 21/21 y luego el workflow completo. Probar que publicar un evento no falle si push está desactivado, sin suscripción o si el transporte devuelve error |
+| Push comunitario #552 | Configurar en ensayo VAPID estable y `MJ_PUSH_SUBJECT`; respaldar/verificar creación idempotente de las dos tablas y mínimos privilegios. Probar permiso/denegación, alta/baja, sesión/cuenta, cola/reintentos, expiración, destino y iPhone/Android; no enviar avisos reales ni publicar secretos |
+| CI #552 | Corregir la regresión calendario, ejecutar el grupo de prórroga omitido y repetir el estado final completo. Conservar comando, fecha y resultado; no considerar verde el merge sin run propio ni inferir despliegue |
 | Conciliación y confirmación #534/#535/#537/#538/#549 | Respaldar y aplicar esquema aditivo en clon; probar reintentos, autorización, destino legible/omitido/contradictorio, CPO completo, fecha/hora, huella única, concurrencia y rollback con mensajes ficticios/controlados. Confirmar banco y Titan por separado antes de acreditar; no reutilizar reportes #40/#41 ni depositar para la prueba |
 | Indicadores, Excel y recibos #536/#540/#542 | Cotejar padrón oficial, PAGADO/abonos, dona/tarjetas/desglose y los cuatro Excel contra MySQL de ensayo; validar folio, regeneración posterior al commit, PDF, otros conceptos, perfil por vivienda, bitácora/reintentos y no duplicación. No inferir ingreso por mostrar recibo |
 | Vinculación e historial #544–#548 | Probar en clon coincidencia única/ambigua, efectivo, transferencia, mensualidades/recargo, bloqueo de reversión, evento C3 existente, comprobante bajo demanda, alertas y paginación. Validar roles, privacidad, LOV/teclado/modal, 220+ cuentas, red y rendimiento sin modificar pagos reales |
@@ -1900,6 +1945,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-12-10
+
+- Main consultado a las 23:28, America/Mexico_City, en `16d5da09ed81cd0b5675358ac63004f0a4ff85ce`, 44 commits por delante del SHA guardado.
+- Se excluyó `880925c8`, que solo actualizó esta bitácora. Los 43 commits restantes corresponden a los 42 commits y el merge de #552; #501/#539/#541 siguen abiertos y no hay revertidos nuevos.
+- #552 implementa la prórroga exclusiva de diciembre de 2026 y Web Push para altas de Avisos/Calendario. El script para vigencias físicas existentes requiere simulación y aplicación explícita; no fue ejecutado. No hubo push real, configuración Hostinger/VAPID, tablas de producción, MySQL, C3 ni dispositivos.
+- #1850 falló: push pasó 6/6, calendario/permisos quedó 19/21 por dos respuestas 500 en vez de 201 y el grupo de prórroga fue omitido. El merge no tiene workflow ni estados propios.
+- No hubo confirmaciones nuevas accesibles sobre despliegue, banco, Titan, MySQL, push, TAGs o pruebas físicas. Esta revisión no consultó producción ni ejecutó SQL, pagos, notificaciones reales, escrituras C3 o pruebas físicas.
 
 ### 2026-12-09
 
