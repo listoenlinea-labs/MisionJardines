@@ -44,6 +44,8 @@ router.patch('/tarjetas-rojas/:tarjetaId/retirar',staff,rojas.retirar);
 router.use(autorizarRoles('SUPER_ADMIN','ADMINISTRADOR','CONDOMINO'));
 router.get('/fechas',club.fechas);
 router.get('/mias',club.mias);
+// El asistente siempre genera una solicitud pendiente, incluso para Administración.
+router.post('/reservas/asistente',limiteSolicitudes,club.solicitar);
 router.post('/reservas',limiteSolicitudes,(req,res)=>
  ['SUPER_ADMIN','ADMINISTRADOR'].includes(req.usuario.rol)?club.crear(req,res):club.solicitar(req,res));
 router.patch('/reservas/:id/cancelar',club.cancelar);
