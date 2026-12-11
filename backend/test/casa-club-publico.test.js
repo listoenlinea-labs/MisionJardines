@@ -256,3 +256,21 @@ test('errores específicos tienen modal visible y guía al campo inválido',()=>
  assert.match(js,/target\.scrollIntoView\(\{behavior:'smooth',block:'center'\}\)/);
  assert.match(css,/club-invalid-field/);
 });
+
+test('asistente de Administración aparta otra casa en amarillo y conserva el actor',async t=>{
+ setup(t);
+ Casa.findAll.mock.mockImplementation(async()=>[{id:88}]);
+ let guardada;
+ t.mock.method(Reserva,'create',async values=>{guardada=values;return{id:401,...values};});
+ t.mock.method(avisos,'notificar',async()=>({correo:true}));
+ const response=res();await club.solicitar({usuario:{rol:'ADMINISTRADOR',usuarioId:9,casaId:5},body},response);
+ assert.equal(response.code,201);assert.equal(guardada.casaId,88);assert.equal(guardada.usuarioId,9);
+ assert.equal(guardada.estatus,'PENDIENTE');assert.ok(guardada.tokenPagoPublicoHash);
+ assert.ok(response.body.data.pago.enlaceCarga);
+});
+test('un condómino no puede usar el asistente para reservar una casa ajena',async t=>{
+ setup(t);
+ const write=t.mock.method(Reserva,'create',async()=>{throw Error('No debe escribir');});
+ const response=res();await club.solicitar({usuario:{rol:'CONDOMINO',usuarioId:11,casaId:5},body:{...body,casaId:88}},response);
+ assert.equal(response.code,403);assert.equal(write.mock.callCount(),0);
+});

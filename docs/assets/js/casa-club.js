@@ -435,8 +435,8 @@
   const errores=[];
   const invalid=(campo,mensaje)=>errores.push({campo,mensaje});
   if(!selectedDate)invalid('fecha','Selecciona primero una fecha disponible en el calendario.');
-  if(profile&&!profile.casa)invalid('vivienda','Selecciona una vivienda vinculada con tu cuenta.');
-  if(!profile){
+  if(profile&&!admin&&!profile.casa)invalid('vivienda','Selecciona una vivienda vinculada con tu cuenta.');
+  if(!profile||admin){
    if(!$('clubStreet').value.trim())invalid('calle','Selecciona la calle de tu vivienda.');
    if(!$('clubNumber').value.trim())invalid('numero','Selecciona el número de casa.');
   }
@@ -1018,7 +1018,7 @@
  $('refreshAdmin').addEventListener('click',()=>void adminList(true));
  $('refreshReview').addEventListener('click',()=>void adminList(true));
  function fillProfile(){
-  if(!profile)return;
+  if(!profile||admin)return; // Administración registra los datos del solicitante de la vivienda elegida.
   $('clubName').value=[profile.nombre,profile.apellidoPaterno,profile.apellidoMaterno].filter(Boolean).join(' ');
   $('clubPhone').value=profile.telefono||'';
   $('clubEmail').value=profile.correo||'';
@@ -1043,9 +1043,13 @@
  if(profile){
   $('clubTabs').hidden=false;
   document.querySelector('[data-tab="mis-reservas"]').hidden=false;
-  $('clubLinkedHouse').hidden=false;
-  $('clubStreetField').hidden=$('clubNumberField').hidden=true;
-  $('clubStreet').required=$('clubNumber').required=false;
+  $('clubLinkedHouse').hidden=admin;
+  $('clubStreetField').hidden=$('clubNumberField').hidden=!admin;
+  $('clubStreet').required=$('clubNumber').required=admin;
+  if(admin){
+   $('clubStreetField').querySelector('label').textContent='Calle de la vivienda a reservar';
+   window.MJClubAddress?.(api);
+  }
   fillProfile();
   // La barra inferior es exclusiva del contador de condóminos.
   // Administración usa las dos pestañas del menú superior derecho.
@@ -1100,7 +1104,7 @@
   $('clubSubmit').textContent=mobileReservationQuery.matches?'Guardar':'Reservar';
   $('clubRequestEyebrow').textContent='RESERVACIÓN DIRECTA';
   $('clubCalendarHint').textContent='Al reservar como administrador, la fecha se confirma de inmediato. El pago se gestiona por separado.';
-  $('clubFormHint').textContent='La reserva se confirma al presionar Reservar. Se mantienen las reglas de adeudos y disponibilidad.';
+  $('clubFormHint').textContent='Selecciona cualquier vivienda del padrón y captura los datos del solicitante. La reserva directa confirma la fecha; el pago se gestiona por separado. Se mantienen las reglas de adeudos y disponibilidad.';
  }
  const tarifaCampos={cuotaRecuperacion:'clubTariffRecovery',depositoGarantia:'clubTariffGuarantee',limpieza:'clubTariffCleaning'};
  const leerTarifas=()=>Object.fromEntries(Object.entries(tarifaCampos).map(([clave,id])=>[clave,$(id).value]));
@@ -1143,6 +1147,12 @@
  if(admin)await adminList();
  try{await calendar();}catch(e){notify(e.message,true);}
  tab('reservar');
+ window.addEventListener('mj:club-reservation-created',()=>{
+  if(!document.getElementById('calendarDays'))return;
+  selectedDate='';$('clubDate').value='';rulesAccepted=false;actualizarAceptacionReglamento();
+  void calendar().catch(e=>{calendarReady=false;syncSubmit();notify(e.message,true);});
+  if(profile)void mine();if(admin)void adminList(false,true);
+ });
  // Al mostrar un calendario conservado se consulta de nuevo la ocupación
  // real. No se mantiene habilitado Reservar mientras se verifica.
  window.addEventListener('mj:shell-activated',event=>{
