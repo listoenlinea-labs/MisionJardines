@@ -1104,7 +1104,7 @@
   $('clubSubmit').textContent=mobileReservationQuery.matches?'Guardar':'Reservar';
   $('clubRequestEyebrow').textContent='RESERVACIÓN DIRECTA';
   $('clubCalendarHint').textContent='Al reservar como administrador, la fecha se confirma de inmediato. El pago se gestiona por separado.';
-  $('clubFormHint').textContent='La reserva se confirma al presionar Reservar. Se mantienen las reglas de adeudos y disponibilidad.';
+  $('clubFormHint').textContent='Selecciona cualquier vivienda del padrón y captura los datos del solicitante. La reserva directa confirma la fecha; el pago se gestiona por separado. Se mantienen las reglas de adeudos y disponibilidad.';
  }
  const tarifaCampos={cuotaRecuperacion:'clubTariffRecovery',depositoGarantia:'clubTariffGuarantee',limpieza:'clubTariffCleaning'};
  const leerTarifas=()=>Object.fromEntries(Object.entries(tarifaCampos).map(([clave,id])=>[clave,$(id).value]));
@@ -1147,6 +1147,12 @@
  if(admin)await adminList();
  try{await calendar();}catch(e){notify(e.message,true);}
  tab('reservar');
+ window.addEventListener('mj:club-reservation-created',()=>{
+  if(!document.getElementById('calendarDays'))return;
+  selectedDate='';$('clubDate').value='';rulesAccepted=false;actualizarAceptacionReglamento();
+  void calendar().catch(e=>{calendarReady=false;syncSubmit();notify(e.message,true);});
+  if(profile)void mine();if(admin)void adminList(false,true);
+ });
  // Al mostrar un calendario conservado se consulta de nuevo la ocupación
  // real. No se mantiene habilitado Reservar mientras se verifica.
  window.addEventListener('mj:shell-activated',event=>{
