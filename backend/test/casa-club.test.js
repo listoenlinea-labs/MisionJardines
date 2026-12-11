@@ -222,3 +222,23 @@ test('una solicitud de condómino autenticado requiere WhatsApp válido y consen
   assert.match(response.body.message,/WhatsApp/);
  }
 });
+
+test('administración reserva directamente una vivienda distinta por domicilio exacto',async t=>{
+ sinAdeudos(t);
+ t.mock.method(Casa,'findAll',async options=>{assert.equal(options.where.numero,'12');return [{id:88}];});
+ t.mock.method(Casa,'findByPk',async id=>({id}));
+ t.mock.method(UsuarioCasa,'findOne',async()=>null);
+ let guardada;
+ t.mock.method(Reserva,'create',async values=>{guardada=values;return{id:401};});
+ const response=res();await club.crear(req({usuario:{usuarioId:19,rol:'ADMINISTRADOR',casaId:5},
+  body:{...req().body,calle:'Rosas',numero:'12'}}),response);
+ assert.equal(response.code,201);assert.equal(guardada.casaId,88);
+ assert.equal(guardada.estatus,'APROBADA');assert.equal(guardada.pagado,false);
+});
+test('administración no reserva por error su propia casa si el domicilio es ambiguo',async t=>{
+ t.mock.method(Casa,'findAll',async()=>[{id:88},{id:89}]);
+ const write=t.mock.method(Reserva,'create',async()=>{throw Error('No debe guardar');});
+ const response=res();await club.crear(req({usuario:{usuarioId:19,rol:'ADMINISTRADOR',casaId:5},
+  body:{...req().body,calle:'Rosas',numero:'12'}}),response);
+ assert.equal(response.code,409);assert.equal(write.mock.callCount(),0);
+});
