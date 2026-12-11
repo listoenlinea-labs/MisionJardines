@@ -5,6 +5,9 @@ export const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico
 const shift=(day,n)=>new Date(Date.parse(day+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
 export function exactDate(value){
  const q=normalize(value);let y,m,d;
+ // No interpretar automáticamente dos fechas en una misma frase.
+ const all=q.match(/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/. -]\d{1,2}[/. -]\d{4}|\d{1,2} de [a-z]+ de(?:l)? \d{4})\b/g)||[];
+ if(all.length!==1)return null;
  const iso=q.match(/\b(\d{4})-(\d{2})-(\d{2})\b/),num=q.match(/\b(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})\b/),words=q.match(/\b(\d{1,2}) de ([a-z]+) de(?:l)? (\d{4})\b/);
  if(iso)[,y,m,d]=iso;else if(num)[,d,m,y]=num;else if(words){[,d,m,y]=words;m=months.indexOf(m)+1;}else return null;
  const date=String(y)+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
@@ -47,7 +50,7 @@ export function createBookingFlow({append,close,role,allowed,backdrop}){
   if(busy||writing){say('Hay una solicitud en proceso.');return true;}
   active=true;
   const date=exactDate(value);
-  if(!date){say('¿Qué fecha exacta buscas? Escribe día, mes y año, por ejemplo 18/12/2026. No seleccionaré un viernes sin confirmar la fecha.');return true;}
+  if(!date){say('¿Qué fecha exacta buscas? Escribe día, mes y año (DD/MM/AAAA), por favor. No seleccionaré un viernes sin confirmar la fecha.');return true;}
   const now=today();
   if(date<=now||date>shift(now,365)){say('Elige una fecha entre mañana y los próximos 365 días.');return true;}
   busy=true;const request=++generation;say('Voy a revisar la disponibilidad para '+fmt(date)+'…');
@@ -73,7 +76,7 @@ export function createBookingFlow({append,close,role,allowed,backdrop}){
   const modal=node('dialog');dialog=modal;
   modal.setAttribute('aria-label','Reservación de Casa Club');
   modal.style.cssText='width:min(640px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:1px solid #e8d9c7;border-radius:20px;background:#fffdfb;color:#273649;box-shadow:0 20px 80px #0004;font:15px/1.5 system-ui,sans-serif;overflow:auto';
-  const style=node('style');style.textContent='.mj-booking{padding:18px;display:grid;gap:12px}.mj-booking h2,.mj-booking p{margin:0}.mj-booking label{display:grid;gap:4px;font-weight:600;font-size:13px}.mj-booking input,.mj-booking select{width:100%;padding:10px;border:1px solid #d6dde4;border-radius:10px;background:white;color:#273649;font:16px system-ui}.mj-booking button{padding:12px;border:1px solid #e7c8aa;border-radius:12px;background:#fff1df;color:#8a440c;font:600 14px system-ui;cursor:pointer}.mj-booking button:disabled{opacity:.45;cursor:default}.mj-booking .primary{background:#ad590c;color:white}.mj-booking .rules{height:min(48dvh,360px);overflow:auto;overscroll-behavior:contain;border:1px solid #e5e0d9;border-radius:12px;background:white;padding:14px}.mj-booking .error{color:#a42828}.mj-booking .actions{display:flex;gap:8px;flex-wrap:wrap}.mj-booking .actions button{flex:1}';
+  const style=node('style');style.textContent='.mj-booking{padding:18px;display:grid;gap:12px}.mj-booking[hidden]{display:none!important}.mj-booking h2,.mj-booking p{margin:0}.mj-booking label{display:grid;gap:4px;font-weight:600;font-size:13px}.mj-booking input,.mj-booking select{width:100%;padding:10px;border:1px solid #d6dde4;border-radius:10px;background:white;color:#273649;font:16px system-ui}.mj-booking button{padding:12px;border:1px solid #e7c8aa;border-radius:12px;background:#fff1df;color:#8a440c;font:600 14px system-ui;cursor:pointer}.mj-booking button:disabled{opacity:.45;cursor:default}.mj-booking .primary{background:#ad590c;color:white}.mj-booking .rules{height:min(48dvh,360px);overflow:auto;overscroll-behavior:contain;border:1px solid #e5e0d9;border-radius:12px;background:white;padding:14px}.mj-booking .error{color:#a42828}.mj-booking .actions{display:flex;gap:8px;flex-wrap:wrap}.mj-booking .actions button{flex:1}';
   modal.append(style);
   const form=node('form');form.className='mj-booking';const status=node('p');status.setAttribute('role','alert');status.className='error';
   const heading=node('h2','Reservar Casa Club');form.append(heading,node('p',fmt(date)));
@@ -119,6 +122,7 @@ export function createBookingFlow({append,close,role,allowed,backdrop}){
     const rules=node('section');rules.className='mj-booking';
     const reading=node('div');reading.className='rules';reading.tabIndex=0;reading.setAttribute('aria-label','Reglamento completo de Casa Club');reading.append(article);
     const hint=node('p','Desplázate hasta el final para habilitar la aceptación.');hint.setAttribute('role','status');
+    let failed=false;
     const confirm=button('He leído, acepto y solicito la reserva',async()=>{
      if(confirm.disabled||writing||request!==generation)return;
      writing=true;confirm.disabled=true;back.disabled=true;hint.textContent='Registrando solicitud. No cierres esta ventana…';
@@ -140,13 +144,13 @@ export function createBookingFlow({append,close,role,allowed,backdrop}){
      }catch(e){
       hint.textContent=e.message+(e.action?' '+e.action:'')+' Si hubo un problema de conexión, consulta el calendario y tu correo antes de volver a enviar.';
       // No reintentar una escritura incierta automáticamente.
-      back.disabled=false;confirm.disabled=true;
+      failed=true;back.disabled=false;back.textContent='Cerrar y revisar solicitud';confirm.disabled=true;
       say('No pude confirmar una nueva solicitud. Revisa Casa Club o el correo antes de intentar de nuevo.',[{label:'Abrir Casa Club',target:'casa-club.html'}]);
      }finally{writing=false;}
     });
     confirm.className='primary';confirm.disabled=true;
-    const back=button('Volver a los datos',()=>{rules.remove();form.hidden=false;next.disabled=false;});
-    const check=()=>{if(writing)return;const end=reading.scrollTop+reading.clientHeight>=reading.scrollHeight-12;confirm.disabled=!end;hint.textContent=end?'Confirma que has leído y aceptas todas las disposiciones.':'Desplázate hasta el final para habilitar la aceptación.';};
+    const back=button('Volver a los datos',()=>{if(failed){modal.close();return;}rules.remove();form.hidden=false;next.disabled=false;});
+    const check=()=>{if(writing||failed)return;const end=reading.scrollTop+reading.clientHeight>=reading.scrollHeight-12;confirm.disabled=!end;hint.textContent=end?'Confirma que has leído y aceptas todas las disposiciones.':'Desplázate hasta el final para habilitar la aceptación.';};
     rules.append(node('h2','Reglamento de Casa Club'),node('p','Debes leer y aceptar el reglamento completo para apartar la fecha en revisión.'),reading,hint,confirm,back);
     form.hidden=true;modal.append(rules);reading.addEventListener('scroll',check,{passive:true});requestAnimationFrame(check);
    }catch(e){status.textContent=e.message+' No se puede reservar sin leerlo.';next.disabled=false;}
