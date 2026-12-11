@@ -132,11 +132,23 @@ async function mias(req,res){
    comprobanteEnRevision:enRevision.has(Number(x.id))}))});
  }catch(e){return manejar(res,e);}
 }
+// Resolver el domicilio exacto únicamente para operadores autorizados.
+// Nunca usar la vivienda propia como fallback si se indicó otra dirección.
+async function casaPorDomicilio(calle,numero){
+ calle=texto(calle,100);numero=texto(numero,20);
+ if(!calle||!numero)throw error(400,'Selecciona la calle y el número de la vivienda.',{codigo:'VIVIENDA_INVALIDA',campos:['calle','numero']});
+ const casas=await Casa.findAll({where:{numero,[Op.or]:[{calle},{calleCorrecta:calle}]},attributes:['id'],limit:2});
+ if(casas.length!==1)throw error(409,'No se encontró una vivienda única con esa calle y número. Revisa el padrón.',{codigo:'VIVIENDA_INVALIDA',campos:['calle','numero']});
+ return Number(casas[0].id);
+}
 async function crear(req,res){
  const body=req.body||{};
  if(body.aceptaReglamento!==true)return manejar(res,error(400,'Lee y acepta el reglamento de Casa Club antes de reservar.',{codigo:'REGLAMENTO_PENDIENTE',campos:['reglamento'],accion:'Lee el reglamento de la pantalla principal y confírmalo.'}));
  const fecha=texto(body.fecha,10),solicitante=texto(body.solicitante,180),telefono=texto(body.telefono,25),correo=texto(body.correo,150),motivo=texto(body.motivo,200);
- const casaId=Number(body.casaId||req.usuario.casaId),reservaDirecta=admin(req.usuario.rol);
+ let casaId=Number(body.casaId||req.usuario.casaId);const reservaDirecta=admin(req.usuario.rol);
+ if(reservaDirecta&&(body.calle||body.numero)){
+  try{casaId=await casaPorDomicilio(body.calle,body.numero);}catch(e){return manejar(res,e);}
+ }
  if(!fechaValida(fecha)||fecha<hoy())return manejar(res,error(400,'Selecciona una fecha válida en el calendario.',{codigo:'FECHA_INVALIDA',campos:['fecha']}));
  if(!solicitante||!telefono||!/\S+@\S+\.\S+/.test(correo)||!motivo)
  return manejar(res,error(400,'Revisa los datos obligatorios de la solicitud.',{codigo:'CAMPOS_INVALIDOS',
@@ -196,8 +208,11 @@ async function solicitar(req,res){
   const clavePublica=accesoPublico.crear();
   const noElegible=()=>error(409,'No podemos verificar esta vivienda o tiene restricciones para reservar. Revisa calle y número; si los datos son correctos, consulta a Administración.',{codigo:'VIVIENDA_NO_ELEGIBLE',campos:['calle','numero']});
   let casaId;
-  if(usuario){
+  if(usuario&&admin(usuario.rol)){
+   casaId=await casaPorDomicilio(calle,numero);
+  }else if(usuario){
    casaId=Number(usuario.casaId);
+   if(body.casaId!=null&&Number(body.casaId)!==casaId)throw error(403,'No tienes acceso a esa vivienda.');
    if(!Number.isSafeInteger(casaId)||casaId<=0||
       !await UsuarioCasa.findOne({where:{usuarioId:usuario.usuarioId,casaId,activo:true}}))
     throw error(403,'Selecciona una vivienda vinculada a tu cuenta.');
