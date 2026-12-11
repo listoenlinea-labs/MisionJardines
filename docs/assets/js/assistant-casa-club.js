@@ -104,6 +104,7 @@ export function createBookingFlow({append,close,role,allowed,backdrop}){
   const next=node('button','Continuar al reglamento');next.type='submit';next.className='primary';
   form.append(status,next,button('Cancelar',()=>modal.close()));
   modal.append(form);document.body.append(modal);
+  modal.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Tab'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'))e.stopPropagation();});
   modal.addEventListener('cancel',e=>{if(writing)e.preventDefault();});
   modal.addEventListener('close',()=>{modal.remove();if(dialog===modal)dialog=null;});
   modal.showModal();
@@ -131,6 +132,7 @@ export function createBookingFlow({append,close,role,allowed,backdrop}){
       if(result.data?.estatus!=='PENDIENTE')throw Error('No se pudo confirmar el estado de la solicitud.');
       const data=result.data,p=data.pago||{};
       active=false;modal.close();
+      window.dispatchEvent(new CustomEvent('mj:club-reservation-created',{detail:{fecha:date}}));
       const message='Solicitud '+(p.folio||'CC-'+data.id)+' registrada. La fecha '+fmt(date)+' quedó en amarillo (en revisión), no está pagada ni confirmada.'+
        (Number.isFinite(Number(p.monto))?' Total: '+money(p.monto)+'.':'')+
        (p.fechaLimitePago?' Fecha límite: '+p.fechaLimitePago+' a las 23:59, hora de Guadalajara.':'')+
