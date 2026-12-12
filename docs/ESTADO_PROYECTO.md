@@ -1,24 +1,24 @@
 # Estado actualizado de Misión Jardines
 
-**Última revisión:** 10/dic/2026, 23:28, America/Mexico_City.
-**SHA de main consultado:** `16d5da09ed81cd0b5675358ac63004f0a4ff85ce`.
+**Última revisión:** 11/dic/2026, 23:28, America/Mexico_City.
+**SHA de main consultado:** `3e928e1ab79fc4d552cda21ca934d3289bd2f79c`.
 **Fuentes de esta revisión:** relectura de AGENTS.md, índice y estado vigentes;
-comparación de main desde `aefd37ea68d351a03965bf2e954c1b2550aeb73d`;
-44 commits, PR #552, PR abiertos, workflows, jobs y logs de GitHub Actions. Se
-excluyó `880925c8dd6c9d543c4f6aaa49b83cc000036953`, dedicado exclusivamente a
-la bitácora anterior. Los 43 commits restantes de la comparación corresponden a
-los 42 commits y el merge del PR #552. #552 está fusionado; #501, #539 y #541
-permanecen abiertos y fuera de main. #540 ya cubre el cambio de #539 y #543
-declara sustituir a #541. No se identificaron revertidos nuevos.
-El head de #552 tiene el workflow fallido #1850: calendario/permisos terminó
-19/21 porque dos altas esperaban HTTP 201 y recibieron 500; las pruebas
-focalizadas de push pasaron 6/6 y el grupo de prórroga quedó omitido después del
-fallo. El merge de #552 no tiene workflow ni estados propios.
-No hay confirmaciones nuevas accesibles del usuario sobre despliegue, banco,
-acreditación, Titan, Hostinger, MySQL, recibos, notificaciones push, TAGs o
-equipos físicos. No se consultaron producción, buzones, banco, MySQL o C3
-directamente y esta revisión no ejecutó SQL, pagos, confirmaciones,
-conciliaciones, correos, notificaciones reales, escrituras C3 ni pruebas
+comparación de main desde `16d5da09ed81cd0b5675358ac63004f0a4ff85ce`;
+14 commits, PR #553, PR abiertos, workflows, jobs y logs de GitHub Actions. Se
+excluyó `ba9fb45cc6107fcfcfe792d82229d88a8be6a74f`, dedicado exclusivamente a
+la bitácora anterior. Los 13 commits restantes corresponden a los 12 commits y
+el merge del PR #553. #553 está fusionado; #501, #539 y #541 permanecen abiertos
+y fuera de main. #540 ya cubre el cambio de #539 y #543 declara sustituir a
+#541. No se identificaron revertidos nuevos.
+El head y el merge de #553 tienen los workflows fallidos #1853 y #1854. Ambos
+repiten el fallo de calendario/permisos 19/21: dos altas esperaban HTTP 201 y
+recibieron 500. Push pasó 6/6, pero las pruebas nuevas de reservación guiada no
+forman parte de esos pasos y, junto con la prórroga y la mayoría de la suite
+posterior, no se ejecutaron.
+No hay confirmaciones nuevas accesibles del usuario sobre despliegue, reservas,
+Google, SMTP, banco, Hostinger, MySQL, comprobantes, TAGs o equipos físicos. No
+se consultaron producción, buzones, banco, MySQL, Google o C3 directamente y
+esta revisión no ejecutó SQL, reservas, pagos, correos, escrituras C3 ni pruebas
 físicas. No se publican credenciales, teléfonos, correos personales, datos
 bancarios, comprobantes ni contenido privado del padrón.
 
@@ -26,6 +26,42 @@ Leer junto con [AGENTS.md](../AGENTS.md),
 [índice de documentos](INDICE_DOCUMENTOS.md) y
 [reglas de pagos/C3](PAGOS_ACCESO_C3.md). Este archivo conserva estado y evidencia;
 no redefine las reglas de negocio ni sustituye las fuentes originales.
+
+## Implementado en main el 11/dic/2026
+
+- **Reservación guiada de Casa Club desde Asistente Listo (#553):** el asistente
+  detecta la intención, exige fecha exacta cuando la petición es relativa o
+  ambigua y consulta disponibilidad autenticada; no presenta una fecha como libre
+  si Google no quedó verificado. Después solicita datos, muestra el reglamento
+  oficial y habilita la aceptación solo al llegar al final, antes de un único POST
+  a `/api/casa-club/reservas/asistente`.
+- **Flujo y estado:** la ruta reutiliza tarifa, vencimiento, elegibilidad de
+  mantenimiento, tarjetas rojas y unicidad existentes. El asistente siempre crea
+  una solicitud `PENDIENTE`, devuelve folio, importe y plazo reales y orienta al
+  correo, al enlace privado de comprobante o al pago en efectivo con
+  Administración. No aparta antes de aceptar ni reintenta automáticamente una
+  escritura incierta; indica revisar calendario y correo antes de intentar otra
+  vez.
+- **Vivienda y permisos:** ADMINISTRADOR/SUPER_ADMIN pueden seleccionar calle y
+  número exactos del padrón en el asistente y en Casa Club. El condómino queda
+  limitado a una vivienda activa vinculada. La reserva directa administrativa
+  conserva su comportamiento previo de `APROBADA` sin acreditar pago; la ruta
+  guiada administrativa sigue siendo `PENDIENTE`. No se cambian pagos, TAGs,
+  tarifas ni reglas de vencimiento.
+- **Pruebas y CI:** #553 incorpora siete casos `node:test` nuevos y documenta
+  los comandos `node --test tests/assistant-casa-club.test.cjs` y, desde
+  backend, `node --test test/casa-club.test.js test/casa-club-publico.test.js`.
+  El PR declara 11 comprobaciones frontend y ocho escenarios de controlador con
+  dependencias simuladas, pero los workflows #1853/#1854 no ejecutaron esos
+  comandos: fallaron antes en calendario 19/21. Push sí pasó 6/6. Por tanto no
+  existe un resultado CI observable para la reservación guiada ni una suite
+  completa verde.
+- **Sin evidencia operativa nueva:** el merge no prueba despliegue coordinado de
+  frontend/backend, MySQL, Google Sheets, SMTP, correo, enlace, comprobante,
+  Safari/iPhone, escritorio o una reservación real.
+- **Fuera de main:** #501, #539 y #541 continúan abiertos. Aunque #539 se solapa
+  con #540 y #541 fue sustituido por #543, sus ramas no se consideran
+  implementadas ni cerradas. No se identificaron PR revertidos nuevos.
 
 ## Implementado en main el 10/dic/2026
 
@@ -1369,6 +1405,7 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 
 | Área | Estado | Evidencia y límites |
 | --- | --- | --- |
+| Casa Club: reservación guiada | #553 implementado en main; CI focalizada y operación reales pendientes | Asistente exige fecha exacta, disponibilidad verificada y reglamento; siempre crea PENDIENTE. Administración puede elegir vivienda exacta; Condómino solo vinculada. #1853/#1854 no ejecutaron las pruebas nuevas y no hay MySQL/Google/SMTP/dispositivo real |
 | Prórroga diciembre 2026 | Implementada en main; CI final y operación C3 pendientes | #552 fija vencimiento inclusivo al 11/dic solo para diciembre, recargo/morosidad desde el 12 y conserva enero día 10. El script para TAGs existentes no fue ejecutado; merge no prueba vigencia física |
 | Notificaciones push comunitarias | Implementadas en main; configuración, tablas y dispositivos pendientes | #552 añade push para altas de Avisos/Calendario, con permiso y cola por dispositivo. Tests focalizados 6/6; no hubo push real, VAPID/Hostinger, MySQL ni iPhone/Android |
 | Pagos: revisión y conciliación | #534/#535/#537/#538/#549 implementados; producción pendiente | Diagnóstico/reintento, destino flexible estricto, cotejo independiente, confirmación administrativa y CPO Titan. Pruebas focalizadas verdes en #1835; no acredita banco, Titan, pago o MySQL real |
@@ -1379,7 +1416,7 @@ que el caso real ya esté desplegado o corregido en la base de producción.
 | X de modales y destinatario | #530–#533 implementados; CI y QA visual pendientes | Estilo compartido y disposición responsive sin lógica nueva. 3/3 en #1785; #1789/#1792 regresan a 2/3 por la aserción de analisis-cuotas tras cache busting |
 | Casa Club: correos de estado y recordatorio | #521–#523 implementados; migración, SMTP y operación reales pendientes | Recordatorio nocturno y avisos PENDIENTE/CONFIRMADA/ALERTA persistidos; asunto final sin Fwd:. Pruebas nuevas 4/4 y 5/5, pero CI completa roja y posible duplicado ante fallo ambiguo SMTP/commit |
 | Diálogos de acción y concurrencia | #518/#519 implementados; CI completa y QA visual pendientes | Componente común, cancelación segura, revalidación de contexto y cola FIFO. 13/13 pruebas focalizadas pasaron; el workflow completo falló y no hay navegador/Hostinger real |
-| CI financiera actual | El head #552 y los heads #534–#551 tienen runs fallidos; los merges consultados no tienen run propio | #1850: push 6/6, calendario/permisos 19/21 por respuestas 500 y prórroga omitida. Se conservan #1835/#1837 como evidencia anterior; la suite no está verde |
+| CI financiera actual | Head y merge #553 con workflows fallidos; heads anteriores también conservan fallos | #1853/#1854: push 6/6, calendario/permisos 19/21 por respuestas 500; las pruebas nuevas de Casa Club, prórroga y la mayoría de pasos posteriores no se ejecutaron. La suite no está verde |
 | Login: identidad visual residencial | #514–#516 implementados; despliegue y QA visual pendientes | Rediseño local/autocontenido, logo más visible y emblema limpio sin cambiar autenticación, backend, BD, permisos o PWA. No se probó en Safari/Chrome o dispositivos reales |
 | Residentes: tabla, filtros y LOV | #510/#511 implementados; QA visual y suite completa pendientes | Ajustes de presentación, selección y búsqueda; ID de vivienda oculto solo en UI y conservado internamente/Excel. No cambia backend, datos o pagos |
 | Eventos de Casa Club para Seguridad | #512/#513 implementados como consulta; integración real pendiente | Reemplaza temporalmente Cámaras en navegación, comparte disponibilidad y limita detalle a calle/número. No permite operar reservas y no acredita MySQL/Google, roles o navegador real |
@@ -1520,6 +1557,10 @@ prueba no verificada. No se ejecutaron de nuevo al crear este archivo.
 
 | Fecha | Código / comando | Resultado | Interpretación |
 | --- | --- | --- | --- |
+| 11/dic/2026 | PR #553: [Verificar finanzas #1853](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/48882535555) en el head y [#1854](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/48882956910) en el merge | **Failure en ambos:** calendario/permisos 19/21; los casos «icono persistido…» y «sin columna…» devolvieron 500 en vez de 201 | El mismo bloqueo persiste en el merge; la mayoría de pasos posteriores quedó omitida y la suite final no está verde |
+| 11/dic/2026 | `node --check docs/push-sw.js`; checks de JS/rutas/servicio; `node --test backend/test/push-comunidad-20261210.test.js` en #1853/#1854 | **6 aprobadas, 0 fallidas** en cada run | Evidencia sintética de push; no prueba configuración, tablas, permisos, Hostinger o dispositivo/notificación real |
+| 11/dic/2026 | Comandos documentados por #553: `node --test tests/assistant-casa-club.test.cjs`; desde backend, `node --test test/casa-club.test.js test/casa-club-publico.test.js` | **No ejecutados por #1853/#1854.** El PR declara 11 comprobaciones frontend y 8 escenarios simulados; se observan 7 casos `node:test` añadidos, sin log CI de esos comandos | Código y declaración del PR no equivalen a resultado automatizado publicado; falta ejecución tras instalar dependencias y antes de validar MySQL/Google/SMTP |
+| 11/dic/2026 | Merge #553 `3e928e1`, consulta de workflows y estados | **1 workflow fallido (#1854) y 0 estados externos** | El merge tiene CI observable, pero roja; no acredita despliegue ni funcionamiento |
 | 10/dic/2026 | PR #552, workflow [Verificar finanzas #1850](https://github.com/listoenlinea-labs/MisionJardines/actions/runs/48665613901) | **Failure:** calendario/permisos 19/21; dos casos esperaban 201 y recibieron 500; pasos posteriores omitidos | La suite final no está verde. El fallo impidió ejecutar el grupo de prórroga y no acredita despliegue |
 | 10/dic/2026 | `node --check docs/push-sw.js`; checks de JS/rutas/servicio; `node --test backend/test/push-comunidad-20261210.test.js` en #1850 | **6 aprobadas, 0 fallidas** | Cubre transporte, firma/cifrado, destinos, service worker y hooks; no prueba VAPID/Hostinger, tablas, permiso ni dispositivo/notificación real |
 | 10/dic/2026 | Checks de calendario/controlador/rutas; `node --test backend/test/calendario-comunidad.test.js backend/test/permissions.test.js` en #1850 | **19 aprobadas, 2 fallidas**: «icono persistido…» y «sin columna…»; ambas 500 vs 201 | Regresión observable al crear eventos, incluso en fallback legado; requiere diagnóstico antes de considerar estable el calendario con push |
@@ -1778,6 +1819,9 @@ el índice ni publica datos personales o contenido adicional del padrón.
 
 | Pendiente | Qué falta para cerrarlo |
 | --- | --- |
+| Reservación guiada Casa Club #553 | Ejecutar los dos comandos documentados después de instalar dependencias y conservar log/fecha/resultado. Cubrir fecha exacta/ambigua/inválida, Google no verificado, domicilio único/ambiguo, Condómino ajeno, Admin en otra vivienda, reglamento completo, colisión, adeudos, estado PENDIENTE, una sola escritura y no reintento incierto |
+| Casa Club #553 extremo a extremo | Desplegar frontend/backend coordinadamente en entorno de ensayo y probar MySQL/Google/SMTP, correo, folio, importe/plazo, enlace privado, comprobante, efectivo administrativo, actualización de calendario y fallo parcial. Validar Safari/iPhone y escritorio sin crear reservas ni enviar correos reales de producción |
+| CI #553 | Corregir primero las dos respuestas 500 del calendario; incorporar o ejecutar explícitamente las pruebas nuevas de asistente/Casa Club y repetir el workflow completo, incluida prórroga. No considerar estable el merge mientras #1854 permanezca rojo |
 | Prórroga diciembre 2026 #552 | Ejecutar en entorno controlado las pruebas omitidas de fecha efectiva, zona México, 11/12 de diciembre, recargo, morosidad, enero 2027, deuda previa, habilitación manual y claves nominales. Antes de C3: respaldo/lectura, simulación del script, revisión de elegibles/omisiones/conflictos y autorización explícita; esta revisión no debe aplicar la operación |
 | Calendario tras #552 | Diagnosticar las dos respuestas 500 de #1850 sin debilitar fallback legado ni permisos; repetir 21/21 y luego el workflow completo. Probar que publicar un evento no falle si push está desactivado, sin suscripción o si el transporte devuelve error |
 | Push comunitario #552 | Configurar en ensayo VAPID estable y `MJ_PUSH_SUBJECT`; respaldar/verificar creación idempotente de las dos tablas y mínimos privilegios. Probar permiso/denegación, alta/baja, sesión/cuenta, cola/reintentos, expiración, destino y iPhone/Android; no enviar avisos reales ni publicar secretos |
@@ -1945,6 +1989,14 @@ No es un cron de Hostinger ni necesita una computadora de caseta encendida.
   reglas de negocio. No ejecuta pruebas físicas ni registra pagos. No publica secretos.
 
 ## Bitácora
+
+### 2026-12-11
+
+- Main consultado a las 23:28, America/Mexico_City, en `3e928e1ab79fc4d552cda21ca934d3289bd2f79c`, 14 commits por delante del SHA guardado.
+- Se excluyó `ba9fb45c`, que solo actualizó esta bitácora. Los 13 commits restantes corresponden a los 12 commits y el merge de #553; #501/#539/#541 siguen abiertos y no hay revertidos nuevos.
+- #553 implementa reservación guiada de Casa Club: fecha exacta, disponibilidad verificada, reglamento y solicitud PENDIENTE; Administración puede elegir vivienda exacta y Condómino queda limitado a la vinculada. No cambia pagos, TAGs, tarifas o vencimientos.
+- #1853 y #1854 fallaron en calendario/permisos 19/21; push pasó 6/6. Los comandos nuevos de Asistente/Casa Club no se ejecutaron en esos workflows, la prórroga quedó omitida y la suite no está verde.
+- No hubo confirmaciones nuevas accesibles sobre despliegue, reservas, Google, SMTP, MySQL, correo, comprobantes, TAGs o pruebas físicas. Esta revisión no consultó producción ni ejecutó SQL, reservas, pagos, correos, C3 o pruebas físicas.
 
 ### 2026-12-10
 
